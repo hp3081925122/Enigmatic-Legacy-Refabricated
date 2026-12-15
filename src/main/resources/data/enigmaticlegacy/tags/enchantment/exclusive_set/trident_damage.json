@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:exclusive_set/damage",
+    "minecraft:impaling",
+    "enigmaticlegacy:torrent",
+    "enigmaticlegacy:wrath"
+  ]
+}

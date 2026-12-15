@@ -1,0 +1,42 @@
+package com.aizistral.enigmaticlegacy.items;
+
+import com.aizistral.enigmaticlegacy.helpers.ItemLoreHelper;
+import com.aizistral.enigmaticlegacy.items.generic.ItemBase;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.TooltipFlag;
+
+import java.util.List;
+
+/**
+ * 经验修补灵药（修复合剂）：通过合成修复耐久物品并返还玻璃瓶。
+ */
+public class MendingMixture extends ItemBase {
+
+    public MendingMixture() {
+        super(ItemBase.getDefaultProperties().stacksTo(1).rarity(Rarity.EPIC).craftRemainder(Items.GLASS_BOTTLE));
+    }
+
+    @Override
+    @Environment(EnvType.CLIENT)
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+        if (Screen.hasShiftDown()) {
+            ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.mendingMixture1");
+            ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.mendingMixture2");
+        } else {
+            ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.holdShift");
+        }
+    }
+
+    @Override
+    @Environment(EnvType.CLIENT)
+    public boolean isFoil(ItemStack stack) {
+        return true;
+    }
+}

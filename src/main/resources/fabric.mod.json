@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "enigmaticlegacy",
+  "version": "${version}",
+  "name": "Enigmatic Legacy Fabric",
+  "description": "Unofficial Minecraft 1.21.1 Fabric port of Enigmatic Legacy. Original code and assets belong to Aizistral.",
+  "authors": [
+    "Aizistral (Original Author)",
+    "hp (1.21.1 Fabric Port)"
+  ],
+  "contact": {
+    "homepage": "https://github.com/Aizistral-Studios/Enigmatic-Legacy"
+  },
+  "license": "Enigmatic Legacy License, II Edition",
+  "icon": "EL_logo.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.aizistral.enigmaticlegacy.EnigmaticLegacy"
+    ],
+    "client": [
+      "com.aizistral.enigmaticlegacy.EnigmaticLegacyClient"
+    ],
+    "cardinal-components-entity": [
+      "com.aizistral.enigmaticlegacy.fabric.EnigmaticEntityComponents"
+    ],
+    "jei_mod_plugin": [
+      "com.aizistral.enigmaticlegacy.handlers.EnigmaticJEIPlugin"
+    ]
+  },
+  "custom": {
+    "cardinal-components": [
+      "enigmaticlegacy:playtime_counter",
+      "enigmaticlegacy:persistent_data"
+    ]
+  },
+  "mixins": [
+    "enigmaticlegacy.mixins.json"
+  ],
+  "accessWidener": "enigmaticlegacy.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": ">=0.0.1",
+    "trinkets": ">=0.0.1",
+    "patchouli": ">=0.0.1"
+  }
+}

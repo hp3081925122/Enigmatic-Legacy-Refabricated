@@ -1,0 +1,8 @@
+{
+  "order": 64,
+  "amount": 0,
+  "icon": "enigmaticlegacy:slots/empty_scroll_slot",
+  "validator_predicates": [
+    "trinkets:tag"
+  ]
+}

@@ -1,0 +1,26 @@
+package com.aizistral.enigmaticlegacy.blocks;
+
+import com.aizistral.enigmaticlegacy.registries.EnigmaticTiles;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * 末地重生锚方块实体（供末地星门纹理渲染使用）。
+ */
+public class TileEndAnchor extends BlockEntity {
+
+    public TileEndAnchor(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
+    }
+
+    public TileEndAnchor(BlockPos pos, BlockState state) {
+        this(EnigmaticTiles.END_ANCHOR, pos, state);
+    }
+
+    public boolean shouldRenderFace(Direction face) {
+        return face.getAxis() == Direction.Axis.Y;
+    }
+}

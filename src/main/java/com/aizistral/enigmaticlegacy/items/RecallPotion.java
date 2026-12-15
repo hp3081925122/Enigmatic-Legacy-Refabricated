@@ -1,0 +1,53 @@
+package com.aizistral.enigmaticlegacy.items;
+
+import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
+import com.aizistral.enigmaticlegacy.handlers.SuperpositionHandler;
+import com.aizistral.enigmaticlegacy.helpers.ItemLoreHelper;
+import com.aizistral.enigmaticlegacy.items.generic.ItemBasePotion;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+
+import java.util.List;
+
+/**
+ * 回溯药水：饮用后将玩家平滑传送回重生点或主世界出生点。
+ */
+public class RecallPotion extends ItemBasePotion {
+
+    public RecallPotion() {
+        super(getDefaultProperties().stacksTo(1).rarity(Rarity.RARE));
+    }
+
+    @Override
+    @Environment(EnvType.CLIENT)
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+        if (Screen.hasShiftDown()) {
+            ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.recallPotion1");
+            ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.recallPotion2");
+            ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.recallPotion3");
+        } else {
+            ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.holdShift");
+        }
+    }
+
+    @Override
+    public void onConsumed(Level worldIn, Player player, ItemStack potion) {
+        if (player instanceof ServerPlayer serverPlayer) {
+            SuperpositionHandler.backToSpawn(serverPlayer);
+        }
+    }
+
+    @Override
+    public boolean canDrink(Level world, Player player, ItemStack potion) {
+        return EnigmaticLegacy.PROXY.isInVanillaDimension(player);
+    }
+}

@@ -1,0 +1,22 @@
+package com.aizistral.etherium.items;
+
+import com.aizistral.enigmaticlegacy.api.items.ICreativeTabMember;
+import com.aizistral.enigmaticlegacy.registries.EnigmaticTabs;
+import com.aizistral.etherium.core.EtheriumUtil;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+
+/**
+ * 以太锭：核心高阶锻造金属材料。
+ */
+public class EtheriumIngot extends Item implements ICreativeTabMember {
+
+    public EtheriumIngot() {
+        super(EtheriumUtil.defaultProperties(EtheriumIngot.class).stacksTo(64).fireResistant());
+    }
+
+    @Override
+    public CreativeModeTab getCreativeTab() {
+        return EnigmaticTabs.MAIN;
+    }
+}

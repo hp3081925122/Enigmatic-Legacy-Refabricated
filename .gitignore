@@ -1,0 +1,23 @@
+# Gradle & Loom
+.gradle/
+build/
+out/
+
+# 运行目录与临时文件
+run/
+runs/
+*.log
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+# 构建产物与非包装 JAR
+*.jar
+!gradle/wrapper/gradle-wrapper.jar

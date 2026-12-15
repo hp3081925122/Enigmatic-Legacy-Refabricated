@@ -1,0 +1,13 @@
+{
+  "entities": [
+    "player"
+  ],
+  "slots": [
+    "chest/charm",
+    "chest/back",
+    "chest/spellstone",
+    "chest/scroll",
+    "hand/ring",
+    "offhand/ring"
+  ]
+}
