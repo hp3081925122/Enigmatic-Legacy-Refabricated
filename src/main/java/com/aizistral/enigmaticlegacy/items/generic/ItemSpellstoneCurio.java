@@ -5,7 +5,7 @@ import com.aizistral.enigmaticlegacy.api.items.ISpellstone;
 import com.aizistral.enigmaticlegacy.handlers.SuperpositionHandler;
 import com.aizistral.omniconfig.wrappers.Omniconfig;
 import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
-import dev.emi.trinkets.api.SlotReference;
+import eu.pb4.trinkets.api.TrinketSlotAccess;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
@@ -94,7 +94,7 @@ public abstract class ItemSpellstoneCurio extends ItemBaseCurio implements ISpel
     }
 
     @Override
-    public boolean canEquip(ItemStack stack, SlotReference slot, LivingEntity entity) {
+    public boolean canEquip(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
         if (multiequip.getValue()) {
             return super.canEquip(stack, slot, entity);
         } else {

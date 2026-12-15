@@ -4,37 +4,40 @@ import com.aizistral.enigmaticlegacy.helpers.ItemNBTHelper;
 import com.aizistral.enigmaticlegacy.items.OblivionStone;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticRecipes;
-import net.minecraft.core.HolderLookup;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 遗忘拱石添加/清空销毁名单配方（使用 1.21.1 LEGACY_DATA 组件持久化列表）。
+ * 遗忘拱石添加/清空销毁名单配方（使用 LEGACY_DATA 组件持久化列表）。
  */
 public class OblivionStoneCombineRecipe extends CustomRecipe {
-    public static final SimpleCraftingRecipeSerializer<OblivionStoneCombineRecipe> SERIALIZER =
-            new SimpleCraftingRecipeSerializer<>(OblivionStoneCombineRecipe::new);
+    public static final OblivionStoneCombineRecipe INSTANCE = new OblivionStoneCombineRecipe();
+    public static final RecipeSerializer<OblivionStoneCombineRecipe> SERIALIZER = new RecipeSerializer<>(
+            MapCodec.unit(INSTANCE),
+            StreamCodec.unit(INSTANCE)
+    );
 
-    public OblivionStoneCombineRecipe(CraftingBookCategory ctg) {
-        super(ctg);
+    public OblivionStoneCombineRecipe() {
+        super();
     }
 
     @Override
-    public ItemStack assemble(CraftingInput inv, HolderLookup.Provider access) {
+    public ItemStack assemble(CraftingInput inv) {
         List<ItemStack> stackList = new ArrayList<>();
         ItemStack voidStone = null;
 
@@ -56,7 +59,7 @@ public class OblivionStoneCombineRecipe extends CustomRecipe {
         if (voidStone != null && stackList.size() == 1) {
             ItemStack savedStack = stackList.get(0);
             CompoundTag nbt = ItemNBTHelper.getNBT(voidStone);
-            ListTag arr = nbt.getList("SupersolidID", Tag.TAG_STRING);
+            ListTag arr = nbt.getListOrEmpty("SupersolidID");
 
             if (arr.size() >= OblivionStone.itemHardcap.getValue()) {
                 return ItemStack.EMPTY;
@@ -64,7 +67,7 @@ public class OblivionStoneCombineRecipe extends CustomRecipe {
 
             String targetId = BuiltInRegistries.ITEM.getKey(savedStack.getItem()).toString();
             for (Tag sUncast : arr) {
-                if (sUncast.getAsString().equals(targetId)) {
+                if (sUncast.asString().orElse("").equals(targetId)) {
                     return ItemStack.EMPTY;
                 }
             }
@@ -107,7 +110,7 @@ public class OblivionStoneCombineRecipe extends CustomRecipe {
         if (voidStone != null && stackList.size() == 1) {
             ItemStack savedStack = stackList.get(0);
             CompoundTag nbt = ItemNBTHelper.getNBT(voidStone);
-            ListTag arr = nbt.getList("SupersolidID", Tag.TAG_STRING);
+            ListTag arr = nbt.getListOrEmpty("SupersolidID");
 
             if (arr.size() >= OblivionStone.itemHardcap.getValue()) {
                 return false;
@@ -115,7 +118,7 @@ public class OblivionStoneCombineRecipe extends CustomRecipe {
 
             String targetId = BuiltInRegistries.ITEM.getKey(savedStack.getItem()).toString();
             for (Tag sUncast : arr) {
-                if (sUncast.getAsString().equals(targetId)) {
+                if (sUncast.asString().orElse("").equals(targetId)) {
                     return false;
                 }
             }
@@ -132,12 +135,7 @@ public class OblivionStoneCombineRecipe extends CustomRecipe {
     }
 
     @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return width * height >= 2;
-    }
-
-    @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<OblivionStoneCombineRecipe> getSerializer() {
         return EnigmaticRecipes.OBLIVION_STONE_COMBINE != null ? EnigmaticRecipes.OBLIVION_STONE_COMBINE : SERIALIZER;
     }
 }

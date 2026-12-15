@@ -6,9 +6,9 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditionType;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditions;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.resources.ResourceLocation;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryOps;
+import org.jspecify.annotations.Nullable;
 
 import java.util.function.Predicate;
 
@@ -16,7 +16,7 @@ import java.util.function.Predicate;
  * 注册 Fabric 资源加载条件 enigmaticlegacy:is_enabled，对应原版 81 个配方的开关条件。
  */
 public final class EnigmaticResourceConditions {
-    private static volatile Predicate<ResourceLocation> itemEnabledPredicate = id -> true;
+    private static volatile Predicate<Identifier> itemEnabledPredicate = id -> true;
 
     public static final ResourceConditionType<IsEnabledCondition> IS_ENABLED = ResourceConditionType.create(
             EnigmaticLegacy.id("is_enabled"),
@@ -26,7 +26,7 @@ public final class EnigmaticResourceConditions {
     private EnigmaticResourceConditions() {
     }
 
-    public static void setItemEnabledPredicate(Predicate<ResourceLocation> predicate) {
+    public static void setItemEnabledPredicate(Predicate<Identifier> predicate) {
         itemEnabledPredicate = predicate == null ? id -> true : predicate;
     }
 
@@ -34,10 +34,10 @@ public final class EnigmaticResourceConditions {
         ResourceConditions.register(IS_ENABLED);
     }
 
-    public record IsEnabledCondition(ResourceLocation item) implements ResourceCondition {
+    public record IsEnabledCondition(Identifier item) implements ResourceCondition {
         public static final MapCodec<IsEnabledCondition> CODEC = RecordCodecBuilder.mapCodec(instance ->
                 instance.group(
-                        ResourceLocation.CODEC.fieldOf("item").forGetter(IsEnabledCondition::item)
+                        Identifier.CODEC.fieldOf("item").forGetter(IsEnabledCondition::item)
                 ).apply(instance, IsEnabledCondition::new)
         );
 
@@ -47,7 +47,7 @@ public final class EnigmaticResourceConditions {
         }
 
         @Override
-        public boolean test(@Nullable HolderLookup.Provider registryLookup) {
+        public boolean test(RegistryOps.@Nullable RegistryInfoLookup registryInfo) {
             return itemEnabledPredicate.test(this.item);
         }
     }

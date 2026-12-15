@@ -12,7 +12,7 @@ import com.google.gson.reflect.TypeToken;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Tuple;
 import net.minecraft.world.entity.player.Player;
@@ -127,7 +127,7 @@ public class SoulArchive {
     }
 
     public void addItem(PermanentItemEntity item) {
-        SoulData record = new SoulData(item.level().dimension().location(), item.getUUID(), item.getOwnerId(),
+        SoulData record = new SoulData(item.level().dimension().identifier(), item.getUUID(), item.getOwnerId(),
                 item.blockPosition(), item.containsSoul() ? 0 : 1);
 
         if (this.data.put(item.level().dimension(), record)) {
@@ -160,13 +160,13 @@ public class SoulArchive {
     }
 
     private static class SoulData {
-        private ResourceLocation dimension;
+        private Identifier dimension;
         private UUID id;
         private UUID ownerID;
         private BlockPos pos;
         private int type;
 
-        SoulData(ResourceLocation dimension, UUID id, UUID ownerID, BlockPos pos, int type) {
+        SoulData(Identifier dimension, UUID id, UUID ownerID, BlockPos pos, int type) {
             this.dimension = dimension;
             this.id = id;
             this.ownerID = ownerID;

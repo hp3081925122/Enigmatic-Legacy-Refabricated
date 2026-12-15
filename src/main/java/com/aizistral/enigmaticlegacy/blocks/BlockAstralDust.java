@@ -1,5 +1,6 @@
 package com.aizistral.enigmaticlegacy.blocks;
 
+import com.aizistral.enigmaticlegacy.registries.EnigmaticBlocks;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
@@ -17,12 +18,12 @@ import java.util.List;
 public class BlockAstralDust extends Block {
 
     public BlockAstralDust() {
-        super(BlockBehaviour.Properties.of()
+        super(EnigmaticBlocks.attachPendingId(BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_LIGHT_BLUE)
                 .strength(1F, 10F)
                 .lightLevel(arg -> 10)
                 .noOcclusion()
-                .sound(SoundType.WOOL));
+                .sound(SoundType.WOOL)));
     }
 
     @Override

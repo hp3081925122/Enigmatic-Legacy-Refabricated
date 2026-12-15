@@ -7,12 +7,8 @@
     }
   ],
   "ingredients": [
-    {
-      "item": "minecraft:book"
-    },
-    {
-      "item": "minecraft:lantern"
-    }
+    "minecraft:book",
+    "minecraft:lantern"
   ],
   "result": {
     "id": "enigmaticlegacy:the_acknowledgment"

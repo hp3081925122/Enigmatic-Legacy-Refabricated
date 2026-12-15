@@ -7,10 +7,9 @@ import com.aizistral.enigmaticlegacy.helpers.ItemLoreHelper;
 import com.aizistral.enigmaticlegacy.items.generic.ItemBaseCurio;
 import com.aizistral.omniconfig.wrappers.Omniconfig;
 import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
-import dev.emi.trinkets.api.SlotReference;
+import eu.pb4.trinkets.api.TrinketSlotAccess;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -24,6 +23,7 @@ import net.minecraft.world.item.TooltipFlag;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.minecraft.client.Minecraft;
 
 /**
  * 天堂恩赐（苍穹卷轴）：在信标范围外消耗经验获得创造飞行，在信标范围内免费飞行。
@@ -58,7 +58,7 @@ public class HeavenScroll extends ItemBaseCurio {
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.heavenTome1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.heavenTome2");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.heavenTome3");
@@ -78,8 +78,8 @@ public class HeavenScroll extends ItemBaseCurio {
     }
 
     @Override
-    public void tick(ItemStack stack, SlotReference slot, LivingEntity entity) {
-        if (entity.level().isClientSide) {
+    public void tick(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
+        if (entity.level().isClientSide()) {
             return;
         }
 
@@ -120,7 +120,7 @@ public class HeavenScroll extends ItemBaseCurio {
     }
 
     @Override
-    public void onUnequip(ItemStack stack, SlotReference slot, LivingEntity entity) {
+    public void onUnequip(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
         if (entity instanceof Player player) {
             if (!player.isCreative()) {
                 player.getAbilities().mayfly = false;

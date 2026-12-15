@@ -12,24 +12,12 @@
     "brb"
   ],
   "key": {
-    "X": {
-      "item": "minecraft:book"
-    },
-    "b": {
-      "item": "minecraft:blaze_powder"
-    },
-    "l": {
-      "item": "minecraft:lapis_lazuli"
-    },
-    "p": {
-      "item": "minecraft:prismarine_crystals"
-    },
-    "n": {
-      "item": "minecraft:gold_nugget"
-    },
-    "r": {
-      "item": "minecraft:redstone"
-    }
+    "X": "minecraft:book",
+    "b": "minecraft:blaze_powder",
+    "l": "minecraft:lapis_lazuli",
+    "p": "minecraft:prismarine_crystals",
+    "n": "minecraft:gold_nugget",
+    "r": "minecraft:redstone"
   },
   "result": {
     "id": "enigmaticlegacy:enchantment_transposer"

@@ -15,17 +15,16 @@ import com.google.common.collect.Lists;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -46,6 +45,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.InteractionResult;
 
 /**
  * 守卫者之心：吸引守卫者护卫并激怒被注视的怪物与周围敌对生物自相残杀。
@@ -83,7 +84,7 @@ public class GuardianHeart extends ItemBase implements ICursed {
     @Override
     @Environment(EnvType.CLIENT)
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.guardianHeart1", ChatFormatting.GOLD, abilityRange);
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.guardianHeart2");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.guardianHeart3");
@@ -108,11 +109,14 @@ public class GuardianHeart extends ItemBase implements ICursed {
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level world, Entity entity, int itemSlot, boolean isSelected) {
-        if (entity instanceof Player player && !world.isClientSide) {
+    public void inventoryTick(ItemStack stack, ServerLevel world, Entity entity, EquipmentSlot slot) {
+        if (entity instanceof Player player && !world.isClientSide()) {
             List<Monster> genericMobs = player.level().getEntitiesOfClass(Monster.class, SuperpositionHandler.getBoundingBoxAroundEntity(player, abilityRange.getValue()));
 
-            if (SuperpositionHandler.isTheCursedOne(player) && Inventory.isHotbarSlot(itemSlot) && !player.getCooldowns().isOnCooldown(this)) {
+            int foundSlot = player.getInventory().findSlotMatchingItem(stack);
+            boolean inHotbar = slot == EquipmentSlot.MAINHAND || slot == EquipmentSlot.OFFHAND
+                    || (foundSlot >= 0 && Inventory.isHotbarSlot(foundSlot));
+            if (SuperpositionHandler.isTheCursedOne(player) && inHotbar && !player.getCooldowns().isOnCooldown(stack)) {
                 Monster oneWatched = null;
 
                 for (Monster monster : genericMobs) {
@@ -133,8 +137,8 @@ public class GuardianHeart extends ItemBase implements ICursed {
                     if (closestMonster != null) {
                         this.setAttackTarget(theOne, closestMonster);
                         theOne.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 300, 0, false, true));
-                        theOne.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 300, 1, false, false));
-                        theOne.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 300, 1, false, false));
+                        theOne.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 300, 1, false, false));
+                        theOne.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 300, 1, false, false));
 
                         for (Monster otherMonster : surroundingMobs) {
                             this.setAttackTarget(otherMonster, theOne);
@@ -147,7 +151,7 @@ public class GuardianHeart extends ItemBase implements ICursed {
                                     new PacketGenericParticleEffect(theOne.getX(), theOne.getEyeY(), theOne.getZ(), 0, false, Effect.GUARDIAN_CURSE));
                         }
 
-                        player.getCooldowns().addCooldown(this, abilityCooldown.getValue());
+                        player.getCooldowns().addCooldown(stack, abilityCooldown.getValue());
                     }
                 }
             }
@@ -188,9 +192,9 @@ public class GuardianHeart extends ItemBase implements ICursed {
                 monster.setLastHurtByMob(otherMonster);
 
                 if (monster instanceof PiglinBrute brute) {
-                    PiglinBruteAi.wasHurtBy(brute, otherMonster);
+                    if (brute.level() instanceof ServerLevel sl) { PiglinBruteAi.wasHurtBy(sl, brute, otherMonster); }
                 } else if (monster instanceof Piglin p) {
-                    PiglinAi.wasHurtBy(p, otherMonster);
+                    if (p.level() instanceof ServerLevel sl) { PiglinAi.wasHurtBy(sl, p, otherMonster); }
                 }
             } else if (monster instanceof NeutralMob neutralMob) {
                 neutralMob.setTarget(otherMonster);
@@ -202,7 +206,7 @@ public class GuardianHeart extends ItemBase implements ICursed {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level worldIn, Player playerIn, InteractionHand handIn) {
+    public InteractionResult use(Level worldIn, Player playerIn, InteractionHand handIn) {
         return super.use(worldIn, playerIn, handIn);
     }
 }

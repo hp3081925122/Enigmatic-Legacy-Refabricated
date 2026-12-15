@@ -2,6 +2,7 @@ package com.aizistral.enigmaticlegacy.mixin;
 
 import com.aizistral.enigmaticlegacy.items.EvilEssence;
 import com.aizistral.enigmaticlegacy.items.EvilIngot;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -20,8 +21,8 @@ public abstract class MixinItemEntity {
     @Shadow
     public abstract ItemStack getItem();
 
-    @Inject(method = "hurt", at = @At("HEAD"), cancellable = true)
-    private void onHurt(DamageSource source, float amount, CallbackInfoReturnable<Boolean> info) {
+    @Inject(method = "hurtServer", at = @At("HEAD"), cancellable = true)
+    private void onHurt(ServerLevel level, DamageSource source, float amount, CallbackInfoReturnable<Boolean> info) {
         ItemStack stack = this.getItem();
         if (!stack.isEmpty()) {
             if (stack.getItem() instanceof EvilEssence essence && !essence.canBeHurtBy(source)) {

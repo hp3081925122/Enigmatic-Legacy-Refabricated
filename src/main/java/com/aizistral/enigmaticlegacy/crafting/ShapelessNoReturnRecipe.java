@@ -6,19 +6,62 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
-import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.NormalCraftingRecipe;
+import net.minecraft.world.item.crafting.PlacementInfo;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
+import net.minecraft.world.item.crafting.display.RecipeDisplay;
+import net.minecraft.world.level.Level;
+
+import java.util.List;
 
 /**
  * 不返还容器残留物品的无序合成配方。
  */
-public class ShapelessNoReturnRecipe extends ShapelessRecipe {
+public class ShapelessNoReturnRecipe extends NormalCraftingRecipe {
+    public static final MapCodec<ShapelessNoReturnRecipe> MAP_CODEC = ShapelessRecipe.MAP_CODEC.xmap(
+            ShapelessNoReturnRecipe::new,
+            ShapelessNoReturnRecipe::delegate
+    );
+    public static final StreamCodec<RegistryFriendlyByteBuf, ShapelessNoReturnRecipe> STREAM_CODEC = ShapelessRecipe.STREAM_CODEC.map(
+            ShapelessNoReturnRecipe::new,
+            ShapelessNoReturnRecipe::delegate
+    );
+    public static final RecipeSerializer<ShapelessNoReturnRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
 
-    public ShapelessNoReturnRecipe(String group, CraftingBookCategory category, ItemStack output, NonNullList<Ingredient> inputs) {
-        super(group, category, output, inputs);
+    private final ShapelessRecipe delegate;
+
+    public ShapelessNoReturnRecipe(ShapelessRecipe delegate) {
+        super(new Recipe.CommonInfo(delegate.showNotification()),
+                new CraftingRecipe.CraftingBookInfo(delegate.category(), delegate.group()));
+        this.delegate = delegate;
+    }
+
+    public ShapelessRecipe delegate() {
+        return this.delegate;
+    }
+
+    @Override
+    protected PlacementInfo createPlacementInfo() {
+        return this.delegate.placementInfo();
+    }
+
+    @Override
+    public List<RecipeDisplay> display() {
+        return this.delegate.display();
+    }
+
+    @Override
+    public boolean matches(CraftingInput inv, Level level) {
+        return this.delegate.matches(inv, level);
+    }
+
+    @Override
+    public ItemStack assemble(CraftingInput inv) {
+        return this.delegate.assemble(inv);
     }
 
     @Override
@@ -27,32 +70,7 @@ public class ShapelessNoReturnRecipe extends ShapelessRecipe {
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
-        return EnigmaticRecipes.SHAPELESS_NO_RETURN;
-    }
-
-    public static class Serializer implements RecipeSerializer<ShapelessNoReturnRecipe> {
-        private static final MapCodec<ShapelessNoReturnRecipe> CODEC = RecipeSerializer.SHAPELESS_RECIPE.codec().xmap(
-                Serializer::fromVanilla,
-                recipe -> recipe
-        );
-        private static final StreamCodec<RegistryFriendlyByteBuf, ShapelessNoReturnRecipe> STREAM_CODEC = RecipeSerializer.SHAPELESS_RECIPE.streamCodec().map(
-                Serializer::fromVanilla,
-                recipe -> recipe
-        );
-
-        private static ShapelessNoReturnRecipe fromVanilla(ShapelessRecipe recipe) {
-            return new ShapelessNoReturnRecipe(recipe.group, recipe.category, recipe.result, recipe.ingredients);
-        }
-
-        @Override
-        public MapCodec<ShapelessNoReturnRecipe> codec() {
-            return CODEC;
-        }
-
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, ShapelessNoReturnRecipe> streamCodec() {
-            return STREAM_CODEC;
-        }
+    public RecipeSerializer<ShapelessNoReturnRecipe> getSerializer() {
+        return EnigmaticRecipes.SHAPELESS_NO_RETURN != null ? EnigmaticRecipes.SHAPELESS_NO_RETURN : SERIALIZER;
     }
 }

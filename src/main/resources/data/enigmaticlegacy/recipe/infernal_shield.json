@@ -12,24 +12,12 @@
     "OCO"
   ],
   "key": {
-    "P": {
-      "item": "minecraft:blaze_powder"
-    },
-    "R": {
-      "item": "minecraft:blaze_rod"
-    },
-    "O": {
-      "item": "minecraft:obsidian"
-    },
-    "S": {
-      "item": "minecraft:shield"
-    },
-    "I": {
-      "item": "minecraft:netherite_ingot"
-    },
-    "C": {
-      "item": "enigmaticlegacy:twisted_heart"
-    }
+    "P": "minecraft:blaze_powder",
+    "R": "minecraft:blaze_rod",
+    "O": "minecraft:obsidian",
+    "S": "minecraft:shield",
+    "I": "minecraft:netherite_ingot",
+    "C": "enigmaticlegacy:twisted_heart"
   },
   "result": {
     "id": "enigmaticlegacy:infernal_shield"

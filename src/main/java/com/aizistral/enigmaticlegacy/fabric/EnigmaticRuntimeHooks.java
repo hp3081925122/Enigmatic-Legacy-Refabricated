@@ -47,7 +47,7 @@ public final class EnigmaticRuntimeHooks {
     public static volatile DoubleSupplier getSuperCursedTimeThreshold = () -> 0.995D;
     public static volatile IntSupplierPercent getCosmicScrollShieldThreshold = () -> 80;
     public static volatile BooleanSupplier getBlazingCoreTraitorBar = () -> false;
-    public static volatile Supplier<Ingredient> getEldritchPanRepairMaterial = () -> Ingredient.EMPTY;
+    public static volatile Supplier<Ingredient> getEldritchPanRepairMaterial = () -> null;
 
     public static volatile Supplier<CreativeModeTab> getMainTab = () -> null;
     public static volatile Supplier<SoundEvent> getChargedOnSound = () -> null;
@@ -80,7 +80,7 @@ public final class EnigmaticRuntimeHooks {
             return defaultValue;
         }
         var tag = IPlayerPersistentData.getOrCreate(player);
-        return tag.contains(key) ? tag.getBoolean(key) : defaultValue;
+        return tag.getBooleanOr(key, defaultValue);
     }
 
     public static void setPersistentBoolean(@Nullable Player player, String key, boolean value) {

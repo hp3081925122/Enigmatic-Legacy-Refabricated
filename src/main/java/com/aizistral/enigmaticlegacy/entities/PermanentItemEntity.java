@@ -13,8 +13,10 @@ import com.aizistral.enigmaticlegacy.registries.EnigmaticEntities;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -33,7 +35,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -60,7 +64,7 @@ public class PermanentItemEntity extends Entity {
 
     public PermanentItemEntity(Level world, double x, double y, double z) {
         this(EnigmaticEntities.PERMANENT_ITEM_ENTITY, world);
-        y = y <= world.getMinBuildHeight() ? world.getMinBuildHeight() + 8 : y;
+        y = y <= world.getMinY() ? world.getMinY() + 8 : y;
 
         this.setPos(x, y, z);
         this.setYRot(this.random.nextFloat() * 360.0F);
@@ -109,7 +113,7 @@ public class PermanentItemEntity extends Entity {
         if (this.getItem().isEmpty()) {
             this.discard();
         } else {
-            if (!this.level().isClientSide && this.position != null) {
+            if (!this.level().isClientSide() && this.position != null) {
                 if (!this.position().equals(this.position)) {
                     this.teleportTo(this.position.x, this.position.y, this.position.z);
                 }
@@ -130,7 +134,7 @@ public class PermanentItemEntity extends Entity {
                 this.setDeltaMovement(this.getDeltaMovement().add(0.0D, -0.04D, 0.0D));
             }
 
-            if (this.level().isClientSide) {
+            if (this.level().isClientSide()) {
                 this.noPhysics = false;
                 this.level().addParticle(ParticleTypes.PORTAL,
                         this.getX(), this.getY() + (this.getBbHeight() / 2), this.getZ(),
@@ -139,10 +143,10 @@ public class PermanentItemEntity extends Entity {
 
             ++this.age;
 
-            if (!this.level().isClientSide) {
+            if (!this.level().isClientSide()) {
                 double d0 = this.getDeltaMovement().subtract(vec3d).lengthSqr();
                 if (d0 > 0.01D) {
-                    this.hasImpulse = true;
+                    this.needsSync = true;
                 }
             }
 
@@ -161,24 +165,24 @@ public class PermanentItemEntity extends Entity {
     }
 
     @Override
-    public Entity changeDimension(DimensionTransition transition) {
+    public Entity teleport(TeleportTransition transition) {
         return null;
     }
 
     @Override
-    public boolean canChangeDimensions(Level from, Level to) {
+    public boolean canTeleport(Level from, Level to) {
         return false;
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        if (this.level().isClientSide || !this.isAlive()) {
+    public boolean hurtServer(ServerLevel serverLevel, DamageSource source, float amount) {
+        if (!this.isAlive()) {
             return false;
         }
 
         if (SuperpositionHandler.isAbsolute(source)) {
             EnigmaticLegacy.LOGGER.warn("[WARN] Attacked permanent item entity with absolute DamageSource: " + source);
-            this.kill();
+            this.kill(serverLevel);
             return true;
         } else {
             return false;
@@ -190,7 +194,7 @@ public class PermanentItemEntity extends Entity {
         if (reason == RemovalReason.DISCARDED || reason == RemovalReason.KILLED) {
             EnigmaticLegacy.LOGGER.warn("[WARN] Removing Permanent Item Entity: " + this);
 
-            if (!this.level().isClientSide && SoulArchive.getInstance() != null) {
+            if (!this.level().isClientSide() && SoulArchive.getInstance() != null) {
                 SoulArchive.getInstance().removeItem(this);
             }
         }
@@ -199,54 +203,47 @@ public class PermanentItemEntity extends Entity {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
-        compound.putShort("Health", (short) this.health);
-        compound.putShort("Age", (short) this.age);
-        compound.putShort("PickupDelay", (short) this.pickupDelay);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        output.putShort("Health", (short) this.health);
+        output.putShort("Age", (short) this.age);
+        output.putShort("PickupDelay", (short) this.pickupDelay);
         if (this.getThrowerId() != null) {
-            compound.putUUID("Thrower", this.getThrowerId());
+            output.store("Thrower", UUIDUtil.CODEC, this.getThrowerId());
         }
 
         if (this.getOwnerId() != null) {
-            compound.putUUID("Owner", this.getOwnerId());
+            output.store("Owner", UUIDUtil.CODEC, this.getOwnerId());
         }
 
         if (!this.getItem().isEmpty()) {
-            compound.put("Item", this.getItem().save(this.level().registryAccess()));
+            output.store("Item", ItemStack.CODEC, this.getItem());
         }
 
         if (this.position != null) {
-            compound.putDouble("BoundX", this.position.x);
-            compound.putDouble("BoundY", this.position.y);
-            compound.putDouble("BoundZ", this.position.z);
+            output.putDouble("BoundX", this.position.x);
+            output.putDouble("BoundY", this.position.y);
+            output.putDouble("BoundZ", this.position.z);
         }
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
-        this.health = compound.getShort("Health");
-        this.age = compound.getShort("Age");
-        if (compound.contains("PickupDelay")) {
-            this.pickupDelay = compound.getShort("PickupDelay");
-        }
+    protected void readAdditionalSaveData(ValueInput input) {
+        this.health = input.getShortOr("Health", (short) 5);
+        this.age = input.getShortOr("Age", (short) 0);
+        this.pickupDelay = input.getShortOr("PickupDelay", (short) 0);
 
-        if (compound.contains("Owner")) {
-            this.owner = compound.getUUID("Owner");
-        }
+        this.owner = input.read("Owner", UUIDUtil.CODEC).orElse(null);
+        this.thrower = input.read("Thrower", UUIDUtil.CODEC).orElse(null);
 
-        if (compound.contains("Thrower")) {
-            this.thrower = compound.getUUID("Thrower");
-        }
-
-        if (compound.contains("BoundX") && compound.contains("BoundY") && compound.contains("BoundZ")) {
-            double x = compound.getDouble("BoundX");
-            double y = compound.getDouble("BoundY");
-            double z = compound.getDouble("BoundZ");
+        if (input.getDoubleOr("BoundX", Double.NaN) == input.getDoubleOr("BoundX", Double.NaN)) {
+            double x = input.getDoubleOr("BoundX", this.getX());
+            double y = input.getDoubleOr("BoundY", this.getY());
+            double z = input.getDoubleOr("BoundZ", this.getZ());
             this.position = new Vec3(x, y, z);
         }
 
-        CompoundTag itemTag = compound.getCompound("Item");
-        this.setItem(ItemStack.parseOptional(this.level().registryAccess(), itemTag));
+        ItemStack loaded = input.read("Item", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+        this.setItem(loaded);
         if (this.getItem().isEmpty()) {
             this.discard();
         }
@@ -254,7 +251,7 @@ public class PermanentItemEntity extends Entity {
 
     @Override
     public void playerTouch(Player player) {
-        if (!this.level().isClientSide && this.level() instanceof ServerLevel serverLevel) {
+        if (!this.level().isClientSide() && this.level() instanceof ServerLevel serverLevel) {
             if (this.pickupDelay > 0) {
                 return;
             }
@@ -277,8 +274,14 @@ public class PermanentItemEntity extends Entity {
                 if (item instanceof StorageCrystal) {
                     CompoundTag crystalNBT = ItemNBTHelper.getNBT(itemstack);
                     ItemStack embeddedSoul = crystalNBT.contains("embeddedSoul")
-                            ? ItemStack.parseOptional(player.level().registryAccess(), crystalNBT.getCompound("embeddedSoul"))
+                            ? ItemStack.OPTIONAL_CODEC.parse(
+                                    player.level().registryAccess().createSerializationContext(NbtOps.INSTANCE),
+                                    crystalNBT.getCompoundOrEmpty("embeddedSoul"))
+                                    .result().orElse(ItemStack.EMPTY)
                             : null;
+                    if (embeddedSoul != null && embeddedSoul.isEmpty()) {
+                        embeddedSoul = null;
+                    }
 
                     if (!isPlayerOwner && embeddedSoul != null) {
                         return;
@@ -303,7 +306,7 @@ public class PermanentItemEntity extends Entity {
                 EnigmaticNetwork.sendToNear(serverLevel, this.getX(), this.getY(), this.getZ(), 64.0D,
                         new PacketHandleItemPickup(player.getId(), this.getId()));
 
-                EnigmaticLegacy.LOGGER.info("Player " + player.getGameProfile().getName() + " picking up: " + this);
+                EnigmaticLegacy.LOGGER.info("Player " + player.getScoreboardName() + " picking up: " + this);
                 this.discard();
                 itemstack.setCount(0);
             } else if (this.pickupDelay == 0 && (this.owner == null || this.owner.equals(player.getUUID()))
@@ -315,7 +318,7 @@ public class PermanentItemEntity extends Entity {
                     EnigmaticNetwork.sendToNear(serverLevel, this.getX(), this.getY(), this.getZ(), 64.0D,
                             new PacketHandleItemPickup(player.getId(), this.getId()));
 
-                    EnigmaticLegacy.LOGGER.info("Player " + player.getGameProfile().getName() + " picking up: " + this);
+                    EnigmaticLegacy.LOGGER.info("Player " + player.getScoreboardName() + " picking up: " + this);
                     this.discard();
                     itemstack.setCount(count);
                 }
@@ -354,7 +357,7 @@ public class PermanentItemEntity extends Entity {
     @Override
     public Component getName() {
         Component custom = this.getCustomName();
-        return custom != null ? custom : Component.translatable(this.getItem().getDescriptionId());
+        return custom != null ? custom : this.getItem().getItemName();
     }
 
     @Override

@@ -1,7 +1,7 @@
 package com.aizistral.enigmaticlegacy.mixin;
 
 import com.aizistral.enigmaticlegacy.api.events.SummonedEntityEvent;
-import net.minecraft.advancements.critereon.SummonedEntityTrigger;
+import net.minecraft.advancements.criterion.SummonedEntityTrigger;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;

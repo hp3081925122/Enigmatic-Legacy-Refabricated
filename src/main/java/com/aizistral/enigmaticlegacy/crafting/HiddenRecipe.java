@@ -6,16 +6,16 @@ import com.aizistral.enigmaticlegacy.helpers.ItemNBTHelper;
 import com.aizistral.enigmaticlegacy.items.CosmicHeart;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticRecipes;
-import net.minecraft.core.HolderLookup;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.minecraft.world.level.Level;
 
 import java.util.HashMap;
@@ -27,7 +27,11 @@ import java.util.Optional;
  * 隐藏配方处理器（支持非欧几里得立方、升华护符、邪术护符、宇宙卷轴，并继承护符定制数据）。
  */
 public class HiddenRecipe extends CustomRecipe {
-    public static final SimpleCraftingRecipeSerializer<HiddenRecipe> SERIALIZER = new SimpleCraftingRecipeSerializer<>(HiddenRecipe::new);
+    public static final HiddenRecipe INSTANCE = new HiddenRecipe();
+    public static final RecipeSerializer<HiddenRecipe> SERIALIZER = new RecipeSerializer<>(
+            MapCodec.unit(INSTANCE),
+            StreamCodec.unit(INSTANCE)
+    );
     static final Map<ItemStack[][], ItemStack> RECIPES = new HashMap<>();
     static final Entry<ItemStack[][], ItemStack> EMPTY = new Entry<>() {
         private final ItemStack[][] recipe = new ItemStack[][] {
@@ -52,12 +56,12 @@ public class HiddenRecipe extends CustomRecipe {
         }
     };
 
-    public HiddenRecipe(CraftingBookCategory ctg) {
-        super(ctg);
+    public HiddenRecipe() {
+        super();
     }
 
     @Override
-    public ItemStack assemble(CraftingInput inv, HolderLookup.Provider access) {
+    public ItemStack assemble(CraftingInput inv) {
         if (inv.width() != 3 || inv.height() != 3) {
             return ItemStack.EMPTY;
         }
@@ -123,17 +127,7 @@ public class HiddenRecipe extends CustomRecipe {
     }
 
     @Override
-    public ItemStack getResultItem(HolderLookup.Provider access) {
-        return ItemStack.EMPTY;
-    }
-
-    @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return width >= 3 && height >= 3;
-    }
-
-    @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<HiddenRecipe> getSerializer() {
         return EnigmaticRecipes.HIDDEN_SHAPED != null ? EnigmaticRecipes.HIDDEN_SHAPED : SERIALIZER;
     }
 
@@ -146,7 +140,7 @@ public class HiddenRecipe extends CustomRecipe {
         RECIPES.put(array, output);
     }
 
-    public static Entry<ItemStack[][], ItemStack> getRecipe(ResourceLocation output) {
+    public static Entry<ItemStack[][], ItemStack> getRecipe(Identifier output) {
         return RECIPES.entrySet().stream()
                 .filter(entry -> BuiltInRegistries.ITEM.getKey(entry.getValue().getItem()).equals(output))
                 .findFirst()

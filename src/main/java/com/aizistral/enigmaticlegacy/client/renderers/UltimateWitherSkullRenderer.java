@@ -3,31 +3,30 @@ package com.aizistral.enigmaticlegacy.client.renderers;
 import com.aizistral.enigmaticlegacy.entities.UltimateWitherSkullEntity;
 import com.aizistral.etherium.client.ShieldAuraLayer;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.model.SkullModel;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.model.object.skull.SkullModel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.WitherSkullRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FastColor;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 
 /**
  * 终极凋灵之首弹射物渲染器：绘制放大模型及双层终极凋灵能量护盾旋涡。
  */
 @Environment(EnvType.CLIENT)
-public class UltimateWitherSkullRenderer extends EntityRenderer<UltimateWitherSkullEntity> {
-    private static final ResourceLocation INVULNERABLE_WITHER_TEXTURES =
-            ResourceLocation.withDefaultNamespace("textures/entity/wither/wither_invulnerable.png");
-    private static final ResourceLocation WITHER_TEXTURES =
-            ResourceLocation.withDefaultNamespace("textures/entity/wither/wither.png");
-    private static final int SHIELD_TINT = FastColor.ARGB32.colorFromFloat(1.0F, 0.5F, 0.5F, 0.5F);
+public class UltimateWitherSkullRenderer extends EntityRenderer<UltimateWitherSkullEntity, WitherSkullRenderState> {
+    private static final Identifier WITHER_TEXTURES =
+            Identifier.withDefaultNamespace("textures/entity/wither/wither.png");
+    private static final int SHIELD_TINT = ARGB.colorFromFloat(1.0F, 0.5F, 0.5F, 0.5F);
     private final SkullModel skeletonHeadModel;
 
     public UltimateWitherSkullRenderer(EntityRendererProvider.Context context) {
@@ -41,42 +40,67 @@ public class UltimateWitherSkullRenderer extends EntityRenderer<UltimateWitherSk
     }
 
     @Override
-    public void render(UltimateWitherSkullEntity entityIn, float entityYaw, float partialTicks,
-                       PoseStack poseStack, MultiBufferSource bufferIn, int packedLightIn) {
-        poseStack.pushPose();
-
-        float inflate = entityIn.isSkullInvulnerable() ? 1.4F : 1.0F;
-        poseStack.scale(-inflate, -inflate, inflate);
-
-        float yaw = Mth.rotLerp(partialTicks, entityIn.yRotO, entityIn.getYRot());
-        float pitch = Mth.lerp(partialTicks, entityIn.xRotO, entityIn.getXRot());
-        VertexConsumer vertexBuilder = bufferIn.getBuffer(this.skeletonHeadModel.renderType(this.getTextureLocation(entityIn)));
-        this.skeletonHeadModel.setupAnim(0.0F, yaw, pitch);
-        this.skeletonHeadModel.renderToBuffer(poseStack, vertexBuilder, packedLightIn, OverlayTexture.NO_OVERLAY);
-        poseStack.popPose();
-
-        if (entityIn.isSkullInvulnerable()) {
-            float fullTicks = entityIn.tickCount + partialTicks;
-            this.renderShield(poseStack, packedLightIn, fullTicks, inflate + 0.1F, bufferIn);
-            this.renderShield(poseStack, packedLightIn, fullTicks, inflate + 0.2F, bufferIn);
-        }
-
-        super.render(entityIn, entityYaw, partialTicks, poseStack, bufferIn, packedLightIn);
-    }
-
-    private void renderShield(PoseStack matrix, int light, float fullTicks, float scale, MultiBufferSource bufferIn) {
-        matrix.pushPose();
-        matrix.scale(-scale, -scale, scale);
-
-        VertexConsumer vertexConsumer = bufferIn.getBuffer(
-                RenderType.energySwirl(ShieldAuraLayer.getTextureLocation(), ShieldAuraLayer.xOffset(fullTicks), fullTicks * 0.01F));
-        this.skeletonHeadModel.renderToBuffer(matrix, vertexConsumer, light, OverlayTexture.NO_OVERLAY, SHIELD_TINT);
-
-        matrix.popPose();
+    public WitherSkullRenderState createRenderState() {
+        return new WitherSkullRenderState();
     }
 
     @Override
-    public ResourceLocation getTextureLocation(UltimateWitherSkullEntity entity) {
-        return UltimateWitherSkullRenderer.WITHER_TEXTURES;
+    public void extractRenderState(UltimateWitherSkullEntity entity, WitherSkullRenderState state, float partialTick) {
+        super.extractRenderState(entity, state, partialTick);
+        state.isDangerous = entity.isSkullInvulnerable();
+        state.modelState.animationPos = 0.0F;
+        state.modelState.yRot = Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot());
+        state.modelState.xRot = Mth.lerp(partialTick, entity.xRotO, entity.getXRot());
+    }
+
+    @Override
+    public void submit(WitherSkullRenderState state, PoseStack poseStack, SubmitNodeCollector nodeCollector,
+                       CameraRenderState cameraRenderState) {
+        poseStack.pushPose();
+
+        float inflate = state.isDangerous ? 1.4F : 1.0F;
+        poseStack.scale(-inflate, -inflate, inflate);
+
+        nodeCollector.submitModel(
+                this.skeletonHeadModel,
+                state.modelState,
+                poseStack,
+                this.skeletonHeadModel.renderType(WITHER_TEXTURES),
+                state.lightCoords,
+                OverlayTexture.NO_OVERLAY,
+                state.outlineColor,
+                null
+        );
+        poseStack.popPose();
+
+        if (state.isDangerous) {
+            float fullTicks = state.ageInTicks;
+            this.submitShield(poseStack, nodeCollector, state, fullTicks, inflate + 0.1F, 1);
+            this.submitShield(poseStack, nodeCollector, state, fullTicks, inflate + 0.2F, 2);
+        }
+
+        super.submit(state, poseStack, nodeCollector, cameraRenderState);
+    }
+
+    private void submitShield(PoseStack matrix, SubmitNodeCollector nodeCollector, WitherSkullRenderState state,
+                              float fullTicks, float scale, int order) {
+        matrix.pushPose();
+        matrix.scale(-scale, -scale, scale);
+
+        nodeCollector.order(order).submitModel(
+                this.skeletonHeadModel,
+                state.modelState,
+                matrix,
+                RenderTypes.energySwirl(ShieldAuraLayer.getTextureLocation(),
+                        ShieldAuraLayer.xOffset(fullTicks), fullTicks * 0.01F),
+                state.lightCoords,
+                OverlayTexture.NO_OVERLAY,
+                SHIELD_TINT,
+                null,
+                state.outlineColor,
+                null
+        );
+
+        matrix.popPose();
     }
 }

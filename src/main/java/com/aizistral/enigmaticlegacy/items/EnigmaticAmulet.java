@@ -12,16 +12,17 @@ import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Multimap;
-import dev.emi.trinkets.api.SlotReference;
+import eu.pb4.trinkets.api.TrinketSlotAccess;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeMap;
@@ -37,6 +38,7 @@ import net.minecraft.world.level.Level;
 import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Random;
+import net.minecraft.client.Minecraft;
 
 /**
  * 神秘护符：7 种颜色对应不同属性增益（红伤/青疾/紫低重力/粉拾取/绿爆破或经验/黑减伤/蓝游泳由第 6 阶段 Mixin 接入），死亡生成超维度容器。
@@ -158,7 +160,7 @@ public class EnigmaticAmulet extends ItemBaseCurio {
             String name = ItemNBTHelper.getString(amulet, "Inscription", "Herobrine");
             MinecraftServer server = EnigmaticLegacy.getCurrentServer();
             if (server != null) {
-                name += server.getWorldData().worldGenOptions().seed();
+                name += server.overworld().getSeed();
             }
             long hash = name.hashCode();
 
@@ -217,7 +219,7 @@ public class EnigmaticAmulet extends ItemBaseCurio {
 
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
-        if (Screen.hasShiftDown() && this.isVesselEnabled()) {
+        if (Minecraft.getInstance().hasShiftDown() && this.isVesselEnabled()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.enigmaticAmuletShift1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.enigmaticAmuletShift2");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.enigmaticAmuletShift3");
@@ -318,10 +320,10 @@ public class EnigmaticAmulet extends ItemBaseCurio {
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level worldIn, Entity entityIn, int itemSlot, boolean isSelected) {
-        super.inventoryTick(stack, worldIn, entityIn, itemSlot, isSelected);
+    public void inventoryTick(ItemStack stack, ServerLevel worldIn, Entity entityIn, EquipmentSlot slot) {
+        super.inventoryTick(stack, worldIn, entityIn, slot);
 
-        if (!worldIn.isClientSide) {
+        if (!worldIn.isClientSide()) {
             if (ItemNBTHelper.verifyExistance(stack, amuletInscriptionTag) && !ItemNBTHelper.verifyExistance(stack, amuletColorTag)) {
                 this.setSeededColor(stack);
             }
@@ -329,16 +331,16 @@ public class EnigmaticAmulet extends ItemBaseCurio {
     }
 
     @Override
-    public void onUnequip(ItemStack stack, SlotReference slot, LivingEntity entity) {
-        if (!entity.level().isClientSide) {
+    public void onUnequip(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
+        if (!entity.level().isClientSide()) {
             AttributeMap map = entity.getAttributes();
             map.removeAttributeModifiers(this.getAllModifiers(null));
         }
     }
 
     @Override
-    public void tick(ItemStack stack, SlotReference slot, LivingEntity entity) {
-        if (!entity.level().isClientSide) {
+    public void tick(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
+        if (!entity.level().isClientSide()) {
             ItemStack amulet = SuperpositionHandler.getCurioStack(entity, this);
 
             if (amulet != null) {
@@ -349,7 +351,7 @@ public class EnigmaticAmulet extends ItemBaseCurio {
     }
 
     @Override
-    public boolean canEquip(ItemStack stack, SlotReference slot, LivingEntity entity) {
+    public boolean canEquip(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
         if (multiequip.getValue()) {
             return true;
         } else {

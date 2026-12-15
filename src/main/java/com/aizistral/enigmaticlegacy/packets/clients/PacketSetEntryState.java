@@ -4,7 +4,7 @@ import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * S2C：设置《致知之书》Patchouli 条目已读/未读状态。
@@ -32,7 +32,7 @@ public class PacketSetEntryState implements CustomPacketPayload {
     }
 
     public static void handle(PacketSetEntryState msg) {
-        EnigmaticLegacy.PROXY.markPatchouliEntry(ResourceLocation.parse(msg.entryId), msg.isRead);
+        EnigmaticLegacy.PROXY.markPatchouliEntry(Identifier.parse(msg.entryId), msg.isRead);
     }
 
     @Override

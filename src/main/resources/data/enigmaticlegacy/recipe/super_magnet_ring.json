@@ -12,18 +12,10 @@
     "LGL"
   ],
   "key": {
-    "X": {
-      "item": "enigmaticlegacy:magnet_ring"
-    },
-    "G": {
-      "item": "minecraft:gold_ingot"
-    },
-    "E": {
-      "item": "minecraft:ender_eye"
-    },
-    "L": {
-      "item": "minecraft:lapis_lazuli"
-    }
+    "X": "enigmaticlegacy:magnet_ring",
+    "G": "minecraft:gold_ingot",
+    "E": "minecraft:ender_eye",
+    "L": "minecraft:lapis_lazuli"
   },
   "result": {
     "id": "enigmaticlegacy:super_magnet_ring"

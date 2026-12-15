@@ -6,7 +6,6 @@ import com.aizistral.enigmaticlegacy.helpers.ItemLoreHelper;
 import com.aizistral.enigmaticlegacy.items.generic.ItemBaseFood;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -22,6 +21,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /**
  * 星辰果实：仅供被诅咒者食用，永久解锁一个额外戒指饰品槽位并赋予强力增益效果。
@@ -36,7 +36,7 @@ public class AstralFruit extends ItemBaseFood implements ICursed {
     @Override
     @Environment(EnvType.CLIENT)
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.astralFruit1");
         } else {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.holdShift");
@@ -61,8 +61,8 @@ public class AstralFruit extends ItemBaseFood implements ICursed {
             double multiplier = 1;
 
             player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, (int) (3000 * multiplier), 3, false, true));
-            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, (int) (3000 * multiplier), 2, false, true));
-            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, (int) (4000 * multiplier), 3, false, true));
+            player.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, (int) (3000 * multiplier), 2, false, true));
+            player.addEffect(new MobEffectInstance(MobEffects.STRENGTH, (int) (4000 * multiplier), 3, false, true));
             player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, (int) (5000 * multiplier), 0, false, true));
         }
     }

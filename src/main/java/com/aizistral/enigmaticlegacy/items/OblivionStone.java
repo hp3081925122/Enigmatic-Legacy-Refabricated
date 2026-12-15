@@ -13,7 +13,6 @@ import com.google.common.collect.Multimap;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -21,13 +20,14 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickAction;
@@ -42,6 +42,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /**
  * 遗忘之石：按物品白名单（SupersolidID）自动销毁或保留单组玩家背包中的指定物品。
@@ -74,7 +75,7 @@ public class OblivionStone extends ItemBase {
     @Override
     @Environment(EnvType.CLIENT)
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.voidStone1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.voidStone2");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.voidStone3");
@@ -96,16 +97,16 @@ public class OblivionStone extends ItemBase {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.voidStone14");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.voidStone15");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.voidStone16");
-        } else if (Screen.hasControlDown()) {
+        } else if (Minecraft.getInstance().hasControlDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.voidStoneCtrlList");
             if (ItemNBTHelper.verifyExistance(stack, "SupersolidID")) {
                 CompoundTag nbt = ItemNBTHelper.getNBT(stack);
-                ListTag arr = nbt.getList("SupersolidID", Tag.TAG_STRING);
+                ListTag arr = nbt.getListOrEmpty("SupersolidID");
 
                 if (arr.size() <= itemSoftcap.getValue()) {
                     for (Tag element : arr) {
-                        String idStr = ((StringTag) element).getAsString();
-                        ResourceLocation rl = ResourceLocation.tryParse(idStr);
+                        String idStr = element.asString().orElse("");
+                        Identifier rl = Identifier.tryParse(idStr);
                         Item something = rl != null ? BuiltInRegistries.ITEM.getOptional(rl).orElse(null) : null;
                         if (something != null) {
                             ItemStack displayStack = new ItemStack(something, 1);
@@ -115,8 +116,8 @@ public class OblivionStone extends ItemBase {
                 } else {
                     for (int s = 0; s < itemSoftcap.getValue(); s++) {
                         int randomID = random.nextInt(arr.size());
-                        String idStr = ((StringTag) arr.get(randomID)).getAsString();
-                        ResourceLocation rl = ResourceLocation.tryParse(idStr);
+                        String idStr = arr.get(randomID).asString().orElse("");
+                        Identifier rl = Identifier.tryParse(idStr);
                         Item something = rl != null ? BuiltInRegistries.ITEM.getOptional(rl).orElse(null) : null;
 
                         if (something != null) {
@@ -151,7 +152,7 @@ public class OblivionStone extends ItemBase {
 
         other.setCount(0);
 
-        if (player.level().isClientSide) {
+        if (player.level().isClientSide()) {
             player.level().playSound(player, player.blockPosition(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 0.25F, 1.2F + (float) Math.random() * 0.4F);
         }
 
@@ -166,7 +167,7 @@ public class OblivionStone extends ItemBase {
 
         slot.set(ItemStack.EMPTY);
 
-        if (player.level().isClientSide) {
+        if (player.level().isClientSide()) {
             player.level().playSound(player, player.blockPosition(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 0.25F, 1.2F + (float) Math.random() * 0.4F);
         }
 
@@ -174,7 +175,7 @@ public class OblivionStone extends ItemBase {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
+    public InteractionResult use(Level world, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         int mode = ItemNBTHelper.getInt(stack, "ConsumptionMode", 0);
 
@@ -193,11 +194,11 @@ public class OblivionStone extends ItemBase {
         }
 
         player.swing(hand);
-        return new InteractionResultHolder<>(InteractionResult.SUCCESS, stack);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level world, Entity entity, int itemSlot, boolean isSelected) {
+    public void inventoryTick(ItemStack stack, ServerLevel world, Entity entity, EquipmentSlot slot) {
         if (!(entity instanceof Player player) || entity.tickCount % 4 != 0) {
             return;
         }
@@ -206,7 +207,7 @@ public class OblivionStone extends ItemBase {
             return;
         }
 
-        ListTag arr = ItemNBTHelper.getNBT(stack).getList("SupersolidID", Tag.TAG_STRING);
+        ListTag arr = ItemNBTHelper.getNBT(stack).getListOrEmpty("SupersolidID");
         if (arr.isEmpty()) {
             return;
         }
@@ -218,8 +219,9 @@ public class OblivionStone extends ItemBase {
         HashMap<Integer, ItemStack> stackMap = new HashMap<>();
         int filledStacks = 0;
 
-        for (int slot = 0; slot < player.getInventory().items.size(); slot++) {
-            ItemStack invStack = player.getInventory().items.get(slot);
+        var nonEquipItems = player.getInventory().getNonEquipmentItems();
+        for (int slot = 0; slot < nonEquipItems.size(); slot++) {
+            ItemStack invStack = nonEquipItems.get(slot);
             if (!invStack.isEmpty()) {
                 filledStacks += 1;
                 if (invStack.getItem() != EnigmaticItems.VOID_STONE) {
@@ -234,7 +236,7 @@ public class OblivionStone extends ItemBase {
 
         if (mode == 0) {
             for (Tag sID : list) {
-                ResourceLocation rl = ResourceLocation.tryParse(((StringTag) sID).getAsString());
+                Identifier rl = Identifier.tryParse(sID.asString().orElse(""));
                 Item target = rl != null ? BuiltInRegistries.ITEM.getOptional(rl).orElse(null) : null;
                 if (target == null) {
                     continue;
@@ -248,7 +250,7 @@ public class OblivionStone extends ItemBase {
             }
         } else if (mode == 1) {
             for (Tag sID : list) {
-                ResourceLocation rl = ResourceLocation.tryParse(((StringTag) sID).getAsString());
+                Identifier rl = Identifier.tryParse(sID.asString().orElse(""));
                 Item target = rl != null ? BuiltInRegistries.ITEM.getOptional(rl).orElse(null) : null;
                 if (target == null) {
                     continue;
@@ -267,7 +269,7 @@ public class OblivionStone extends ItemBase {
                     stackSizeMultimap.put(localStackMap.get(slot).getCount(), slot);
                 }
 
-                while (localStackMap.size() > (player.getInventory().offhand.get(0).getItem() == target ? 0 : 1)) {
+                while (localStackMap.size() > (player.getOffhandItem().getItem() == target ? 0 : 1)) {
                     int smallestStackSize = Collections.min(stackSizeMultimap.keySet());
                     Collection<Integer> smallestStacks = stackSizeMultimap.get(smallestStackSize);
                     int slotWithSmallestStack = Collections.max(smallestStacks);
@@ -278,9 +280,9 @@ public class OblivionStone extends ItemBase {
                 }
             }
         } else if (mode == 2) {
-            if (filledStacks >= player.getInventory().items.size()) {
+            if (filledStacks >= nonEquipItems.size()) {
                 for (Tag sID : list) {
-                    ResourceLocation rl = ResourceLocation.tryParse(((StringTag) sID).getAsString());
+                    Identifier rl = Identifier.tryParse(sID.asString().orElse(""));
                     Item target = rl != null ? BuiltInRegistries.ITEM.getOptional(rl).orElse(null) : null;
                     if (target == null) {
                         continue;

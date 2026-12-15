@@ -1,0 +1,11 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "enigmaticlegacy:item/ultimate_potion_splash",
+    "tints": [
+      {
+        "type": "enigmaticlegacy:enigmatic_potion"
+      }
+    ]
+  }
+}

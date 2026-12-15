@@ -18,7 +18,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,6 +34,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
 
 /**
  * 星云之眼：提供魔法抗性与伤害增益、受击闪避传送以及瞬移突袭目标背后技能。
@@ -112,7 +112,7 @@ public class EyeOfNebula extends ItemSpellstoneCurio implements ISpellstone {
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.eyeOfNebula1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.eyeOfNebula2");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");

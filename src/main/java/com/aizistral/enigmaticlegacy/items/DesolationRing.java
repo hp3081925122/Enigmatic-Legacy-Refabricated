@@ -6,11 +6,10 @@ import com.aizistral.enigmaticlegacy.handlers.SuperpositionHandler;
 import com.aizistral.enigmaticlegacy.helpers.ItemLoreHelper;
 import com.aizistral.enigmaticlegacy.items.generic.ItemBaseCurio;
 import com.aizistral.enigmaticlegacy.triggers.DesolationRingEquippedTrigger;
-import dev.emi.trinkets.api.SlotReference;
-import dev.emi.trinkets.api.TrinketEnums;
+import eu.pb4.trinkets.api.TrinketSlotAccess;
+import eu.pb4.trinkets.api.TrinketDropRule;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -21,6 +20,7 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /**
  * 荒芜之戒：永恒绑定至戒指栏位并在死亡时强制保留的终极诡异饰品。
@@ -36,7 +36,7 @@ public class DesolationRing extends ItemBaseCurio implements IEldritch {
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.desolationRing1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.desolationRing2");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
@@ -59,7 +59,7 @@ public class DesolationRing extends ItemBaseCurio implements IEldritch {
     }
 
     @Override
-    public void onEquip(ItemStack stack, SlotReference slot, LivingEntity entity) {
+    public void onEquip(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
         super.onEquip(stack, slot, entity);
         if (entity instanceof ServerPlayer serverPlayer) {
             DesolationRingEquippedTrigger.INSTANCE.trigger(serverPlayer);
@@ -67,7 +67,7 @@ public class DesolationRing extends ItemBaseCurio implements IEldritch {
     }
 
     @Override
-    public boolean canUnequip(ItemStack stack, SlotReference slot, LivingEntity entity) {
+    public boolean canUnequip(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
         if (entity instanceof Player player && SuperpositionHandler.canUnequipBoundRelics(player)) {
             return super.canUnequip(stack, slot, entity);
         } else {
@@ -81,7 +81,7 @@ public class DesolationRing extends ItemBaseCurio implements IEldritch {
     }
 
     @Override
-    public TrinketEnums.DropRule getDropRule(ItemStack stack, SlotReference slot, LivingEntity entity) {
-        return TrinketEnums.DropRule.KEEP;
+    public TrinketDropRule getDropRule(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
+        return TrinketDropRule.KEEP;
     }
 }

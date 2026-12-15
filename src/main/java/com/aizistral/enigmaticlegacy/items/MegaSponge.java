@@ -7,10 +7,9 @@ import com.aizistral.enigmaticlegacy.items.generic.ItemBaseCurio;
 import com.aizistral.enigmaticlegacy.packets.clients.PacketPortalParticles;
 import com.aizistral.omniconfig.wrappers.Omniconfig;
 import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
-import dev.emi.trinkets.api.SlotReference;
+import eu.pb4.trinkets.api.TrinketSlotAccess;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -38,6 +37,7 @@ import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /**
  * 超巨海绵（外推超级海绵）：接触水源后自动连锁吸收周边水源方块并产生冷却与传送门粒子特效。
@@ -66,7 +66,7 @@ public class MegaSponge extends ItemBaseCurio {
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.megaSponge1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.megaSponge2");
         } else {
@@ -98,7 +98,9 @@ public class MegaSponge extends ItemBaseCurio {
                             mutablePos.set(l1, i2, j2);
                             FluidState ifluidstate = player.level().getFluidState(mutablePos);
                             if (ifluidstate.is(fluidTag)) {
-                                ifluidstate.tick(player.level(), mutablePos);
+                                if (player.level() instanceof ServerLevel serverLevel) {
+                                    ifluidstate.tick(serverLevel, mutablePos, serverLevel.getBlockState(mutablePos));
+                                }
                                 pos = new BlockPos(l1, i2, j2);
                             }
                         }
@@ -113,10 +115,10 @@ public class MegaSponge extends ItemBaseCurio {
     }
 
     @Override
-    public void tick(ItemStack stack, SlotReference slot, LivingEntity entity) {
-        if (!entity.level().isClientSide) {
+    public void tick(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
+        if (!entity.level().isClientSide()) {
             boolean ready = entity instanceof Player player
-                    ? !player.getCooldowns().isOnCooldown(this)
+                    ? !player.getCooldowns().isOnCooldown(stack)
                     : entity.tickCount % 20 == 0;
             if (ready) {
                 List<BlockPos> doomedWaterBlocks = new ArrayList<>();
@@ -162,7 +164,7 @@ public class MegaSponge extends ItemBaseCurio {
                                     new PacketPortalParticles(entity.getX(), entity.getY() + (entity.getBbHeight() / 2), entity.getZ(), 40, 1.0D, false));
                         }
                         if (entity instanceof Player player) {
-                            player.getCooldowns().addCooldown(this, 20);
+                            player.getCooldowns().addCooldown(stack, 20);
                         }
                     }
                 }

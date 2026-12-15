@@ -12,21 +12,11 @@
     " b "
   ],
   "key": {
-    "X": {
-      "item": "minecraft:glass_bottle"
-    },
-    "b": {
-      "item": "minecraft:blaze_powder"
-    },
-    "i": {
-      "item": "minecraft:ink_sac"
-    },
-    "f": {
-      "item": "minecraft:feather"
-    },
-    "a": {
-      "item": "enigmaticlegacy:astral_dust"
-    }
+    "X": "minecraft:glass_bottle",
+    "b": "minecraft:blaze_powder",
+    "i": "minecraft:ink_sac",
+    "f": "minecraft:feather",
+    "a": "enigmaticlegacy:astral_dust"
   },
   "result": {
     "id": "enigmaticlegacy:lore_inscriber"

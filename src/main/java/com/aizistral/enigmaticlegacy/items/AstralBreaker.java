@@ -19,7 +19,7 @@ import com.google.common.collect.Sets;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -27,7 +27,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -98,7 +97,7 @@ public class AstralBreaker extends ItemBaseTool implements IMultiblockMiningTool
     @Override
     @Environment(EnvType.CLIENT)
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.astralBreaker1", ChatFormatting.GOLD,
                     miningRadius.getValue() + EtheriumConfigHandler.instance().getAOEBoost(EnigmaticRuntimeHooks.getClientPlayer.get()),
                     miningDepth.getValue());
@@ -126,12 +125,12 @@ public class AstralBreaker extends ItemBaseTool implements IMultiblockMiningTool
 
     @Override
     public boolean mineBlock(ItemStack stack, Level world, BlockState state, BlockPos pos, LivingEntity entityLiving) {
-        if (!world.isClientSide) {
+        if (!world.isClientSide()) {
             this.spawnFlameParticles(world, pos);
         }
 
         if (entityLiving instanceof Player player && this.areaEffectsEnabled(player, stack) && this.isCorrectToolForDrops(stack, state)
-                && !world.isClientSide && miningRadius.getValue() != -1) {
+                && !world.isClientSide() && miningRadius.getValue() != -1) {
             HitResult trace = AOEMiningHelper.calcRayTrace(world, player, ClipContext.Fluid.ANY);
 
             if (trace.getType() == HitResult.Type.BLOCK) {
@@ -151,13 +150,13 @@ public class AstralBreaker extends ItemBaseTool implements IMultiblockMiningTool
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
+    public InteractionResult use(Level world, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         player.startUsingItem(hand);
 
         if (player.isCrouching()) {
             this.toggleAreaEffects(player, stack);
-            return new InteractionResultHolder<>(InteractionResult.SUCCESS, stack);
+            return InteractionResult.SUCCESS;
         } else {
             return super.use(world, player, hand);
         }
@@ -166,7 +165,7 @@ public class AstralBreaker extends ItemBaseTool implements IMultiblockMiningTool
     @Override
     public InteractionResult useOn(UseOnContext context) {
         if (context.getPlayer() != null && context.getPlayer().isCrouching()) {
-            return this.use(context.getLevel(), context.getPlayer(), context.getHand()).getResult();
+            return this.use(context.getLevel(), context.getPlayer(), context.getHand());
         } else {
             return super.useOn(context);
         }

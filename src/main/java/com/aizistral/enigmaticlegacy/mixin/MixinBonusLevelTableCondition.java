@@ -37,7 +37,7 @@ public class MixinBonusLevelTableCondition {
     private int addCurioFortune(int level) {
         LootContext context = ENIGMATIC_CONTEXT.get();
         if (context != null && this.enchantment.is(Enchantments.FORTUNE)
-                && context.getParamOrNull(LootContextParams.THIS_ENTITY) instanceof LivingEntity living) {
+                && context.getOptionalParameter(LootContextParams.THIS_ENTITY) instanceof LivingEntity living) {
             return level + SuperpositionHandler.getCurioFortuneLevel(living);
         }
         return level;

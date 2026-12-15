@@ -7,12 +7,8 @@
     }
   ],
   "ingredients": [
-    {
-      "item": "enigmaticlegacy:big_shroomlamp"
-    },
-    {
-      "item": "minecraft:glass"
-    }
+    "enigmaticlegacy:big_shroomlamp",
+    "minecraft:glass"
   ],
   "result": {
     "id": "enigmaticlegacy:massive_shroomlamp"

@@ -1,7 +1,7 @@
 package com.aizistral.enigmaticlegacy.mixin;
 
 import com.aizistral.enigmaticlegacy.api.events.EnterBlockEvent;
-import net.minecraft.advancements.critereon.EnterBlockTrigger;
+import net.minecraft.advancements.criterion.EnterBlockTrigger;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;

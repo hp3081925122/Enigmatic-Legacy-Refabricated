@@ -12,21 +12,11 @@
     "RER"
   ],
   "key": {
-    "P": {
-      "item": "minecraft:blaze_powder"
-    },
-    "R": {
-      "item": "minecraft:redstone"
-    },
-    "E": {
-      "item": "minecraft:ender_eye"
-    },
-    "T": {
-      "item": "minecraft:ghast_tear"
-    },
-    "X": {
-      "item": "enigmaticlegacy:earth_heart"
-    }
+    "P": "minecraft:blaze_powder",
+    "R": "minecraft:redstone",
+    "E": "minecraft:ender_eye",
+    "T": "minecraft:ghast_tear",
+    "X": "enigmaticlegacy:earth_heart"
   },
   "result": {
     "id": "enigmaticlegacy:twisted_heart"

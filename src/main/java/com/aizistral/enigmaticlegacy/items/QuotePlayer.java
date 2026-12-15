@@ -7,12 +7,10 @@ import com.aizistral.enigmaticlegacy.items.generic.ItemBase;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -22,6 +20,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /**
  * 隐藏调试物品：旁白台词播放器，潜行切换台词、直接右键播放指定旁白。
@@ -35,7 +34,7 @@ public class QuotePlayer extends ItemBase implements IHidden {
     @Override
     @Environment(EnvType.CLIENT)
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.quotePlayer1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.quotePlayer2");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.quotePlayer3");
@@ -51,7 +50,7 @@ public class QuotePlayer extends ItemBase implements IHidden {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
+    public InteractionResult use(Level world, Player player, InteractionHand hand) {
         ItemStack itemstack = player.getItemInHand(hand);
 
         if (player.isCrouching()) {
@@ -66,7 +65,7 @@ public class QuotePlayer extends ItemBase implements IHidden {
             player.swing(hand);
 
             if (player instanceof ServerPlayer) {
-                player.displayClientMessage(Component.literal("Quote: " + Quote.getAllQuotes().get(itemstack.getDamageValue()).getName().toUpperCase()), true);
+                player.sendOverlayMessage(Component.literal("Quote: " + Quote.getAllQuotes().get(itemstack.getDamageValue()).getName().toUpperCase()));
             }
         } else {
             if (player instanceof ServerPlayer splayer) {
@@ -74,11 +73,11 @@ public class QuotePlayer extends ItemBase implements IHidden {
             }
         }
 
-        return new InteractionResultHolder<>(InteractionResult.SUCCESS, itemstack);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
-        return this.use(context.getLevel(), context.getPlayer(), context.getHand()).getResult();
+        return this.use(context.getLevel(), context.getPlayer(), context.getHand());
     }
 }

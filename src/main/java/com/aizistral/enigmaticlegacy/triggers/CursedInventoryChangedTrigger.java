@@ -6,12 +6,12 @@ import com.aizistral.enigmaticlegacy.handlers.SuperpositionHandler;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import net.minecraft.advancements.critereon.ContextAwarePredicate;
-import net.minecraft.advancements.critereon.EntityPredicate;
-import net.minecraft.advancements.critereon.InventoryChangeTrigger;
-import net.minecraft.advancements.critereon.ItemPredicate;
-import net.minecraft.advancements.critereon.SimpleCriterionTrigger;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.advancements.criterion.ContextAwarePredicate;
+import net.minecraft.advancements.criterion.EntityPredicate;
+import net.minecraft.advancements.criterion.InventoryChangeTrigger;
+import net.minecraft.advancements.criterion.ItemPredicate;
+import net.minecraft.advancements.criterion.SimpleCriterionTrigger;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -23,7 +23,7 @@ import java.util.Optional;
  * 诅咒/异端物品背包变更成就触发器：包含 IEldritch 物品的“受青睐者”权限检测。
  */
 public class CursedInventoryChangedTrigger extends SimpleCriterionTrigger<CursedInventoryChangedTrigger.TriggerInstance> {
-    public static final ResourceLocation ID = EnigmaticLegacy.id("cursed_inventory_changed");
+    public static final Identifier ID = EnigmaticLegacy.id("cursed_inventory_changed");
     public static final CursedInventoryChangedTrigger INSTANCE = new CursedInventoryChangedTrigger();
 
     private CursedInventoryChangedTrigger() {

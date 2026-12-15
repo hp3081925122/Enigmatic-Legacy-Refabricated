@@ -61,7 +61,7 @@ public class BlueSkiesHelper {
                 if (maybeHealth instanceof Float health && health.isNaN()) {
                     SET_HEALTH.invoke(capability, 0F);
                     player.setHealth(0F);
-                    EnigmaticLegacy.LOGGER.info("Fixed NaN natural health for player: " + player.getGameProfile().getName());
+                    EnigmaticLegacy.LOGGER.info("Fixed NaN natural health for player: " + player.getScoreboardName());
                 }
             }
         } catch (Exception ex) {

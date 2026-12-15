@@ -2,14 +2,14 @@ package com.aizistral.enigmaticlegacy.crafting;
 
 import com.aizistral.enigmaticlegacy.helpers.ItemNBTHelper;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticRecipes;
-import net.minecraft.core.HolderLookup;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.minecraft.world.level.Level;
 
 import javax.annotation.Nullable;
@@ -21,14 +21,18 @@ import java.util.UUID;
  * 物品绑定至玩家配方序列化器（保留历史合成类型兼容）。
  */
 public class BindToPlayerRecipe extends CustomRecipe {
-    public static final SimpleCraftingRecipeSerializer<BindToPlayerRecipe> SERIALIZER = new SimpleCraftingRecipeSerializer<>(BindToPlayerRecipe::new);
+    public static final BindToPlayerRecipe INSTANCE = new BindToPlayerRecipe();
+    public static final RecipeSerializer<BindToPlayerRecipe> SERIALIZER = new RecipeSerializer<>(
+            MapCodec.unit(INSTANCE),
+            StreamCodec.unit(INSTANCE)
+    );
 
-    public BindToPlayerRecipe(CraftingBookCategory ctg) {
-        super(ctg);
+    public BindToPlayerRecipe() {
+        super();
     }
 
     @Override
-    public ItemStack assemble(CraftingInput inv, HolderLookup.Provider access) {
+    public ItemStack assemble(CraftingInput inv) {
         List<ItemStack> stackList = new ArrayList<>();
         ItemStack gem = null;
 
@@ -83,12 +87,7 @@ public class BindToPlayerRecipe extends CustomRecipe {
     }
 
     @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return width * height >= 2;
-    }
-
-    @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<BindToPlayerRecipe> getSerializer() {
         return EnigmaticRecipes.BIND_TO_PLAYER != null ? EnigmaticRecipes.BIND_TO_PLAYER : SERIALIZER;
     }
 

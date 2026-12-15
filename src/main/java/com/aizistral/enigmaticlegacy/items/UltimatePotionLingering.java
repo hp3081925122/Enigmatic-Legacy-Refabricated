@@ -18,7 +18,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -48,8 +47,8 @@ public class UltimatePotionLingering extends ItemBase implements IAdvancedPotion
     }
 
     @Override
-    public String getDescriptionId(ItemStack stack) {
-        return this.getDescriptionId() + ".effect." + PotionHelper.getAdvancedPotion(stack).getId();
+    public Component getName(ItemStack stack) {
+        return Component.translatable(this.getDescriptionId() + ".effect." + PotionHelper.getAdvancedPotion(stack).getId());
     }
 
     @Override
@@ -91,13 +90,13 @@ public class UltimatePotionLingering extends ItemBase implements IAdvancedPotion
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level worldIn, Player playerIn, InteractionHand handIn) {
+    public InteractionResult use(Level worldIn, Player playerIn, InteractionHand handIn) {
         ItemStack itemstack = playerIn.getItemInHand(handIn);
         ItemStack throwed = playerIn.getAbilities().instabuild ? itemstack.copy() : itemstack.split(1);
 
         worldIn.playSound(null, playerIn.getX(), playerIn.getY(), playerIn.getZ(), SoundEvents.LINGERING_POTION_THROW,
                 SoundSource.PLAYERS, 0.5F, 0.4F / (random.nextFloat() * 0.4F + 0.8F));
-        if (!worldIn.isClientSide) {
+        if (!worldIn.isClientSide()) {
             EnigmaticPotionEntity potionEntity = new EnigmaticPotionEntity(worldIn, playerIn);
             potionEntity.setItem(throwed);
             potionEntity.shootFromRotation(playerIn, playerIn.getXRot(), playerIn.getYRot(), -20.0F, 0.5F, 1.0F);
@@ -106,7 +105,7 @@ public class UltimatePotionLingering extends ItemBase implements IAdvancedPotion
         }
 
         playerIn.awardStat(Stats.ITEM_USED.get(this));
-        return new InteractionResultHolder<>(InteractionResult.SUCCESS, itemstack);
+        return InteractionResult.SUCCESS;
     }
 
     @Override

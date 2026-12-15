@@ -12,21 +12,11 @@
     "BEB"
   ],
   "key": {
-    "X": {
-      "item": "enigmaticlegacy:heaven_scroll"
-    },
-    "I": {
-      "item": "enigmaticlegacy:etherium_ingot"
-    },
-    "A": {
-      "item": "enigmaticlegacy:astral_dust"
-    },
-    "B": {
-      "item": "minecraft:dragon_breath"
-    },
-    "E": {
-      "item": "minecraft:elytra"
-    }
+    "X": "enigmaticlegacy:heaven_scroll",
+    "I": "enigmaticlegacy:etherium_ingot",
+    "A": "enigmaticlegacy:astral_dust",
+    "B": "minecraft:dragon_breath",
+    "E": "minecraft:elytra"
   },
   "result": {
     "id": "enigmaticlegacy:fabulous_scroll"

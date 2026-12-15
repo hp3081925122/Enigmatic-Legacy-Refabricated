@@ -14,10 +14,10 @@ import java.util.List;
 public final class SorrowCurse {
     private static final List<Holder<MobEffect>> DEBUFF_LIST = List.of(
             MobEffects.BLINDNESS,
-            MobEffects.CONFUSION,
+            MobEffects.NAUSEA,
             MobEffects.WEAKNESS,
-            MobEffects.MOVEMENT_SLOWDOWN,
-            MobEffects.DIG_SLOWDOWN,
+            MobEffects.SLOWNESS,
+            MobEffects.MINING_FATIGUE,
             MobEffects.HUNGER
     );
 

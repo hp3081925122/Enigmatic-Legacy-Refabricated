@@ -112,7 +112,7 @@ public class EnigmaticEnchantmentContainer extends EnchantmentMenu {
             ItemStack itemstack = inventoryIn.getItem(0);
             if (!itemstack.isEmpty() && itemstack.isEnchantable()) {
                 this.worldPosCallable.execute((level, pos) -> {
-                    IdMap<Holder<Enchantment>> idMap = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).asHolderIdMap();
+                    IdMap<Holder<Enchantment>> idMap = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).asHolderIdMap();
                     int power = 0;
 
                     for (BlockPos offset : EnchantingTableBlock.BOOKSHELF_OFFSETS) {
@@ -137,8 +137,8 @@ public class EnigmaticEnchantmentContainer extends EnchantmentMenu {
                             List<EnchantmentInstance> list = this.getEnchantmentList(level.registryAccess(), itemstack, slot, this.enchantLevels[slot]);
                             if (list != null && !list.isEmpty()) {
                                 EnchantmentInstance enchantmentdata = list.get(this.rand.nextInt(list.size()));
-                                this.enchantClue[slot] = idMap.getId(enchantmentdata.enchantment);
-                                this.worldClue[slot] = enchantmentdata.level;
+                                this.enchantClue[slot] = idMap.getId(enchantmentdata.enchantment());
+                                this.worldClue[slot] = enchantmentdata.level();
                             }
                         }
                     }
@@ -179,7 +179,7 @@ public class EnigmaticEnchantmentContainer extends EnchantmentMenu {
                     }
 
                     for (EnchantmentInstance enchantmentdata : list) {
-                        itemstack2.enchant(enchantmentdata.enchantment, enchantmentdata.level);
+                        itemstack2.enchant(enchantmentdata.enchantment(), enchantmentdata.level());
                     }
 
                     if (!playerIn.getAbilities().instabuild) {
@@ -198,7 +198,7 @@ public class EnigmaticEnchantmentContainer extends EnchantmentMenu {
                     this.xpSeed.set(playerIn.getEnchantmentSeed());
                     this.slotsChanged(this.tableInventory);
                     level.playSound(null, pos, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS,
-                            1.0F, level.random.nextFloat() * 0.1F + 0.9F);
+                            1.0F, level.getRandom().nextFloat() * 0.1F + 0.9F);
                 }
             });
             return true;

@@ -6,7 +6,6 @@ import com.aizistral.enigmaticlegacy.helpers.ItemLoreHelper;
 import com.aizistral.enigmaticlegacy.items.generic.ItemBasePotion;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -17,6 +16,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /**
  * 回溯药水：饮用后将玩家平滑传送回重生点或主世界出生点。
@@ -30,7 +30,7 @@ public class RecallPotion extends ItemBasePotion {
     @Override
     @Environment(EnvType.CLIENT)
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.recallPotion1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.recallPotion2");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.recallPotion3");

@@ -12,21 +12,11 @@
     "SNS"
   ],
   "key": {
-    "X": {
-      "item": "minecraft:respawn_anchor"
-    },
-    "S": {
-      "item": "minecraft:end_stone"
-    },
-    "E": {
-      "item": "minecraft:ender_eye"
-    },
-    "I": {
-      "item": "enigmaticlegacy:etherium_ingot"
-    },
-    "N": {
-      "item": "enigmaticlegacy:eye_of_nebula"
-    }
+    "X": "minecraft:respawn_anchor",
+    "S": "minecraft:end_stone",
+    "E": "minecraft:ender_eye",
+    "I": "enigmaticlegacy:etherium_ingot",
+    "N": "enigmaticlegacy:eye_of_nebula"
   },
   "result": {
     "id": "enigmaticlegacy:end_anchor"

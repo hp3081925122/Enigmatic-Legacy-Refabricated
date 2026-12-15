@@ -12,27 +12,13 @@
     "LAL"
   ],
   "key": {
-    "X": {
-      "item": "enigmaticlegacy:thicc_scroll"
-    },
-    "F": {
-      "item": "minecraft:feather"
-    },
-    "I": {
-      "item": "minecraft:ink_sac"
-    },
-    "S": {
-      "item": "minecraft:nether_star"
-    },
-    "G": {
-      "item": "minecraft:gold_ingot"
-    },
-    "L": {
-      "item": "minecraft:lapis_lazuli"
-    },
-    "A": {
-      "item": "enigmaticlegacy:angel_blessing"
-    }
+    "X": "enigmaticlegacy:thicc_scroll",
+    "F": "minecraft:feather",
+    "I": "minecraft:ink_sac",
+    "S": "minecraft:nether_star",
+    "G": "minecraft:gold_ingot",
+    "L": "minecraft:lapis_lazuli",
+    "A": "enigmaticlegacy:angel_blessing"
   },
   "result": {
     "id": "enigmaticlegacy:heaven_scroll"

@@ -12,21 +12,11 @@
     "EIE"
   ],
   "key": {
-    "X": {
-      "item": "minecraft:skeleton_skull"
-    },
-    "P": {
-      "item": "minecraft:blaze_powder"
-    },
-    "E": {
-      "item": "minecraft:experience_bottle"
-    },
-    "S": {
-      "item": "minecraft:soul_lantern"
-    },
-    "I": {
-      "item": "minecraft:netherite_ingot"
-    }
+    "X": "minecraft:skeleton_skull",
+    "P": "minecraft:blaze_powder",
+    "E": "minecraft:experience_bottle",
+    "S": "minecraft:soul_lantern",
+    "I": "minecraft:netherite_ingot"
   },
   "result": {
     "id": "enigmaticlegacy:monster_charm"

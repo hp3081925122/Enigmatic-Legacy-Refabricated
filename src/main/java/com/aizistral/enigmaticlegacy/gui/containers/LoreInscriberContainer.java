@@ -11,7 +11,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.ResultContainer;
@@ -88,7 +88,7 @@ public class LoreInscriberContainer extends AbstractContainerMenu {
         }
 
         for (int k = 0; k < 9; ++k) {
-            if (k == this.player.getInventory().selected) {
+            if (k == this.player.getInventory().getSelectedSlot()) {
                 this.addSlot(new Slot(playerInv, k, 8 + k * 18, 142) {
                     @Override
                     public boolean mayPickup(Player playerIn) {
@@ -131,9 +131,9 @@ public class LoreInscriberContainer extends AbstractContainerMenu {
     }
 
     @Override
-    public void clicked(int slotId, int dragType, ClickType clickTypeIn, Player player) {
-        if (clickTypeIn == ClickType.SWAP) {
-            if (dragType == player.getInventory().selected || slotId == 29 + player.getInventory().selected) {
+    public void clicked(int slotId, int dragType, ContainerInput clickTypeIn, Player player) {
+        if (clickTypeIn == ContainerInput.SWAP) {
+            if (dragType == player.getInventory().getSelectedSlot() || slotId == 29 + player.getInventory().getSelectedSlot()) {
                 return;
             }
         }
@@ -180,7 +180,7 @@ public class LoreInscriberContainer extends AbstractContainerMenu {
     protected ItemStack claimResult(Player player, ItemStack stack) {
         this.craftSlotsInv.setItem(0, ItemStack.EMPTY);
 
-        if (!player.level().isClientSide) {
+        if (!player.level().isClientSide()) {
             player.level().playSound(null, player.blockPosition(), EnigmaticSounds.WRITE, SoundSource.PLAYERS,
                     1.0F, (float) (0.9F + (Math.random() * 0.1F)));
         }

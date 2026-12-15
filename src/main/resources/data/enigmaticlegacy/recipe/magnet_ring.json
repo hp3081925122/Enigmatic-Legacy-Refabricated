@@ -12,21 +12,11 @@
     " R "
   ],
   "key": {
-    "D": {
-      "item": "minecraft:diamond"
-    },
-    "G": {
-      "item": "minecraft:gold_ingot"
-    },
-    "R": {
-      "item": "minecraft:redstone"
-    },
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "X": {
-      "item": "enigmaticlegacy:iron_ring"
-    }
+    "D": "minecraft:diamond",
+    "G": "minecraft:gold_ingot",
+    "R": "minecraft:redstone",
+    "I": "minecraft:iron_ingot",
+    "X": "enigmaticlegacy:iron_ring"
   },
   "result": {
     "id": "enigmaticlegacy:magnet_ring"

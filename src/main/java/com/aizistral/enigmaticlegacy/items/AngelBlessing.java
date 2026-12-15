@@ -12,12 +12,11 @@ import com.aizistral.enigmaticlegacy.packets.clients.PacketForceArrowRotations;
 import com.aizistral.enigmaticlegacy.packets.clients.PacketPlayerMotion;
 import com.aizistral.omniconfig.wrappers.Omniconfig;
 import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
-import dev.emi.trinkets.api.SlotReference;
+import eu.pb4.trinkets.api.TrinketSlotAccess;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,11 +26,11 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
-import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
-import net.minecraft.world.entity.projectile.ThrownTrident;
-import net.minecraft.world.entity.projectile.WitherSkull;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.hurtingprojectile.AbstractHurtingProjectile;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
+import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
+import net.minecraft.world.entity.projectile.hurtingprojectile.WitherSkull;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
@@ -40,6 +39,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /**
  * 天使祝福魔石：提供摔落与撞墙免疫、主动加速冲刺技能、弹射物偏转及自有射弹加速效果。
@@ -102,7 +102,7 @@ public class AngelBlessing extends ItemSpellstoneCurio {
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.angelBlessing1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.angelBlessing2");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
@@ -156,8 +156,8 @@ public class AngelBlessing extends ItemSpellstoneCurio {
     }
 
     @Override
-    public void tick(ItemStack stack, SlotReference slot, LivingEntity living) {
-        if (living.level().isClientSide) {
+    public void tick(ItemStack stack, TrinketSlotAccess slot, LivingEntity living) {
+        if (living.level().isClientSide()) {
             return;
         }
 
@@ -193,11 +193,11 @@ public class AngelBlessing extends ItemSpellstoneCurio {
 
         if ((redirected instanceof AbstractArrow arrow && arrow.getOwner() == bearer)
                 || (redirected instanceof ThrowableItemProjectile projectile && projectile.getOwner() == bearer)) {
-            if (redirected.getTags().contains("AB_ACCELERATED")) {
+            if (redirected.entityTags().contains("AB_ACCELERATED")) {
                 return;
             }
 
-            if (redirected.getTags().stream().anyMatch(tag -> tag.startsWith("AB_DEFLECTED"))) {
+            if (redirected.entityTags().stream().anyMatch(tag -> tag.startsWith("AB_DEFLECTED"))) {
                 return;
             }
 

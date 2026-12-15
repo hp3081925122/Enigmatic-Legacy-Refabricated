@@ -4,6 +4,7 @@ import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.handlers.EnigmaticEventHandler;
 import com.aizistral.enigmaticlegacy.items.InfernalShield;
 import com.aizistral.enigmaticlegacy.objects.RegisteredMeleeAttack;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.CombatTracker;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -37,8 +38,8 @@ public abstract class MixinPlayer extends LivingEntity {
         throw new IllegalStateException("Mixin stub");
     }
 
-    @Inject(method = "disableShield", at = @At("HEAD"), cancellable = true)
-    private void onDisableShield(CallbackInfo info) {
+    @Inject(method = "blockUsingItem", at = @At("HEAD"), cancellable = true)
+    private void onDisableShield(ServerLevel level, LivingEntity attacker, CallbackInfo info) {
         if (this.useItem != null && this.useItem.getItem() instanceof InfernalShield) {
             info.cancel();
         }
@@ -53,7 +54,7 @@ public abstract class MixinPlayer extends LivingEntity {
     @Inject(method = "attack", at = @At("HEAD"))
     private void onAttackEntity(Entity target, CallbackInfo info) {
         Player self = (Player) (Object) this;
-        if (!self.level().isClientSide) {
+        if (!self.level().isClientSide()) {
             RegisteredMeleeAttack.registerAttack(self);
         }
     }
@@ -67,7 +68,7 @@ public abstract class MixinPlayer extends LivingEntity {
     }
 
     @ModifyVariable(method = "actuallyHurt", at = @At("HEAD"), argsOnly = true)
-    private float modifyPlayerHurtAmount(float amount, DamageSource source) {
+    private float modifyPlayerHurtAmount(float amount, ServerLevel level, DamageSource source) {
         Player self = (Player) (Object) this;
         float modified = EnigmaticEventHandler.onEntityHurt(self, source, amount);
         if (modified < 0.0F) {
@@ -87,7 +88,7 @@ public abstract class MixinPlayer extends LivingEntity {
             ),
             cancellable = true
     )
-    private void cancelPlayerHurtIfBlocked(DamageSource source, float amount, CallbackInfo info) {
+    private void cancelPlayerHurtIfBlocked(ServerLevel level, DamageSource source, float amount, CallbackInfo info) {
         if (amount < 0.0F) {
             info.cancel();
         }

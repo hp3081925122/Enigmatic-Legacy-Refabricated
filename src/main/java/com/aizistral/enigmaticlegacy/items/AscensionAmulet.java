@@ -5,11 +5,10 @@ import com.aizistral.enigmaticlegacy.helpers.ItemLoreHelper;
 import com.aizistral.enigmaticlegacy.helpers.ItemNBTHelper;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
 import com.google.common.collect.ImmutableList;
-import dev.emi.trinkets.api.SlotReference;
+import eu.pb4.trinkets.api.TrinketSlotAccess;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -20,6 +19,7 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /**
  * 飞升护符：汇聚七彩神秘护符全部力量，额外提升所有属性与全色被动能力。
@@ -46,7 +46,7 @@ public class AscensionAmulet extends EnigmaticAmulet {
 
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
-        if (Screen.hasShiftDown() && this.isVesselEnabled()) {
+        if (Minecraft.getInstance().hasShiftDown() && this.isVesselEnabled()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.enigmaticAmuletShift1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.enigmaticAmuletShift2");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.enigmaticAmuletShift3");
@@ -84,23 +84,23 @@ public class AscensionAmulet extends EnigmaticAmulet {
     }
 
     @Override
-    public void tick(ItemStack stack, SlotReference slot, LivingEntity entity) {
-        if (!entity.level().isClientSide) {
+    public void tick(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
+        if (!entity.level().isClientSide()) {
             AttributeMap map = entity.getAttributes();
             map.addTransientAttributeModifiers(super.getAllModifiers(entity));
         }
     }
 
     @Override
-    public void onUnequip(ItemStack stack, SlotReference slot, LivingEntity entity) {
-        if (!entity.level().isClientSide) {
+    public void onUnequip(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
+        if (!entity.level().isClientSide()) {
             AttributeMap map = entity.getAttributes();
             map.removeAttributeModifiers(super.getAllModifiers(null));
         }
     }
 
     @Override
-    public boolean canEquip(ItemStack stack, SlotReference slot, LivingEntity entity) {
+    public boolean canEquip(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
         return !SuperpositionHandler.hasCurio(entity, EnigmaticItems.ENIGMATIC_AMULET)
                 && !SuperpositionHandler.hasCurio(entity, EnigmaticItems.ASCENSION_AMULET);
     }

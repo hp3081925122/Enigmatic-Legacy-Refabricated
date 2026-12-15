@@ -214,9 +214,9 @@ public class OmniconfigWrapper {
 					boolean worked = syncWrapperToPlayer(this, player);
 
 					if (worked) {
-						EnigmaticLegacy.LOGGER.info("Successfully resynchronized file " + config.getConfigFile().getName() + " to " + player.getGameProfile().getName());
+						EnigmaticLegacy.LOGGER.info("Successfully resynchronized file " + config.getConfigFile().getName() + " to " + player.getGameProfile().name());
 					} else {
-						EnigmaticLegacy.LOGGER.info("File " + config.getConfigFile().getName() + " was not resynchronized to " + player.getGameProfile().getName() + ", since this integrated server is hosted by them.");
+						EnigmaticLegacy.LOGGER.info("File " + config.getConfigFile().getName() + " was not resynchronized to " + player.getGameProfile().name() + ", since this integrated server is hosted by them.");
 					}
 				}
 			});
@@ -454,7 +454,7 @@ public class OmniconfigWrapper {
 
 	public static boolean syncAllToPlayer(ServerPlayer player) {
 		if (EnigmaticLegacy.areWeRemoteServer(player)) {
-			EnigmaticLegacy.LOGGER.info("Synchronizing omniconfig files to " + player.getGameProfile().getName() + "...");
+			EnigmaticLegacy.LOGGER.info("Synchronizing omniconfig files to " + player.getGameProfile().name() + "...");
 
 			for (OmniconfigWrapper wrapper : wrapperRegistry.values()) {
 				if (!wrapper.config.getSidedType().isSided()) {

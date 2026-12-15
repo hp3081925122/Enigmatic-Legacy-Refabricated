@@ -6,7 +6,9 @@ import com.aizistral.enigmaticlegacy.items.generic.ItemBase;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -26,8 +28,8 @@ public class EarthHeart extends ItemBase implements ITaintable {
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level worldIn, Entity entityIn, int itemSlot, boolean isSelected) {
-        if (entityIn instanceof Player player && !entityIn.level().isClientSide) {
+    public void inventoryTick(ItemStack stack, ServerLevel worldIn, Entity entityIn, EquipmentSlot slot) {
+        if (entityIn instanceof Player player && !entityIn.level().isClientSide()) {
             this.handleTaintable(stack, player);
         }
     }

@@ -30,10 +30,10 @@ import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
 import com.google.common.base.Objects;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Multimap;
-import dev.emi.trinkets.api.SlotReference;
-import dev.emi.trinkets.api.Trinket;
-import dev.emi.trinkets.api.TrinketInventory;
-import dev.emi.trinkets.api.TrinketsApi;
+import eu.pb4.trinkets.api.TrinketSlotAccess;
+import eu.pb4.trinkets.api.callback.TrinketCallback;
+import eu.pb4.trinkets.api.TrinketInventory;
+import eu.pb4.trinkets.api.TrinketsApi;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.advancements.AdvancementHolder;
@@ -49,7 +49,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ServerChunkCache;
@@ -74,11 +74,10 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Guardian;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraft.world.entity.projectile.LargeFireball;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.food.FoodData;
-import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -88,7 +87,7 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BeaconBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -157,13 +156,13 @@ public class SuperpositionHandler {
             case "ring" -> TrinketsCompat.GROUP_HAND;
             default -> throw new IllegalArgumentException("Slot type '" + slot + "' is not supported!");
         };
-        ResourceLocation modifierId = EnigmaticLegacy.id("slot_unlock_" + slot);
+        Identifier modifierId = EnigmaticLegacy.id("slot_unlock_" + slot);
         return TrinketsCompat.unlockSlot(player, group, slot, modifierId, 1.0D);
     }
 
     public static List<ItemStack> getAdvancedCurios(final LivingEntity entity) {
         List<ItemStack> stackList = new ArrayList<>();
-        for (Tuple<SlotReference, ItemStack> entry : TrinketsCompat.getAllEquipped(entity)) {
+        for (Tuple<TrinketSlotAccess, ItemStack> entry : TrinketsCompat.getAllEquipped(entity)) {
             ItemStack stack = entry.getB();
             if (!stack.isEmpty() && stack.getItem() instanceof ItemSpellstoneCurio) {
                 stackList.add(stack);
@@ -228,11 +227,12 @@ public class SuperpositionHandler {
     }
 
     public static boolean tryForceEquip(LivingEntity entity, ItemStack curio) {
-        if (!(curio.getItem() instanceof Trinket trinket)) {
-            throw new IllegalArgumentException("This method only works with Trinket items");
+        if (curio == null || curio.isEmpty()) {
+            return false;
         }
+        TrinketCallback callback = TrinketCallback.getCallback(curio);
 
-        if (entity.level().isClientSide) {
+        if (entity.level().isClientSide()) {
             return false;
         }
 
@@ -246,13 +246,12 @@ public class SuperpositionHandler {
             for (TrinketInventory inv : groupMap.values()) {
                 for (int i = 0; i < inv.getContainerSize(); i++) {
                     ItemStack present = inv.getItem(i);
-                    SlotReference ref = new SlotReference(inv, i);
-                    boolean validatorOk = TrinketsApi.evaluatePredicateSet(
-                            inv.getSlotType().getValidatorPredicates(), curio, ref, entity);
-                    if (present.isEmpty() && validatorOk && trinket.canEquip(curio, ref, entity)) {
+                    TrinketSlotAccess ref = inv.getOrCreateSlotAccess(i);
+                    boolean validatorOk = inv.slotType().validatorCheck(curio, ref, entity);
+                    if (present.isEmpty() && validatorOk && callback.canEquip(curio, ref, entity)) {
                         inv.setItem(i, curio);
-                        trinket.onEquip(curio, ref, entity);
-                        var soundHolder = trinket.getEquipSound(curio, ref, entity);
+                        callback.onEquip(curio, ref, entity);
+                        var soundHolder = callback.getEquipSound(curio, ref, entity);
                         if (soundHolder != null) {
                             entity.level().playSound(null, entity.blockPosition(), soundHolder.value(),
                                     entity.getSoundSource(), 1.0F, 1.0F);
@@ -267,7 +266,7 @@ public class SuperpositionHandler {
     }
 
     public static SoundEvent registerSound(final String soundName) {
-        ResourceLocation location = EnigmaticLegacy.id(soundName);
+        Identifier location = EnigmaticLegacy.id(soundName);
         SoundEvent event = SoundEvent.createVariableRangeEvent(location);
         return net.minecraft.core.Registry.register(BuiltInRegistries.SOUND_EVENT, location, event);
     }
@@ -594,7 +593,7 @@ public class SuperpositionHandler {
 
     public static boolean getPersistentBoolean(Player player, String tag, boolean expectedValue) {
         Tag theTag = SuperpositionHandler.getPersistentTag(player, tag, ByteTag.valueOf(expectedValue));
-        return theTag instanceof ByteTag byteTag ? byteTag.getAsByte() != 0 : expectedValue;
+        return theTag instanceof ByteTag byteTag ? byteTag.byteValue() != 0 : expectedValue;
     }
 
     public static void setPersistentInteger(Player player, String tag, int value) {
@@ -603,16 +602,20 @@ public class SuperpositionHandler {
 
     public static int getPersistentInteger(Player player, String tag, int expectedValue) {
         Tag theTag = SuperpositionHandler.getPersistentTag(player, tag, IntTag.valueOf(expectedValue));
-        return theTag instanceof IntTag intTag ? intTag.getAsInt() : expectedValue;
+        return theTag instanceof IntTag intTag ? intTag.intValue() : expectedValue;
     }
 
     public static boolean hasPersistentTag(Player player, String tag) {
         return IPlayerPersistentData.getOrCreate(player).contains(tag);
     }
 
-    public static boolean hasAdvancement(@Nonnull ServerPlayer player, @Nonnull ResourceLocation location) {
+    public static boolean hasAdvancement(@Nonnull ServerPlayer player, @Nonnull Identifier location) {
         try {
-            AdvancementHolder adv = player.server.getAdvancements().get(location);
+            MinecraftServer server = player.level().getServer();
+            if (server == null) {
+                return false;
+            }
+            AdvancementHolder adv = server.getAdvancements().get(location);
             if (adv != null && player.getAdvancements().getOrStartProgress(adv).isDone()) {
                 return true;
             }
@@ -622,13 +625,17 @@ public class SuperpositionHandler {
         return false;
     }
 
-    public static boolean doesAdvancementExist(@Nonnull ResourceLocation location) {
+    public static boolean doesAdvancementExist(@Nonnull Identifier location) {
         MinecraftServer server = EnigmaticLegacy.getCurrentServer();
         return server != null && server.getAdvancements().get(location) != null;
     }
 
-    public static void grantAdvancement(@Nonnull ServerPlayer player, @Nonnull ResourceLocation location) {
-        AdvancementHolder adv = player.server.getAdvancements().get(location);
+    public static void grantAdvancement(@Nonnull ServerPlayer player, @Nonnull Identifier location) {
+        MinecraftServer server = player.level().getServer();
+        if (server == null) {
+            return;
+        }
+        AdvancementHolder adv = server.getAdvancements().get(location);
         if (adv == null) {
             return;
         }
@@ -637,8 +644,12 @@ public class SuperpositionHandler {
         }
     }
 
-    public static void revokeAdvancement(@Nonnull ServerPlayer player, @Nonnull ResourceLocation location) {
-        AdvancementHolder adv = player.server.getAdvancements().get(location);
+    public static void revokeAdvancement(@Nonnull ServerPlayer player, @Nonnull Identifier location) {
+        MinecraftServer server = player.level().getServer();
+        if (server == null) {
+            return;
+        }
+        AdvancementHolder adv = server.getAdvancements().get(location);
         if (adv == null) {
             return;
         }
@@ -681,8 +692,8 @@ public class SuperpositionHandler {
             return true;
         }
         List<ItemStack> allInventories = new ArrayList<>();
-        allInventories.addAll(player.getInventory().items);
-        allInventories.addAll(player.getInventory().offhand);
+        allInventories.addAll(player.getInventory().getNonEquipmentItems());
+        allInventories.add(player.getOffhandItem());
 
         for (ItemStack invStack : allInventories) {
             if (SuperpositionHandler.canMergeStacks(invStack, stack, player.getInventory().getMaxStackSize())) {
@@ -708,7 +719,7 @@ public class SuperpositionHandler {
     }
 
     public static boolean isInBeaconRange(Player player) {
-        if (player.level().isClientSide) {
+        if (player.level().isClientSide()) {
             return false;
         }
 
@@ -753,22 +764,20 @@ public class SuperpositionHandler {
     }
 
     public static boolean hasItem(Player player, Item item) {
-        for (List<ItemStack> list : player.getInventory().compartments) {
-            for (ItemStack itemstack : list) {
-                if (!itemstack.isEmpty() && itemstack.is(item)) {
-                    return true;
-                }
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack itemstack = player.getInventory().getItem(i);
+            if (!itemstack.isEmpty() && itemstack.is(item)) {
+                return true;
             }
         }
         return false;
     }
 
     public static boolean hasExactStack(Player player, ItemStack stack) {
-        for (List<ItemStack> list : player.getInventory().compartments) {
-            for (ItemStack inventoryStack : list) {
-                if (inventoryStack == stack) {
-                    return true;
-                }
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack inventoryStack = player.getInventory().getItem(i);
+            if (inventoryStack == stack) {
+                return true;
             }
         }
         return false;
@@ -785,7 +794,8 @@ public class SuperpositionHandler {
 
     public static boolean isAffectedBySoulLoss(Player player, boolean hadRing) {
         int dropMode = OmniconfigHandler.soulCrystalsMode.getValue();
-        boolean keepInventory = player.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY);
+        boolean keepInventory = player.level() instanceof ServerLevel serverLevel
+                && serverLevel.getGameRules().get(GameRules.KEEP_INVENTORY);
 
         if (dropMode == 0) {
             return hadRing;
@@ -851,7 +861,7 @@ public class SuperpositionHandler {
         }
 
         Optional<Vec3> vec = respawnWorld != null ? AdvancedSpawnLocationHelper.getValidSpawn(respawnWorld, serverPlayer) : Optional.empty();
-        ServerLevel destinationWorld = vec.isPresent() ? respawnWorld : serverPlayer.server.overworld();
+        ServerLevel destinationWorld = vec.isPresent() ? respawnWorld : serverPlayer.level().getServer().overworld();
 
         if (!serverPlayer.level().equals(destinationWorld)) {
             RealSmoothTeleporter.teleport(serverPlayer, destinationWorld);
@@ -868,7 +878,7 @@ public class SuperpositionHandler {
             Vec3 trueVec = vec2.get();
             serverPlayer.teleportTo(trueVec.x, trueVec.y, trueVec.z);
         } else {
-            AdvancedSpawnLocationHelper.fuckBackToSpawn(serverPlayer.serverLevel(), serverPlayer);
+            AdvancedSpawnLocationHelper.fuckBackToSpawn(serverPlayer.level(), serverPlayer);
         }
 
         serverPlayer.level().playSound(null, serverPlayer.blockPosition(), SoundEvents.ENDERMAN_TELEPORT,
@@ -890,7 +900,7 @@ public class SuperpositionHandler {
         Optional<Vec3> currentCoords = respawnWorld != null
                 ? AdvancedSpawnLocationHelper.getValidSpawn(respawnWorld, serverPlayer)
                 : Optional.empty();
-        ServerLevel destinationWorld = currentCoords.isPresent() ? respawnWorld : serverPlayer.server.overworld();
+        ServerLevel destinationWorld = currentCoords.isPresent() ? respawnWorld : serverPlayer.level().getServer().overworld();
 
         Optional<Vec3> destCoords = (respawnWorld == null || !respawnWorld.equals(destinationWorld))
                 ? AdvancedSpawnLocationHelper.getValidSpawn(destinationWorld, serverPlayer)
@@ -902,10 +912,11 @@ public class SuperpositionHandler {
         } else if (destCoords.isPresent()) {
             trueVec = destCoords.get();
         } else {
+            BlockPos spawnPos = destinationWorld.getRespawnData().pos();
             trueVec = new Vec3(
-                    destinationWorld.getSharedSpawnPos().getX() + 0.5,
-                    destinationWorld.getSharedSpawnPos().getY() + 0.5,
-                    destinationWorld.getSharedSpawnPos().getZ() + 0.5
+                    spawnPos.getX() + 0.5,
+                    spawnPos.getY() + 0.5,
+                    spawnPos.getZ() + 0.5
             );
             while (!destinationWorld.getBlockState(BlockPos.containing(trueVec)).isAir() && trueVec.y < 255.0D) {
                 trueVec = trueVec.add(0, 1D, 0);
@@ -1051,7 +1062,10 @@ public class SuperpositionHandler {
         List<ItemStack> equipmentStacks = Lists.newArrayList();
         equipmentStacks.add(player.getMainHandItem());
         equipmentStacks.add(player.getOffhandItem());
-        equipmentStacks.addAll(player.getInventory().armor);
+        equipmentStacks.add(player.getItemBySlot(EquipmentSlot.FEET));
+        equipmentStacks.add(player.getItemBySlot(EquipmentSlot.LEGS));
+        equipmentStacks.add(player.getItemBySlot(EquipmentSlot.CHEST));
+        equipmentStacks.add(player.getItemBySlot(EquipmentSlot.HEAD));
 
         TrinketsCompat.getAllEquipped(player).forEach(entry -> equipmentStacks.add(entry.getB()));
         return equipmentStacks;
@@ -1079,7 +1093,8 @@ public class SuperpositionHandler {
 
     public static boolean hasAnyArmor(LivingEntity entity) {
         int armorAmount = 0;
-        for (ItemStack stack : entity.getArmorSlots()) {
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD}) {
+            ItemStack stack = entity.getItemBySlot(slot);
             if (!stack.isEmpty() && GolemHeart.EXCLUDED_ARMOR.stream().noneMatch(stack::is)) {
                 armorAmount++;
             }
@@ -1095,7 +1110,8 @@ public class SuperpositionHandler {
         if (areWeDedicatedServer()) {
             return true;
         }
-        return player.getServer() != null && !player.getServer().isSingleplayerOwner(player.getGameProfile());
+        MinecraftServer server = player.level().getServer();
+        return server != null && !server.isSingleplayerOwner(player.nameAndId());
     }
 
     public static void executeOnServer(Consumer<MinecraftServer> action) {
@@ -1167,7 +1183,7 @@ public class SuperpositionHandler {
             }
 
             boolean compatible = mergedHolder.value().canEnchant(input);
-            if (input.getItem() instanceof EnchantedBookItem || input.is(Items.ENCHANTED_BOOK)) {
+            if (input.is(Items.ENCHANTED_BOOK)) {
                 compatible = true;
             }
 
@@ -1264,7 +1280,9 @@ public class SuperpositionHandler {
                                     if (Arrays.stream(stacktrace).filter(element ->
                                             SuperpositionHandler.class.getName().equals(element.getClassName())).count() < 2) {
                                         living.invulnerableTime = 0;
-                                        living.hurt(living.damageSources().source(DamageTypes.ON_FIRE, player), 4F);
+                                        if (living.level() instanceof ServerLevel livingLevel) {
+                                            living.hurtServer(livingLevel, living.damageSources().source(DamageTypes.ON_FIRE, player), 4F);
+                                        }
                                         living.igniteForSeconds(4.0F);
                                         EnigmaticEventHandler.KNOCKBACK_THAT_BASTARD.remove(living);
                                     }
@@ -1289,14 +1307,16 @@ public class SuperpositionHandler {
                         sourceToSelf = new Vec3(sourceToSelf.x, 0.0D, sourceToSelf.z);
 
                         if (sourceToSelf.dot(lookVec) < 0.0D) {
-                            projectile.kill();
+                            if (projectile.level() instanceof ServerLevel projLevel) {
+                                projectile.kill(projLevel);
+                            }
 
                             FoodData data = player.getFoodData();
                             data.eat(4, 0.5F);
 
                             player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                                     SoundEvents.PLAYER_BURP, SoundSource.PLAYERS, 0.5F,
-                                    player.level().random.nextFloat() * 0.1F + 0.9F);
+                                    player.level().getRandom().nextFloat() * 0.1F + 0.9F);
                             player.gameEvent(GameEvent.EAT);
 
                             if (projectile instanceof LargeFireball fireball) {
@@ -1305,7 +1325,7 @@ public class SuperpositionHandler {
 
                             if (player.level() instanceof ServerLevel level) {
                                 Vec3 angle = player.getLookAngle();
-                                level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.FIRE_CHARGE)),
+                                level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, Items.FIRE_CHARGE),
                                         player.getX() + angle.x,
                                         player.getY() + player.getEyeHeight() - 0.1,
                                         player.getZ() + angle.z,
@@ -1432,14 +1452,14 @@ public class SuperpositionHandler {
     }
 
     public static Item findItem(String namespace, String name) {
-        return BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(namespace, name));
+        return BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(namespace, name));
     }
 
     public static Optional<MinecraftServer> getSingleplayerServer() {
         MinecraftServer server = EnigmaticLegacy.getCurrentServer();
         if (server != null && server.isSingleplayer()
                 && server.getSingleplayerProfile() != null
-                && Objects.equal(server.getSingleplayerProfile().getName(), EnigmaticLegacy.PROXY.getClientUsername())) {
+                && Objects.equal(server.getSingleplayerProfile().name(), EnigmaticLegacy.PROXY.getClientUsername())) {
             return Optional.of(server);
         }
         return Optional.empty();

@@ -13,12 +13,8 @@
     "www"
   ],
   "key": {
-    "X": {
-      "item": "minecraft:blue_dye"
-    },
-    "w": {
-      "item": "minecraft:white_wool"
-    }
+    "X": "minecraft:blue_dye",
+    "w": "minecraft:white_wool"
   },
   "result": {
     "id": "minecraft:blue_wool",

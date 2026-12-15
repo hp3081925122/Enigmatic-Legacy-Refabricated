@@ -8,7 +8,7 @@ import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.registration.IModIngredientRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.runtime.IIngredientManager;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
@@ -19,10 +19,10 @@ import java.util.Collection;
  */
 @JeiPlugin
 public class EnigmaticJEIPlugin implements IModPlugin {
-    private static final ResourceLocation ID = EnigmaticLegacy.id("common_plugin");
+    private static final Identifier ID = EnigmaticLegacy.id("common_plugin");
 
     @Override
-    public ResourceLocation getPluginUid() {
+    public Identifier getPluginUid() {
         return ID;
     }
 

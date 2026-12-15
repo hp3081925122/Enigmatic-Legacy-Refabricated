@@ -6,15 +6,9 @@
     "b  "
   ],
   "key": {
-    "X": {
-      "item": "minecraft:ender_pearl"
-    },
-    "b": {
-      "item": "minecraft:blaze_rod"
-    },
-    "a": {
-      "item": "enigmaticlegacy:astral_dust"
-    }
+    "X": "minecraft:ender_pearl",
+    "b": "minecraft:blaze_rod",
+    "a": "enigmaticlegacy:astral_dust"
   },
   "result": {
     "id": "enigmaticlegacy:ender_rod",

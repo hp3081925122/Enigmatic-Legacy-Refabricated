@@ -12,7 +12,7 @@ import com.google.common.collect.Sets;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -20,22 +20,23 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.DiggerItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * 以太战斧：破坏木头类方块时触发垂直立方体范围砍伐与掘进。
@@ -45,10 +46,10 @@ public class EtheriumAxe extends AxeItem implements IEtheriumTool, ICreativeTabM
 
     public EtheriumAxe() {
         super(
-                EnigmaticMaterials.ETHERIUM,
-                EtheriumUtil.defaultProperties(EtheriumAxe.class)
-                        .attributes(DiggerItem.createAttributes(EnigmaticMaterials.ETHERIUM, 10, -3.2F))
-                        .fireResistant()
+                EnigmaticMaterials.ETHERIUM.toToolMaterial(),
+                10.0F,
+                -3.2F,
+                EtheriumUtil.defaultProperties(EtheriumAxe.class).fireResistant()
         );
         this.effectiveTags = Sets.newHashSet();
         this.effectiveTags.add(BlockTags.MINEABLE_WITH_AXE);
@@ -61,12 +62,13 @@ public class EtheriumAxe extends AxeItem implements IEtheriumTool, ICreativeTabM
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltipAdder, TooltipFlag flagIn) {
         if (this.getConfig().getAxeMiningVolume() == -1) {
             return;
         }
 
-        if (Screen.hasShiftDown()) {
+        List<Component> list = new ArrayList<>();
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.etheriumAxe1", ChatFormatting.GOLD,
                     this.getConfig().getAxeMiningVolume() + this.getConfig().getAOEBoost(EnigmaticRuntimeHooks.getClientPlayer.get()));
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
@@ -83,12 +85,13 @@ public class EtheriumAxe extends AxeItem implements IEtheriumTool, ICreativeTabM
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.aoeDisabled");
         }
+        list.forEach(tooltipAdder);
     }
 
     @Override
     public boolean mineBlock(ItemStack stack, Level world, BlockState state, BlockPos pos, LivingEntity entityLiving) {
         if (entityLiving instanceof Player player && this.areaEffectsEnabled(player, stack) && this.isCorrectToolForDrops(stack, state)
-                && !world.isClientSide && this.getConfig().getAxeMiningVolume() != -1) {
+                && !world.isClientSide() && this.getConfig().getAxeMiningVolume() != -1) {
             Direction face = Direction.UP;
             int volume = this.getConfig().getAxeMiningVolume() + this.getConfig().getAOEBoost(player);
 
@@ -107,7 +110,7 @@ public class EtheriumAxe extends AxeItem implements IEtheriumTool, ICreativeTabM
 
     @Override
     public float getDestroySpeed(ItemStack stack, BlockState state) {
-        return !this.hasAnyTag(state, this.effectiveTags) ? super.getDestroySpeed(stack, state) : this.getTier().getSpeed();
+        return !this.hasAnyTag(state, this.effectiveTags) ? super.getDestroySpeed(stack, state) : EnigmaticMaterials.ETHERIUM.getSpeed();
     }
 
     protected boolean hasAnyTag(BlockState state, Set<TagKey<Block>> tags) {
@@ -119,13 +122,13 @@ public class EtheriumAxe extends AxeItem implements IEtheriumTool, ICreativeTabM
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
+    public InteractionResult use(Level world, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         player.startUsingItem(hand);
 
         if (player.isCrouching()) {
             this.toggleAreaEffects(player, stack);
-            return new InteractionResultHolder<>(InteractionResult.SUCCESS, stack);
+            return InteractionResult.SUCCESS;
         } else {
             return super.use(world, player, hand);
         }
@@ -134,7 +137,7 @@ public class EtheriumAxe extends AxeItem implements IEtheriumTool, ICreativeTabM
     @Override
     public InteractionResult useOn(UseOnContext context) {
         if (context.getPlayer() != null && context.getPlayer().isCrouching()) {
-            return this.use(context.getLevel(), context.getPlayer(), context.getHand()).getResult();
+            return this.use(context.getLevel(), context.getPlayer(), context.getHand());
         } else {
             return super.useOn(context);
         }

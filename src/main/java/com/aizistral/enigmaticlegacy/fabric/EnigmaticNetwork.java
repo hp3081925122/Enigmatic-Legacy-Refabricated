@@ -81,7 +81,7 @@ public final class EnigmaticNetwork {
             StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
             Consumer<T> clientHandler
     ) {
-        PayloadTypeRegistry.playS2C().register(type, codec);
+        PayloadTypeRegistry.clientboundPlay().register(type, codec);
         if (FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT) {
             ClientRegistrar.registerS2CHandler(type, clientHandler);
         }
@@ -95,7 +95,7 @@ public final class EnigmaticNetwork {
             StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
             BiConsumer<T, ServerPlayer> serverHandler
     ) {
-        PayloadTypeRegistry.playC2S().register(type, codec);
+        PayloadTypeRegistry.serverboundPlay().register(type, codec);
         ServerPlayNetworking.registerGlobalReceiver(type, (payload, context) ->
                 context.server().execute(() -> serverHandler.accept(payload, context.player())));
     }

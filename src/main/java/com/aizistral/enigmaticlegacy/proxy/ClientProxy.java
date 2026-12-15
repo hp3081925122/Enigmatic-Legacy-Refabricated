@@ -28,16 +28,13 @@ import com.aizistral.etherium.client.ShieldAuraLayer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer;
-import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.ParticleStatus;
+import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.client.gui.components.toasts.Toast;
-import net.minecraft.client.gui.components.toasts.ToastComponent;
-import net.minecraft.client.gui.screens.GenericMessageScreen;
-import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraft.client.gui.screens.ReceivingLevelScreen;
+import net.minecraft.client.gui.components.toasts.ToastManager;
+import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -45,28 +42,28 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
-import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.FastColor;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.UseAnim;
-import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import vazkii.patchouli.client.base.PersistentData;
 
+import javax.annotation.Nullable;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
@@ -76,7 +73,7 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 
 /**
- * 1.21.1 Fabric 客户端代理实现：承接全部渲染器、颜色处理器、粒子/语音/界面回调与客户端瞬态玩家状态。
+ * 26.1.2 Fabric 客户端代理实现：承接全部渲染器、数据驱动物品属性与染色源、粒子/语音/界面回调与客户端瞬态玩家状态。
  */
 @Environment(EnvType.CLIENT)
 public class ClientProxy extends CommonProxy {
@@ -91,29 +88,30 @@ public class ClientProxy extends CommonProxy {
     }
 
     /**
-     * 在客户端初始化入口注册方块实体渲染器、实体渲染器、盔甲渲染层、鞘翅/护盾层、物品颜色与容器界面。
+     * 在客户端初始化入口注册方块实体渲染器、实体渲染器、盔甲渲染层、鞘翅/护盾层、物品属性/染色源与容器界面。
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public void initClientSetup() {
         EnigmaticClientHelper.registerItemVariants();
 
-        MenuScreens.register(EnigmaticMenus.LORE_INSCRIBER_CONTAINER, LoreInscriberScreen::new);
+        net.minecraft.client.gui.screens.MenuScreens.register(
+                EnigmaticMenus.LORE_INSCRIBER_CONTAINER, LoreInscriberScreen::new);
         BlockEntityRenderers.register(EnigmaticTiles.END_ANCHOR, EndAnchorRenderer::new);
 
         this.initEntityRendering();
-        this.registerPotionColors();
 
         // 以太盔甲遵循上游 unseen_armor 隐形视觉设定（低血量由 ShieldAuraLayer 绘制能量护罩）
-        ArmorRenderer.register((matrices, vertexConsumers, stack, entity, slot, light, contextModel) -> {
+        ArmorRenderer.register((matrices, nodeCollector, stack, state, slot, light, contextModel) -> {
         }, EnigmaticItems.ETHERIUM_HELMET, EnigmaticItems.ETHERIUM_CHESTPLATE,
                 EnigmaticItems.ETHERIUM_LEGGINGS, EnigmaticItems.ETHERIUM_BOOTS);
 
-        LivingEntityFeatureRendererRegistrationCallback.EVENT.register(
+        LivingEntityRenderLayerRegistrationCallback.EVENT.register(
                 (entityType, entityRenderer, registrationHelper, context) -> {
-                    if (entityRenderer instanceof PlayerRenderer playerRenderer) {
-                        registrationHelper.register(new EnigmaticElytraLayer<>(playerRenderer, context.getModelSet()));
-                        registrationHelper.register(new ShieldAuraLayer(playerRenderer, context.getModelSet()));
-                    } else if (entityType == EntityType.ARMOR_STAND && entityRenderer instanceof LivingEntityRenderer livingRenderer) {
+                    if (entityRenderer instanceof AvatarRenderer<?> avatarRenderer) {
+                        registrationHelper.register(new EnigmaticElytraLayer<>(avatarRenderer, context.getModelSet()));
+                        registrationHelper.register(new ShieldAuraLayer(avatarRenderer, context.getModelSet()));
+                    } else if (entityType == EntityType.ARMOR_STAND
+                            && entityRenderer instanceof LivingEntityRenderer livingRenderer) {
                         registrationHelper.register(new EnigmaticElytraLayer(livingRenderer, context.getModelSet()));
                     }
                 });
@@ -121,45 +119,29 @@ public class ClientProxy extends CommonProxy {
 
     @Override
     public void initEntityRendering() {
-        EntityRendererRegistry.register(EnigmaticEntities.PERMANENT_ITEM_ENTITY,
-                ctx -> new PermanentItemRenderer(ctx, Minecraft.getInstance().getItemRenderer()));
+        EntityRendererRegistry.register(EnigmaticEntities.PERMANENT_ITEM_ENTITY, PermanentItemRenderer::new);
         EntityRendererRegistry.register(EnigmaticEntities.ENIGMATIC_POTION, ThrownItemRenderer::new);
         EntityRendererRegistry.register(EnigmaticEntities.ULTIMATE_WITHER_SKULL, UltimateWitherSkullRenderer::new);
     }
 
-    private void registerPotionColors() {
-        ColorProviderRegistry.ITEM.register((stack, tintIndex) -> {
-            if (tintIndex > 0) {
-                return -1;
+    /**
+     * 供 26.1.2 RangeSelectItemModelProperty 查询无限之书当前开合插值（0.0 / 0.5 / 1.0）。
+     */
+    public float getInfinitumAnimValue(ItemStack stack, @Nullable LivingEntity entity) {
+        if (entity instanceof Player player) {
+            for (InfinitumCounterEntry entry : this.theInfinitumHoldTicks) {
+                if (entry.getPlayer() == player && entry.getStack() == stack) {
+                    return entry.animValue;
+                }
             }
-            if (com.aizistral.enigmaticlegacy.helpers.PotionHelper.isAdvancedPotion(stack)) {
-                return FastColor.ARGB32.opaque(com.aizistral.enigmaticlegacy.helpers.PotionHelper.getColor(stack));
+
+            ItemStack mainhand = player.getMainHandItem();
+            ItemStack offhand = player.getOffhandItem();
+            if ((mainhand == stack || offhand == stack) && SuperpositionHandler.isTheWorthyOne(player)) {
+                this.theInfinitumHoldTicks.add(new InfinitumCounterEntry(player, stack));
             }
-            return FastColor.ARGB32.opaque(stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).getColor());
-        }, EnigmaticItems.ULTIMATE_POTION, EnigmaticItems.ULTIMATE_POTION_SPLASH,
-                EnigmaticItems.ULTIMATE_POTION_LINGERING, EnigmaticItems.COMMON_POTION,
-                EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticItems.COMMON_POTION_LINGERING);
-
-        // 无限之书动态开合角标模型属性
-        net.minecraft.client.renderer.item.ItemProperties.register(
-                EnigmaticItems.THE_INFINITUM,
-                EnigmaticLegacy.id("the_infinitum_open"),
-                (stack, world, entity, seed) -> {
-                    if (entity instanceof Player player) {
-                        for (InfinitumCounterEntry entry : this.theInfinitumHoldTicks) {
-                            if (entry.getPlayer() == player && entry.getStack() == stack) {
-                                return entry.animValue;
-                            }
-                        }
-
-                        ItemStack mainhand = player.getMainHandItem();
-                        ItemStack offhand = player.getOffhandItem();
-                        if ((mainhand == stack || offhand == stack) && SuperpositionHandler.isTheWorthyOne(player)) {
-                            this.theInfinitumHoldTicks.add(new InfinitumCounterEntry(player, stack));
-                        }
-                    }
-                    return 0F;
-                });
+        }
+        return 0F;
     }
 
     @Override
@@ -167,12 +149,12 @@ public class ClientProxy extends CommonProxy {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null) {
             boolean local = mc.isLocalServer();
-            mc.level.disconnect();
+            mc.level.disconnect(Component.translatable("message.enigmaticlegacy.permadeath"));
 
             if (local) {
-                mc.disconnect(new GenericMessageScreen(Component.translatable("menu.savingLevel")));
+                mc.disconnectWithSavingScreen();
             } else {
-                mc.disconnect();
+                mc.disconnectWithProgressScreen();
             }
         }
 
@@ -215,6 +197,7 @@ public class ClientProxy extends CommonProxy {
                 player.level().addParticle(
                         ParticleTypes.FLAME,
                         true,
+                        false,
                         entity.getX() + (Math.random() - 0.5),
                         entity.getY() + (entity.getBbHeight() / 2) + (Math.random() - 0.5),
                         entity.getZ() + (Math.random() - 0.5),
@@ -250,8 +233,10 @@ public class ClientProxy extends CommonProxy {
                 return;
             }
 
+            Entity safeCopy = PermanentItemPickupParticle.getSafeCopy(entity);
+            EntityRenderState renderState = mc.getEntityRenderDispatcher().extractEntity(safeCopy, 1.0F);
             mc.particleEngine.add(new PermanentItemPickupParticle(
-                    mc.getEntityRenderDispatcher(), mc.renderBuffers(), mc.level, entity, pickuper));
+                    mc.level, renderState, pickuper, safeCopy.getDeltaMovement()));
             mc.level.playLocalSound(pickuper.getX(), pickuper.getY(), pickuper.getZ(),
                     SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2F,
                     (RANDOM.nextFloat() - RANDOM.nextFloat()) * 1.4F + 2.0F, false);
@@ -310,7 +295,7 @@ public class ClientProxy extends CommonProxy {
             EnigmaticItems.ENIGMATIC_ELYTRA.onPlayerTickClient(player);
 
             if (EnigmaticEventHandler.scheduledCubeRevive > 0
-                    && !(Minecraft.getInstance().screen instanceof ReceivingLevelScreen)) {
+                    && !(Minecraft.getInstance().screen instanceof LevelLoadingScreen)) {
                 EnigmaticEventHandler.scheduledCubeRevive--;
                 if (EnigmaticEventHandler.scheduledCubeRevive == 0) {
                     this.displayReviveAnimation(player.getId(), 1);
@@ -326,8 +311,8 @@ public class ClientProxy extends CommonProxy {
     }
 
     @Override
-    public UseAnim getVisualBlockAction() {
-        return UseAnim.BLOCK;
+    public ItemUseAnimation getVisualBlockAction() {
+        return ItemUseAnimation.BLOCK;
     }
 
     @Override
@@ -340,7 +325,7 @@ public class ClientProxy extends CommonProxy {
 
     @Override
     public void pushRevelationToast(ItemStack renderedStack, int xp, int knowledge) {
-        ToastComponent gui = Minecraft.getInstance().getToasts();
+        ToastManager gui = Minecraft.getInstance().getToastManager();
         gui.addToast(new RevelationTomeToast(renderedStack, xp, knowledge));
     }
 
@@ -367,7 +352,6 @@ public class ClientProxy extends CommonProxy {
     }
 
     @Override
-    @SuppressWarnings("deprecation")
     public void spawnBonemealParticles(Level world, BlockPos pos, int data) {
         if (data == 0) {
             data = 15;
@@ -381,7 +365,7 @@ public class ClientProxy extends CommonProxy {
                 data *= 3;
                 height = 1.0D;
                 spread = 3.0D;
-            } else if (blockState.isSolidRender(world, pos)) {
+            } else if (blockState.isSolidRender()) {
                 pos = pos.above();
                 data *= 3;
                 spread = 3.0D;
@@ -423,7 +407,7 @@ public class ClientProxy extends CommonProxy {
     }
 
     @Override
-    public void markPatchouliEntry(ResourceLocation id, boolean read) {
+    public void markPatchouliEntry(Identifier id, boolean read) {
         if (read) {
             PatchouliHelper.markEntryRead(id);
         } else {
@@ -471,6 +455,7 @@ public class ClientProxy extends CommonProxy {
             player.level().addParticle(
                     ParticleTypes.FLAME,
                     true,
+                    false,
                     x + (Math.random() - 0.5),
                     y + (Math.random() - 0.5),
                     z + (Math.random() - 0.5),
@@ -493,6 +478,7 @@ public class ClientProxy extends CommonProxy {
             player.level().addParticle(
                     ParticleTypes.PORTAL,
                     true,
+                    false,
                     x,
                     y,
                     z,
@@ -513,8 +499,9 @@ public class ClientProxy extends CommonProxy {
 
         for (int counter = 0; counter <= amount; counter++) {
             player.level().addParticle(
-                    ParticleTypes.DRAGON_BREATH,
+                    net.minecraft.core.particles.PowerParticleOption.create(ParticleTypes.DRAGON_BREATH, 1.0F),
                     true,
+                    false,
                     x,
                     y,
                     z,
@@ -538,6 +525,7 @@ public class ClientProxy extends CommonProxy {
                 player.level().addParticle(
                         ParticleTypes.LARGE_SMOKE,
                         true,
+                        false,
                         x,
                         y,
                         z,
@@ -551,6 +539,7 @@ public class ClientProxy extends CommonProxy {
                 player.level().addParticle(
                         ParticleTypes.LARGE_SMOKE,
                         true,
+                        false,
                         x + (Math.random() - 0.5D),
                         y,
                         z + (Math.random() - 0.5D),
@@ -577,6 +566,7 @@ public class ClientProxy extends CommonProxy {
                 player.level().addParticle(
                         ParticleTypes.ANGRY_VILLAGER,
                         true,
+                        false,
                         x + SuperpositionHandler.getRandomNegative() * distHearts,
                         y + SuperpositionHandler.getRandomNegative() * distHearts,
                         z + SuperpositionHandler.getRandomNegative() * distHearts,
@@ -591,6 +581,7 @@ public class ClientProxy extends CommonProxy {
                 player.level().addParticle(
                         ParticleTypes.LARGE_SMOKE,
                         true,
+                        false,
                         x,
                         y,
                         z,
@@ -639,7 +630,7 @@ public class ClientProxy extends CommonProxy {
         Entity arrow = world.getEntity(entityID);
         if (arrow != null) {
             arrow.addTag("enigmaticlegacy.redirected");
-            arrow.moveTo(posX, posY, posZ);
+            arrow.snapTo(posX, posY, posZ);
             arrow.setDeltaMovement(motionX, motionY, motionZ);
             arrow.setYRot(rotationYaw);
             arrow.yRotO = rotationYaw;

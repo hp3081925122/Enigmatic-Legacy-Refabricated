@@ -7,8 +7,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.hurtingprojectile.AbstractHurtingProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootPool;
@@ -57,7 +57,7 @@ public class EtheriumEventHandler {
      * 处理以太护盾激活时对投射物的完全免疫与音效反馈。
      */
     public boolean onEntityAttacked(LivingEntity entity, DamageSource source) {
-        if (entity.level().isClientSide) {
+        if (entity.level().isClientSide()) {
             return false;
         }
 

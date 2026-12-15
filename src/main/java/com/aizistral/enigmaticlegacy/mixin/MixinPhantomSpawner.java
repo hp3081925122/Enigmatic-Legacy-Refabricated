@@ -11,10 +11,10 @@ import net.minecraft.stats.Stats;
 import net.minecraft.util.Mth;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.monster.Phantom;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.PhantomSpawner;
@@ -23,7 +23,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * 在七咒携带者周围额外生成失眠幻翼，无论玩家近期是否休息。
@@ -33,14 +33,13 @@ public class MixinPhantomSpawner {
     @Unique
     private int ticksUntilSpawn = 0;
 
-    @Inject(at = @At("RETURN"), method = "tick", cancellable = true)
-    private void onHandlePhantomSpawns(ServerLevel world, boolean spawnEnemies, boolean spawnFriendlies,
-                                        CallbackInfoReturnable<Integer> info) {
-        if (!spawnEnemies || !world.getGameRules().getBoolean(GameRules.RULE_DOINSOMNIA)) {
+    @Inject(at = @At("RETURN"), method = "tick")
+    private void onHandlePhantomSpawns(ServerLevel world, boolean spawnEnemies, CallbackInfo info) {
+        if (!spawnEnemies || !world.getGameRules().get(GameRules.SPAWN_PHANTOMS)) {
             return;
         }
 
-        var random = world.random;
+        var random = world.getRandom();
         --this.ticksUntilSpawn;
         if (this.ticksUntilSpawn > 0) {
             return;
@@ -74,10 +73,10 @@ public class MixinPhantomSpawner {
                                     int count = 1 + random.nextInt(difficulty.getDifficulty().getId() + 1);
 
                                     for (int idx = 0; idx < count; ++idx) {
-                                        Phantom phantom = EntityType.PHANTOM.create(world);
+                                        Phantom phantom = EntityType.PHANTOM.create(world, EntitySpawnReason.NATURAL);
                                         if (phantom != null) {
-                                            phantom.moveTo(spawnPos, 0.0F, 0.0F);
-                                            spawnData = phantom.finalizeSpawn(world, difficulty, MobSpawnType.NATURAL, spawnData);
+                                            phantom.snapTo(spawnPos, 0.0F, 0.0F);
+                                            spawnData = phantom.finalizeSpawn(world, difficulty, EntitySpawnReason.NATURAL, spawnData);
                                             world.addFreshEntityWithPassengers(phantom);
                                         }
                                     }
@@ -90,7 +89,5 @@ public class MixinPhantomSpawner {
                 }
             }
         }
-
-        info.setReturnValue(info.getReturnValue() + i);
     }
 }

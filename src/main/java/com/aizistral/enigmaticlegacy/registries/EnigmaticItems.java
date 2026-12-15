@@ -5,15 +5,16 @@ import com.aizistral.enigmaticlegacy.api.generic.ConfigurableItem;
 import com.aizistral.enigmaticlegacy.api.items.IAdvancedPotionItem.PotionType;
 import com.aizistral.enigmaticlegacy.items.*;
 import com.aizistral.etherium.items.*;
-import dev.emi.trinkets.api.Trinket;
-import dev.emi.trinkets.api.TrinketsApi;
-import net.fabricmc.fabric.api.registry.FuelRegistry;
+import eu.pb4.trinkets.api.callback.TrinketCallback;
+import net.fabricmc.fabric.api.registry.FuelValueEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ArmorItem;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.level.block.Block;
 
 import java.util.ArrayList;
@@ -383,10 +384,10 @@ public class EnigmaticItems {
         ETHERIUM_SHOVEL = register("etherium_shovel", EtheriumShovel::new);
         ETHERIUM_SWORD = register("etherium_sword", EtheriumSword::new);
         ETHERIUM_SCYTHE = register("etherium_scythe", EtheriumScythe::new);
-        ETHERIUM_HELMET = register("etherium_helmet", () -> new EtheriumArmor(ArmorItem.Type.HELMET));
-        ETHERIUM_CHESTPLATE = register("etherium_chestplate", () -> new EtheriumArmor(ArmorItem.Type.CHESTPLATE));
-        ETHERIUM_LEGGINGS = register("etherium_leggings", () -> new EtheriumArmor(ArmorItem.Type.LEGGINGS));
-        ETHERIUM_BOOTS = register("etherium_boots", () -> new EtheriumArmor(ArmorItem.Type.BOOTS));
+        ETHERIUM_HELMET = register("etherium_helmet", () -> new EtheriumArmor(ArmorType.HELMET));
+        ETHERIUM_CHESTPLATE = register("etherium_chestplate", () -> new EtheriumArmor(ArmorType.CHESTPLATE));
+        ETHERIUM_LEGGINGS = register("etherium_leggings", () -> new EtheriumArmor(ArmorType.LEGGINGS));
+        ETHERIUM_BOOTS = register("etherium_boots", () -> new EtheriumArmor(ArmorType.BOOTS));
         ENDER_ROD = register("ender_rod", EnderRod::new);
         ASTRAL_DUST = register("astral_dust", AstralDust::new);
         LORE_INSCRIBER = register("lore_inscriber", LoreInscriber::new);
@@ -456,14 +457,16 @@ public class EnigmaticItems {
 
         // 统一注册方块对应的 BlockItem
         EnigmaticBlocks.getBlockItemMap().forEach((id, itemSupplier) -> {
-            Block block = BuiltInRegistries.BLOCK.get(id);
-            registerRaw(id, itemSupplier.apply(block));
+            Block block = BuiltInRegistries.BLOCK.getValue(id);
+            registerWithId(id, () -> itemSupplier.apply(block));
         });
 
         // 登记启示录典籍可作为熔炉燃料燃烧（400 tick）
-        FuelRegistry.INSTANCE.add(TATTERED_TOME, 400);
-        FuelRegistry.INSTANCE.add(WITHERED_TOME, 400);
-        FuelRegistry.INSTANCE.add(CORRUPTED_TOME, 400);
+        FuelValueEvents.BUILD.register((builder, context) -> {
+            builder.add(TATTERED_TOME, 400);
+            builder.add(WITHERED_TOME, 400);
+            builder.add(CORRUPTED_TOME, 400);
+        });
 
         // 统一登记圣石列表，便于冷却与唯一性校验
         SPELLSTONES.add(ANGEL_BLESSING);
@@ -476,14 +479,32 @@ public class EnigmaticItems {
         SPELLSTONES.add(ENIGMATIC_ITEM);
     }
 
-    private static <T extends Item> T register(String name, Supplier<T> supplier) {
-        return registerRaw(EnigmaticLegacy.id(name), supplier.get());
+    private static final ThreadLocal<ResourceKey<Item>> PENDING_ITEM_KEY = new ThreadLocal<>();
+
+    public static Item.Properties attachPendingId(Item.Properties props) {
+        ResourceKey<Item> key = PENDING_ITEM_KEY.get();
+        if (key != null) {
+            props.setId(key);
+        }
+        return props;
     }
 
-    private static <T extends Item> T registerRaw(ResourceLocation id, T item) {
-        T registered = Registry.register(BuiltInRegistries.ITEM, id, item);
-        if (registered instanceof Trinket trinket) {
-            TrinketsApi.registerTrinket(registered, trinket);
+    private static <T extends Item> T register(String name, Supplier<T> supplier) {
+        return registerWithId(EnigmaticLegacy.id(name), supplier);
+    }
+
+    private static <T extends Item> T registerWithId(Identifier id, Supplier<T> supplier) {
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id);
+        PENDING_ITEM_KEY.set(key);
+        T item;
+        try {
+            item = supplier.get();
+        } finally {
+            PENDING_ITEM_KEY.remove();
+        }
+        T registered = Registry.register(BuiltInRegistries.ITEM, key, item);
+        if (registered instanceof TrinketCallback callback) {
+            TrinketCallback.setCallback(registered, callback);
         }
         return registered;
     }

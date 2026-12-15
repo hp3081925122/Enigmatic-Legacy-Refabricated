@@ -1,6 +1,6 @@
-// Minecraft 1.21.1 Fabric Loom 构建配置（保留模板辅助开发依赖并接入 Trinkets / Patchouli / CCA）
+// Minecraft 26.1.2 Fabric Loom 构建配置（非混淆版本，Java 25）
 plugins {
-    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
     id 'maven-publish'
 }
 
@@ -14,6 +14,14 @@ repositories {
         url = 'https://maven.blamejared.com'
         content {
             includeGroup 'me.zeroeightsix'
+        }
+    }
+    maven {
+        name = 'Yumi'
+        url = 'https://maven.yumi.dev/releases'
+        content {
+            includeGroup 'dev.yumi.commons'
+            includeGroup 'dev.yumi.mc'
         }
     }
     maven {
@@ -41,12 +49,6 @@ base {
 loom {
     accessWidenerPath = file("src/main/resources/enigmaticlegacy.accesswidener")
 
-    runs {
-        client {
-            vmArg "-Dselfmcp.window=hidden"
-        }
-    }
-
     mods {
         "${project.mod_id}" {
             sourceSet sourceSets.main
@@ -56,28 +58,22 @@ loom {
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    mappings loom.officialMojangMappings()
     compileOnly "com.google.code.findbugs:jsr305:3.0.2"
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
-    // 核心运行前置：Trinkets + Cardinal Components API（官方 Maven 子模块）+ Patchouli
-    modImplementation "maven.modrinth:trinkets:${project.trinkets_version}"
-    modImplementation "org.ladysnake.cardinal-components-api:cardinal-components-base:${project.cca_maven_version}"
-    modImplementation "org.ladysnake.cardinal-components-api:cardinal-components-entity:${project.cca_maven_version}"
-    modImplementation "maven.modrinth:patchouli:${project.patchouli_version}"
-    // Patchouli 1.21.1 Fabric 在开发环境下需显式提供 Fiber 运行时依赖（正式打包由 Patchouli Jar-in-Jar 提供）
+    // 核心运行前置：Trinkets Updated + Cardinal Components API 8.0.1 + Patchouli 26.1
+    implementation "maven.modrinth:trinkets-updated:${project.trinkets_version}"
+    // Trinkets Updated 4.0.1 事件依赖 yumi-commons-event（正式包由其 Jar-in-Jar 提供）
+    implementation "dev.yumi.commons:yumi-commons-event:2.0.0"
+    implementation "dev.yumi.commons:yumi-commons-core:2.0.0"
+    implementation "org.ladysnake.cardinal-components-api:cardinal-components-base:${project.cca_maven_version}"
+    implementation "org.ladysnake.cardinal-components-api:cardinal-components-entity:${project.cca_maven_version}"
+    implementation "maven.modrinth:patchouli:${project.patchouli_version}"
     runtimeOnly "me.zeroeightsix:fiber:0.23.0-2"
 
-    // 模板辅助开发依赖（JEI / Jade；不引入 just-enough-characters 以避免其内置 pinin 库在开发期缺类）
-    modImplementation "curse.maven:jei-238222:8792636"
-    modImplementation "curse.maven:jade-324717:8591528"
-
-    // 本机自用测试工具 self_mcp（仅开发期客户端加载，不进入正式构建产物）
-    def selfMcpJar = file("E:/模组/自用工具源码+产物/Minecraft Self MCP/Minecraft Self MCP-1.21.1-Fabric/build/libs/self_mcp-1.21.1-fabric-0.3.0.jar")
-    if (selfMcpJar.exists() && !gradle.startParameter.taskNames.any { it.toLowerCase().contains('server') }) {
-        modLocalRuntime files(selfMcpJar)
-    }
+    // 可选兼容编译依赖（JEI 26.1.2 Fabric，仅编译期校验不拖入运行时硬前置链）
+    compileOnly "maven.modrinth:jei:${project.jei_version}"
 }
 
 processResources {
@@ -90,14 +86,14 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach {
-    options.release = 21
+    options.release = 25
     options.encoding = 'UTF-8'
 }
 
 java {
     withSourcesJar()
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
 }
 
 jar {

@@ -10,7 +10,7 @@ import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
 import com.google.common.base.Objects;
 import com.google.common.collect.Multimap;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -38,7 +38,7 @@ public class OmniconfigHandler {
     public static Omniconfig.IntParameter soulCrystalsMode;
     public static Omniconfig.IntParameter maxSoulCrystalLoss;
 
-    private static final List<ResourceLocation> bossList = new ArrayList<>();
+    private static final List<Identifier> bossList = new ArrayList<>();
 
     // 仅客户端配置项
     public static Omniconfig.EnumParameter<TextOverflowMode> acknowledgmentOverflowMode;
@@ -203,7 +203,7 @@ public class OmniconfigHandler {
                 "List of entities that should be accounted for as bosses"
                         + " by The Twist and The Infinitum. Changing this option requires game restart to take effect.");
 
-        Arrays.stream(bosses).forEach(entry -> bossList.add(ResourceLocation.parse(entry)));
+        Arrays.stream(bosses).forEach(entry -> bossList.add(Identifier.parse(entry)));
 
         builder.popCategory();
 
@@ -218,7 +218,7 @@ public class OmniconfigHandler {
     }
 
     public static boolean isBoss(LivingEntity entity) {
-        ResourceLocation key = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+        Identifier key = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
         return bossList.stream().anyMatch(id -> id.equals(key));
     }
 

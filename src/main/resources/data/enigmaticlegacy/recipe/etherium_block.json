@@ -6,9 +6,7 @@
     "III"
   ],
   "key": {
-    "I": {
-      "item": "enigmaticlegacy:etherium_ingot"
-    }
+    "I": "enigmaticlegacy:etherium_ingot"
   },
   "result": {
     "id": "enigmaticlegacy:etherium_block"

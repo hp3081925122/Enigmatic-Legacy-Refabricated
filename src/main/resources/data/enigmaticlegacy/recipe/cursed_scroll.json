@@ -12,27 +12,13 @@
     "RBR"
   ],
   "key": {
-    "X": {
-      "item": "enigmaticlegacy:darkest_scroll"
-    },
-    "M": {
-      "item": "minecraft:phantom_membrane"
-    },
-    "B": {
-      "item": "minecraft:enchanted_book"
-    },
-    "H": {
-      "item": "enigmaticlegacy:twisted_heart"
-    },
-    "F": {
-      "item": "minecraft:feather"
-    },
-    "I": {
-      "item": "minecraft:ink_sac"
-    },
-    "R": {
-      "item": "minecraft:redstone"
-    }
+    "X": "enigmaticlegacy:darkest_scroll",
+    "M": "minecraft:phantom_membrane",
+    "B": "minecraft:enchanted_book",
+    "H": "enigmaticlegacy:twisted_heart",
+    "F": "minecraft:feather",
+    "I": "minecraft:ink_sac",
+    "R": "minecraft:redstone"
   },
   "result": {
     "id": "enigmaticlegacy:cursed_scroll"

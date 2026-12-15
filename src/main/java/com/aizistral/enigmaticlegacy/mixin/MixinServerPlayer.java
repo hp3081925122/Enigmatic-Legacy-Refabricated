@@ -11,7 +11,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.level.storage.LevelData;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -35,14 +36,17 @@ public abstract class MixinServerPlayer {
     }
 
     @Inject(method = "findRespawnAndUseSpawnBlock", at = @At("HEAD"), cancellable = true)
-    private static void onFindRespawnAndUseSpawnBlock(ServerLevel level, BlockPos pos, float angle,
-                                                      boolean forced, boolean keepInventory,
+    private static void onFindRespawnAndUseSpawnBlock(ServerLevel level, ServerPlayer.RespawnConfig respawnConfig,
+                                                      boolean keepInventory,
                                                       CallbackInfoReturnable<Optional<ServerPlayer.RespawnPosAngle>> info) {
+        BlockPos pos = respawnConfig.respawnData().pos();
+        float angle = respawnConfig.respawnData().yaw();
+        boolean forced = respawnConfig.forced();
         AnchorSearchResult result = EndAnchor.findAndUseEndAnchor(level, pos, angle, forced, keepInventory);
         if (result.found()) {
             LAST_ANCHOR_RESULT.set(result);
             if (result.location().isPresent()) {
-                info.setReturnValue(Optional.of(ServerPlayer.RespawnPosAngle.of(result.location().get(), pos)));
+                info.setReturnValue(Optional.of(ServerPlayer.RespawnPosAngle.of(result.location().get(), pos, 0.0F)));
             } else {
                 info.setReturnValue(Optional.empty());
             }
@@ -50,8 +54,8 @@ public abstract class MixinServerPlayer {
     }
 
     @Inject(method = "findRespawnPositionAndUseSpawnBlock", at = @At("RETURN"))
-    private void onFindRespawnPositionReturn(boolean keepInventory, DimensionTransition.PostDimensionTransition postTransition,
-                                             CallbackInfoReturnable<DimensionTransition> info) {
+    private void onFindRespawnPositionReturn(boolean keepInventory, TeleportTransition.PostTeleportTransition postTransition,
+                                             CallbackInfoReturnable<TeleportTransition> info) {
         AnchorSearchResult result = LAST_ANCHOR_RESULT.get();
         LAST_ANCHOR_RESULT.remove();
         if (result == null) {
@@ -59,13 +63,16 @@ public abstract class MixinServerPlayer {
         }
 
         ServerPlayer self = (ServerPlayer) (Object) this;
-        BlockPos pos = self.getRespawnPosition();
-        float angle = self.getRespawnAngle();
-        boolean forced = self.isRespawnForced();
+        ServerPlayer.RespawnConfig respawnConfig = self.getRespawnConfig();
+        BlockPos pos = respawnConfig != null ? respawnConfig.respawnData().pos() : null;
+        float angle = respawnConfig != null ? respawnConfig.respawnData().yaw() : 0.0F;
+        boolean forced = respawnConfig != null && respawnConfig.forced();
 
-        if (keepInventory && self.server.getLevel(self.getRespawnDimension()) instanceof ServerLevel respawnLevel
+        if (keepInventory && respawnConfig != null && self.level().getServer() != null
+                && self.level().getServer().getLevel(respawnConfig.respawnData().dimension()) instanceof ServerLevel respawnLevel
                 && respawnLevel.dimension() == Level.END && pos != null && result.location().isPresent()) {
-            self.setRespawnPosition(Level.END, pos, angle, forced, false);
+            self.setRespawnPosition(new ServerPlayer.RespawnConfig(
+                    LevelData.RespawnData.of(Level.END, pos, angle, 0.0F), forced), false);
         }
 
         if (result.spentCharge() && pos != null && info.getReturnValue() != null) {
@@ -77,7 +84,7 @@ public abstract class MixinServerPlayer {
                     pos.getZ(),
                     1.0F,
                     1.0F,
-                    self.serverLevel().getRandom().nextLong()
+                    self.level().getRandom().nextLong()
             ));
         }
     }

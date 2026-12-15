@@ -2,10 +2,10 @@ package com.aizistral.enigmaticlegacy.handlers;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.client.QuoteHandler;
+import com.aizistral.enigmaticlegacy.fabric.EnigmaticNetwork;
 import com.aizistral.enigmaticlegacy.gui.EnderChestInventoryButton;
 import com.aizistral.enigmaticlegacy.gui.PermadeathScreen;
 import com.aizistral.enigmaticlegacy.gui.ToggleMagnetEffectsButton;
-import com.aizistral.enigmaticlegacy.fabric.EnigmaticNetwork;
 import com.aizistral.enigmaticlegacy.objects.QuarkHelper;
 import com.aizistral.enigmaticlegacy.packets.server.PacketAnvilField;
 import com.aizistral.enigmaticlegacy.packets.server.PacketEnchantingGUI;
@@ -17,7 +17,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.Minecraft;
@@ -49,12 +49,12 @@ public class EnigmaticClientEventHandler {
         ItemTooltipCallback.EVENT.register((stack, tooltipContext, tooltipType, lines) ->
                 EnigmaticEventHandler.obscureCursedTooltip(Minecraft.getInstance().player, stack, lines));
 
-        HudRenderCallback.EVENT.register((graphics, deltaTracker) ->
+        HudElementRegistry.addLast(EnigmaticLegacy.id("quote_subtitles"), (graphics, deltaTracker) ->
                 QuoteHandler.INSTANCE.onOverlayRender(graphics));
 
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             onScreenInit(screen);
-            ScreenEvents.afterRender(screen).register((renderedScreen, graphics, mouseX, mouseY, tickDelta) ->
+            ScreenEvents.afterExtract(screen).register((renderedScreen, graphics, mouseX, mouseY, tickDelta) ->
                     QuoteHandler.INSTANCE.onScreenRender(graphics));
         });
 
@@ -98,7 +98,7 @@ public class EnigmaticClientEventHandler {
             Tuple<Integer, Integer> enderOffsets = enderButton.getOffsets(isCreative);
             enderButton.setX(gui.leftPos + enderOffsets.getA());
             enderButton.setY(gui.topPos + enderOffsets.getB());
-            Screens.getButtons(screen).add(enderButton);
+            Screens.getWidgets(screen).add(enderButton);
 
             ToggleMagnetEffectsButton magnetButton = new ToggleMagnetEffectsButton(
                     gui, 0, 0, 20, 18, 21, 0, 19,
@@ -108,10 +108,10 @@ public class EnigmaticClientEventHandler {
             Tuple<Integer, Integer> magnetOffsets = magnetButton.getOffsets(isCreative);
             magnetButton.setX(gui.leftPos + magnetOffsets.getA());
             magnetButton.setY(gui.topPos + magnetOffsets.getB());
-            Screens.getButtons(screen).add(magnetButton);
+            Screens.getWidgets(screen).add(magnetButton);
 
             if (QuarkHelper.getMiniButtonClass() != null) {
-                for (AbstractWidget widget : Screens.getButtons(screen)) {
+                for (AbstractWidget widget : Screens.getWidgets(screen)) {
                     if (QuarkHelper.getMiniButtonClass().isInstance(widget)) {
                         widget.setY(widget.getY() - 22);
                     }
@@ -155,7 +155,7 @@ public class EnigmaticClientEventHandler {
             EnigmaticEventHandler.DEFERRED_TOASTS.tick(player);
 
             if (EnigmaticEventHandler.DEFERRED_TOASTS.getCooldown(player) == 1 && !SCHEDULED_TOASTS.isEmpty()) {
-                mc.getToasts().addToast(SCHEDULED_TOASTS.get(0));
+                mc.getToastManager().addToast(SCHEDULED_TOASTS.get(0));
                 SCHEDULED_TOASTS.remove(0);
 
                 if (!SCHEDULED_TOASTS.isEmpty()) {

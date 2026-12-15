@@ -12,21 +12,11 @@
     "NBN"
   ],
   "key": {
-    "X": {
-      "item": "minecraft:ender_eye"
-    },
-    "I": {
-      "item": "minecraft:gold_ingot"
-    },
-    "N": {
-      "item": "minecraft:gold_nugget"
-    },
-    "B": {
-      "item": "minecraft:blaze_powder"
-    },
-    "M": {
-      "item": "minecraft:phantom_membrane"
-    }
+    "X": "minecraft:ender_eye",
+    "I": "minecraft:gold_ingot",
+    "N": "minecraft:gold_nugget",
+    "B": "minecraft:blaze_powder",
+    "M": "minecraft:phantom_membrane"
   },
   "result": {
     "id": "enigmaticlegacy:extradimensional_eye"

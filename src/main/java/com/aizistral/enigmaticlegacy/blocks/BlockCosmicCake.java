@@ -1,5 +1,6 @@
 package com.aizistral.enigmaticlegacy.blocks;
 
+import com.aizistral.enigmaticlegacy.registries.EnigmaticBlocks;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -9,7 +10,6 @@ import net.minecraft.stats.Stats;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.food.Foods;
@@ -44,7 +44,7 @@ public class BlockCosmicCake extends CakeBlock {
     };
 
     public BlockCosmicCake() {
-        super(BlockBehaviour.Properties.ofFullCopy(Blocks.CAKE));
+        super(EnigmaticBlocks.attachPendingId(BlockBehaviour.Properties.ofFullCopy(Blocks.CAKE)));
     }
 
     @Override
@@ -53,14 +53,14 @@ public class BlockCosmicCake extends CakeBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (state.getValue(BITES) > 5) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
         InteractionResult res = eatSlice(level, pos, state, player);
         return res.consumesAction()
-                ? ItemInteractionResult.sidedSuccess(level.isClientSide)
-                : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                ? InteractionResult.SUCCESS
+                : InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Override
@@ -88,7 +88,7 @@ public class BlockCosmicCake extends CakeBlock {
             level.gameEvent(player, GameEvent.BLOCK_DESTROY, pos);
         }
 
-        level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.BLOCKS, 1F, 0.5F + (float) Math.random() * 0.5F);
+        level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EAT.value(), SoundSource.BLOCKS, 1F, 0.5F + (float) Math.random() * 0.5F);
         return InteractionResult.SUCCESS;
     }
 

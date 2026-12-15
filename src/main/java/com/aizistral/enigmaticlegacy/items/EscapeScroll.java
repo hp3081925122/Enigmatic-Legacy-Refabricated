@@ -4,7 +4,6 @@ import com.aizistral.enigmaticlegacy.helpers.ItemLoreHelper;
 import com.aizistral.enigmaticlegacy.items.generic.ItemBaseCurio;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -12,6 +11,7 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /**
  * 逃逸卷轴（死后代偿/免死传送卷轴）。
@@ -27,7 +27,7 @@ public class EscapeScroll extends ItemBaseCurio {
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.escapeTome1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.escapeTome2");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.escapeTome3");

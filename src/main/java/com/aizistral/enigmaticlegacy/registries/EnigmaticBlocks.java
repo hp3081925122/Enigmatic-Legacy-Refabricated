@@ -13,10 +13,13 @@ import com.aizistral.enigmaticlegacy.items.generic.GenericBlockItem;
 import com.aizistral.etherium.blocks.BlockEtherium;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -28,7 +31,7 @@ import java.util.function.Supplier;
  * 模组方块注册表及其对应方块物品构建映射。
  */
 public class EnigmaticBlocks {
-    private static final Map<ResourceLocation, BlockItemSupplier> BLOCK_ITEM_MAP = new LinkedHashMap<>();
+    private static final Map<Identifier, BlockItemSupplier> BLOCK_ITEM_MAP = new LinkedHashMap<>();
 
     public static BlockMassiveLamp MASSIVE_LAMP;
     public static BlockMassiveLamp MASSIVE_SHROOMLAMP;
@@ -67,14 +70,31 @@ public class EnigmaticBlocks {
                 new GenericBlockItem(block, GenericBlockItem.getDefaultProperties().rarity(Rarity.EPIC)));
     }
 
+    private static final ThreadLocal<ResourceKey<Block>> PENDING_BLOCK_KEY = new ThreadLocal<>();
+
+    public static BlockBehaviour.Properties attachPendingId(BlockBehaviour.Properties props) {
+        ResourceKey<Block> key = PENDING_BLOCK_KEY.get();
+        if (key != null) {
+            props.setId(key);
+        }
+        return props;
+    }
+
     private static <T extends Block> T register(String name, Supplier<T> blockSupplier, BlockItemSupplier itemSupplier) {
-        ResourceLocation id = EnigmaticLegacy.id(name);
-        T block = Registry.register(BuiltInRegistries.BLOCK, id, blockSupplier.get());
+        Identifier id = EnigmaticLegacy.id(name);
+        ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, id);
+        PENDING_BLOCK_KEY.set(key);
+        T block;
+        try {
+            block = Registry.register(BuiltInRegistries.BLOCK, key, blockSupplier.get());
+        } finally {
+            PENDING_BLOCK_KEY.remove();
+        }
         BLOCK_ITEM_MAP.put(id, itemSupplier);
         return block;
     }
 
-    public static Map<ResourceLocation, BlockItemSupplier> getBlockItemMap() {
+    public static Map<Identifier, BlockItemSupplier> getBlockItemMap() {
         return Collections.unmodifiableMap(BLOCK_ITEM_MAP);
     }
 

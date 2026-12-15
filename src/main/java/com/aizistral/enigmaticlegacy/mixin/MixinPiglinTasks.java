@@ -40,7 +40,7 @@ public class MixinPiglinTasks {
     @Unique
     private static void markPiglinWithCondition(Piglin piglin, Player player) {
         if (player != null && piglin != null && SuperpositionHandler.hasCurio(player, EnigmaticItems.AVARICE_SCROLL)) {
-            if (!piglin.getTags().contains(AVARICE_SCROLL_TAG)) {
+            if (!piglin.entityTags().contains(AVARICE_SCROLL_TAG)) {
                 piglin.addTag(AVARICE_SCROLL_TAG);
             }
         }
@@ -55,7 +55,7 @@ public class MixinPiglinTasks {
         return newStacks;
     }
 
-    @Inject(method = "isWearingGold", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "isWearingSafeArmor", at = @At("HEAD"), cancellable = true)
     private static void onIsWearingGold(LivingEntity entity, CallbackInfoReturnable<Boolean> info) {
         ItemStack goldenRing = SuperpositionHandler.getCurioStack(entity, EnigmaticItems.GOLDEN_RING);
         if (goldenRing != null && goldenRing.getItem() instanceof GoldenRing ring && ring.makesPiglinsNeutral(entity)) {
@@ -83,25 +83,25 @@ public class MixinPiglinTasks {
     }
 
     @Inject(at = @At("RETURN"), method = "pickUpItem")
-    private static void onPiglinItemPickup(Piglin piglin, ItemEntity itemEntity, CallbackInfo info) {
-        UUID ownerID = itemEntity.thrower;
-        if (!itemEntity.isAlive() && itemEntity.level() instanceof ServerLevel serverLevel && ownerID != null) {
-            markPiglinWithCondition(piglin, serverLevel.getPlayerByUUID(ownerID));
+    private static void onPiglinItemPickup(ServerLevel level, Piglin piglin, ItemEntity itemEntity, CallbackInfo info) {
+        UUID ownerID = itemEntity.thrower != null ? itemEntity.thrower.getUUID() : null;
+        if (!itemEntity.isAlive() && ownerID != null) {
+            markPiglinWithCondition(piglin, level.getPlayerByUUID(ownerID));
         }
     }
 
     @Inject(at = @At("RETURN"), method = "mobInteract")
-    private static void onBarterByHand(Piglin piglin, Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> info) {
+    private static void onBarterByHand(ServerLevel level, Piglin piglin, Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> info) {
         if (info.getReturnValue() == InteractionResult.CONSUME) {
             markPiglinWithCondition(piglin, player);
         }
     }
 
     @Inject(at = @At("HEAD"), method = "stopHoldingOffHandItem", cancellable = true)
-    private static void onPiglinBarter(Piglin piglin, boolean repay, CallbackInfo info) {
+    private static void onPiglinBarter(ServerLevel level, Piglin piglin, boolean repay, CallbackInfo info) {
         ItemStack stack = piglin.getItemInHand(InteractionHand.OFF_HAND);
 
-        if (piglin.level() instanceof ServerLevel && piglin.getTags().contains(AVARICE_SCROLL_TAG)) {
+        if (piglin.level() instanceof ServerLevel && piglin.entityTags().contains(AVARICE_SCROLL_TAG)) {
             piglin.removeTag(AVARICE_SCROLL_TAG);
 
             if (piglin.isAdult()) {

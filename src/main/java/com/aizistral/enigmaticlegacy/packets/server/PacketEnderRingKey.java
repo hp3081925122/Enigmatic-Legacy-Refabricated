@@ -46,7 +46,7 @@ public class PacketEnderRingKey implements CustomPacketPayload {
                         @Override
                         public void removed(Player playerIn) {
                             super.removed(playerIn);
-                            if (!playerIn.level().isClientSide) {
+                            if (!playerIn.level().isClientSide()) {
                                 playerIn.level().playSound(null, playerServ.blockPosition(),
                                         SoundEvents.ENDER_CHEST_CLOSE, SoundSource.PLAYERS,
                                         1.0F, (float) (0.8F + (Math.random() * 0.2)));

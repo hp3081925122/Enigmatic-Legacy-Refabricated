@@ -25,7 +25,8 @@ import java.util.Random;
 public class AdvancedSpawnLocationHelper {
 
     public static ResourceKey<Level> getPlayerRespawnDimension(ServerPlayer player) {
-        return player.getRespawnDimension();
+        ServerPlayer.RespawnConfig config = player.getRespawnConfig();
+        return config != null ? config.respawnData().dimension() : Level.OVERWORLD;
     }
 
     public static BlockPos getRespawnLocation(ServerLevel world, int arg1, int arg2, boolean flag) {
@@ -37,12 +38,12 @@ public class AdvancedSpawnLocationHelper {
     }
 
     public static void fuckBackToSpawn(ServerLevel worldIn, ServerPlayer playerIn) {
-        BlockPos blockpos = worldIn.getSharedSpawnPos();
+        BlockPos blockpos = worldIn.getRespawnData().pos();
 
         playerIn.teleportTo(blockpos.getX() + 0.5, blockpos.getY(), blockpos.getZ() + 0.5);
 
         if (worldIn.dimensionType().hasSkyLight() && worldIn.getServer().getWorldData().getGameType() != GameType.ADVENTURE) {
-            int i = Math.max(0, worldIn.getServer().getSpawnRadius(worldIn));
+            int i = Math.max(0, worldIn.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.RESPAWN_RADIUS));
             int j = Mth.floor(worldIn.getWorldBorder().getDistanceToBorder(blockpos.getX(), blockpos.getZ()));
             if (j < i) {
                 i = j;
@@ -85,9 +86,9 @@ public class AdvancedSpawnLocationHelper {
      * 检索玩家在指定维度内的有效重生位置。
      */
     public static Optional<Vec3> getValidSpawn(final ServerLevel world, final ServerPlayer player) {
-        BlockPos blockpos = player.getRespawnPosition();
-        if (world != null && blockpos != null) {
-            return ServerPlayer.findRespawnAndUseSpawnBlock(world, blockpos, player.getRespawnAngle(), player.isRespawnForced(), false)
+        ServerPlayer.RespawnConfig config = player.getRespawnConfig();
+        if (world != null && config != null) {
+            return ServerPlayer.findRespawnAndUseSpawnBlock(world, config, false)
                     .map(ServerPlayer.RespawnPosAngle::position);
         }
         return Optional.empty();

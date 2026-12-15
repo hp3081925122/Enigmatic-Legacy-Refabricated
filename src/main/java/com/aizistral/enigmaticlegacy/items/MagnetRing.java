@@ -11,11 +11,10 @@ import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
 import com.aizistral.omniconfig.Configuration;
 import com.aizistral.omniconfig.wrappers.Omniconfig;
 import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
-import dev.emi.trinkets.api.SlotReference;
+import eu.pb4.trinkets.api.TrinketSlotAccess;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -27,6 +26,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.phys.AABB;
 
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /**
  * 磁力之戒：大范围牵引周边掉落物品至玩家位置（支持潜行暂停/反转与按钮开关）。
@@ -95,7 +95,7 @@ public class MagnetRing extends ItemBaseCurio {
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.magnetRing1", ChatFormatting.GOLD, range.getValue());
             ItemLoreHelper.addLocalizedString(list, invertShift.getValue()
                     ? "tooltip.enigmaticlegacy.magnetRing2_alt" : "tooltip.enigmaticlegacy.magnetRing2");
@@ -105,7 +105,7 @@ public class MagnetRing extends ItemBaseCurio {
     }
 
     @Override
-    public void tick(ItemStack stack, SlotReference slot, LivingEntity living) {
+    public void tick(ItemStack stack, TrinketSlotAccess slot, LivingEntity living) {
         if ((invertShift.getValue() ? !living.isShiftKeyDown() : living.isShiftKeyDown()) || !(living instanceof Player player)) {
             return;
         }
@@ -140,7 +140,7 @@ public class MagnetRing extends ItemBaseCurio {
     }
 
     @Override
-    public boolean canEquip(ItemStack stack, SlotReference slot, LivingEntity entity) {
+    public boolean canEquip(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
         return super.canEquip(stack, slot, entity) && !SuperpositionHandler.hasCurio(entity, EnigmaticItems.SUPER_MAGNET_RING);
     }
 
@@ -150,9 +150,9 @@ public class MagnetRing extends ItemBaseCurio {
 
     protected boolean canPullItem(ItemEntity item) {
         ItemStack stack = item.getItem();
-        if (!item.isAlive() || stack.isEmpty() || item.getTags().contains("PreventRemoteMovement")
+        if (!item.isAlive() || stack.isEmpty() || item.entityTags().contains("PreventRemoteMovement")
                 || (item instanceof IEntityPersistentData data
-                && data.enigmaticlegacy$getPersistentData().getBoolean("PreventRemoteMovement"))) {
+                && data.enigmaticlegacy$getPersistentData().getBooleanOr("PreventRemoteMovement", false))) {
             return false;
         }
 

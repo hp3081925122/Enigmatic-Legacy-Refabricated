@@ -3,10 +3,10 @@ package com.aizistral.enigmaticlegacy.triggers;
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.advancements.critereon.ContextAwarePredicate;
-import net.minecraft.advancements.critereon.EntityPredicate;
-import net.minecraft.advancements.critereon.SimpleCriterionTrigger;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.advancements.criterion.ContextAwarePredicate;
+import net.minecraft.advancements.criterion.EntityPredicate;
+import net.minecraft.advancements.criterion.SimpleCriterionTrigger;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.Optional;
@@ -15,7 +15,7 @@ import java.util.Optional;
  * 烧毁启示之书成就触发器。
  */
 public class RevelationTomeBurntTrigger extends SimpleCriterionTrigger<RevelationTomeBurntTrigger.Instance> {
-    public static final ResourceLocation ID = EnigmaticLegacy.id("revelation_tome_burnt");
+    public static final Identifier ID = EnigmaticLegacy.id("revelation_tome_burnt");
     public static final RevelationTomeBurntTrigger INSTANCE = new RevelationTomeBurntTrigger();
 
     private RevelationTomeBurntTrigger() {

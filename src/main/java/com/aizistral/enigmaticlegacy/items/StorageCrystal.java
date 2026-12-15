@@ -12,7 +12,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
@@ -46,14 +45,14 @@ public class StorageCrystal extends ItemBase implements IPermanentCrystal {
             for (ItemEntity drop : drops) {
                 ItemStack dropStack = drop.getItem();
                 if (!dropStack.isEmpty()) {
-                    Tag saved = dropStack.save(player.registryAccess());
+                    Tag saved = ItemNBTHelper.saveStack(player.registryAccess(), dropStack);
                     crystalNBT.put("storedStack" + counter, saved);
                     counter++;
                 }
             }
 
             if (embeddedSoulCrystal != null && !embeddedSoulCrystal.isEmpty()) {
-                Tag savedSoul = embeddedSoulCrystal.save(player.registryAccess());
+                Tag savedSoul = ItemNBTHelper.saveStack(player.registryAccess(), embeddedSoulCrystal);
                 crystalNBT.put("embeddedSoul", savedSoul);
             }
 
@@ -73,13 +72,13 @@ public class StorageCrystal extends ItemBase implements IPermanentCrystal {
 
     public ItemStack retrieveDropsFromCrystal(ItemStack crystal, Player player, @Nullable ItemStack retrieveSoul) {
         CompoundTag crystalNBT = ItemNBTHelper.getNBT(crystal);
-        int counter = crystalNBT.getInt("storedStacks") - 1;
-        int exp = crystalNBT.getInt("storedXP");
+        int counter = crystalNBT.getIntOr("storedStacks", 0) - 1;
+        int exp = crystalNBT.getIntOr("storedXP", 0);
 
         ItemNBTHelper.updateNBT(crystal, mutable -> {
             for (int c = counter; c >= 0; c--) {
-                CompoundTag nbt = mutable.getCompound("storedStack" + c);
-                ItemStack stack = ItemStack.parseOptional(player.registryAccess(), nbt);
+                CompoundTag nbt = mutable.getCompoundOrEmpty("storedStack" + c);
+                ItemStack stack = nbt.isEmpty() ? ItemStack.EMPTY : ItemNBTHelper.parseStack(player.registryAccess(), nbt);
                 if (!stack.isEmpty() && !player.getInventory().add(stack)) {
                     ItemEntity drop = new ItemEntity(player.level(), player.getX(), player.getY(), player.getZ(), stack);
                     player.level().addFreshEntity(drop);
@@ -104,8 +103,8 @@ public class StorageCrystal extends ItemBase implements IPermanentCrystal {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level worldIn, Player playerIn, InteractionHand handIn) {
+    public InteractionResult use(Level worldIn, Player playerIn, InteractionHand handIn) {
         playerIn.startUsingItem(handIn);
-        return new InteractionResultHolder<>(InteractionResult.SUCCESS, playerIn.getItemInHand(handIn));
+        return InteractionResult.SUCCESS;
     }
 }

@@ -12,24 +12,12 @@
     "aba"
   ],
   "key": {
-    "X": {
-      "item": "minecraft:ender_eye"
-    },
-    "b": {
-      "item": "minecraft:dragon_breath"
-    },
-    "a": {
-      "item": "enigmaticlegacy:astral_dust"
-    },
-    "P": {
-      "item": "enigmaticlegacy:etherium_pickaxe"
-    },
-    "W": {
-      "item": "enigmaticlegacy:etherium_axe"
-    },
-    "S": {
-      "item": "enigmaticlegacy:etherium_shovel"
-    }
+    "X": "minecraft:ender_eye",
+    "b": "minecraft:dragon_breath",
+    "a": "enigmaticlegacy:astral_dust",
+    "P": "enigmaticlegacy:etherium_pickaxe",
+    "W": "enigmaticlegacy:etherium_axe",
+    "S": "enigmaticlegacy:etherium_shovel"
   },
   "result": {
     "id": "enigmaticlegacy:astral_breaker"

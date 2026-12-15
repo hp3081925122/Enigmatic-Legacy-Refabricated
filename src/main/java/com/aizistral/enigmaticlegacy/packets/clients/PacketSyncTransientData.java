@@ -29,7 +29,7 @@ public class PacketSyncTransientData implements CustomPacketPayload {
     }
 
     public static void handle(PacketSyncTransientData msg) {
-        if (msg.playerData != null && msg.playerData.getPlayer() != null && msg.playerData.getPlayer().level().isClientSide) {
+        if (msg.playerData != null && msg.playerData.getPlayer() != null && msg.playerData.getPlayer().level().isClientSide()) {
             TransientPlayerData.set(msg.playerData.getPlayer(), msg.playerData);
         }
     }

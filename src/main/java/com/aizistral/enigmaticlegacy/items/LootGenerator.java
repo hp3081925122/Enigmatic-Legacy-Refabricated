@@ -7,14 +7,12 @@ import com.aizistral.enigmaticlegacy.items.generic.ItemBase;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -30,6 +28,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Random;
+import net.minecraft.client.Minecraft;
 
 /**
  * 战利品生成器：潜行右键箱子按当前选定战利品表填充，或朝底部模拟 32768 次产出统计到日志。
@@ -97,7 +96,7 @@ public class LootGenerator extends ItemBase {
     @Override
     @Environment(EnvType.CLIENT)
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.lootGenerator1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.lootGenerator2");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
@@ -115,11 +114,11 @@ public class LootGenerator extends ItemBase {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.lootGeneratorCurrent");
 
-        list.add(Component.literal("" + this.lootList.get(this.clampedIndex(stack)).location()).withStyle(ChatFormatting.GOLD));
+        list.add(Component.literal("" + this.lootList.get(this.clampedIndex(stack)).identifier()).withStyle(ChatFormatting.GOLD));
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
+    public InteractionResult use(Level world, Player player, InteractionHand hand) {
         ItemStack itemstack = player.getItemInHand(hand);
 
         if (!player.isCrouching()) {
@@ -142,10 +141,10 @@ public class LootGenerator extends ItemBase {
         }
 
         if (player instanceof ServerPlayer) {
-            player.displayClientMessage(Component.literal("Table: " + this.lootList.get(this.clampedIndex(itemstack)).location()), true);
+            player.sendOverlayMessage(Component.literal("Table: " + this.lootList.get(this.clampedIndex(itemstack)).identifier()));
         }
 
-        return new InteractionResultHolder<>(InteractionResult.SUCCESS, itemstack);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
@@ -154,7 +153,7 @@ public class LootGenerator extends ItemBase {
         Level world = context.getLevel();
         ItemStack stack = context.getItemInHand();
 
-        if (world.isClientSide) {
+        if (world.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
 

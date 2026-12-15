@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "enigmaticlegacy:etherium"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "enigmaticlegacy:etherium"
+      }
+    ]
+  }
+}

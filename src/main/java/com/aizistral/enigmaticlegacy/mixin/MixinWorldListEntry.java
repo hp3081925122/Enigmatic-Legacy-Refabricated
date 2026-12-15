@@ -27,7 +27,7 @@ public class MixinWorldListEntry {
     @Unique
     private Component cachedInfo;
 
-    @Redirect(method = "render", at = @At(value = "INVOKE",
+    @Redirect(method = "<init>", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/storage/LevelSummary;getInfo()Lnet/minecraft/network/chat/Component;"))
     private Component getAltInfo(LevelSummary summary) {
         if (this.cachedInfo == null) {

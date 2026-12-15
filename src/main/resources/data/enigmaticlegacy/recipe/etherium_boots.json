@@ -12,9 +12,7 @@
     "X X"
   ],
   "key": {
-    "X": {
-      "item": "enigmaticlegacy:etherium_ingot"
-    }
+    "X": "enigmaticlegacy:etherium_ingot"
   },
   "result": {
     "id": "enigmaticlegacy:etherium_boots"

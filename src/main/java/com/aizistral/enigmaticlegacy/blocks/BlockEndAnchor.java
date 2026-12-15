@@ -1,6 +1,7 @@
 package com.aizistral.enigmaticlegacy.blocks;
 
 import com.aizistral.enigmaticlegacy.items.EndAnchor;
+import com.aizistral.enigmaticlegacy.registries.EnigmaticBlocks;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableList.Builder;
 import com.mojang.serialization.MapCodec;
@@ -18,7 +19,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.DismountHelper;
@@ -39,6 +39,7 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -64,11 +65,11 @@ public class BlockEndAnchor extends BaseEntityBlock {
             .add(new Vec3i(0, 1, 0)).build();
 
     public BlockEndAnchor() {
-        super(BlockBehaviour.Properties.of()
+        super(EnigmaticBlocks.attachPendingId(BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_BLACK)
                 .requiresCorrectToolForDrops()
                 .strength(50F, 1200F)
-                .lightLevel(state -> BlockEndAnchor.getScaledChargeLevel(state, 15)));
+                .lightLevel(state -> BlockEndAnchor.getScaledChargeLevel(state, 15))));
         this.registerDefaultState(this.stateDefinition.any().setValue(CHARGE, 0));
 
         DispenserBlock.registerBehavior(Items.ENDER_PEARL, new OptionalDispenseItemBehavior() {
@@ -102,18 +103,18 @@ public class BlockEndAnchor extends BaseEntityBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand == InteractionHand.MAIN_HAND && !isRespawnFuel(stack) && isRespawnFuel(player.getItemInHand(InteractionHand.OFF_HAND))) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
         if (isRespawnFuel(stack) && canBeCharged(state)) {
             charge(level, pos, state);
             if (!player.getAbilities().instabuild) {
                 stack.shrink(1);
             }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Override
@@ -121,15 +122,21 @@ public class BlockEndAnchor extends BaseEntityBlock {
         if (state.getValue(CHARGE) == 0) {
             return InteractionResult.PASS;
         } else if (!canSetSpawn(level)) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 this.explode(state, level, pos);
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.SUCCESS;
         } else {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 ServerPlayer splayer = (ServerPlayer) player;
-                if (splayer.getRespawnDimension() != level.dimension() || !pos.equals(splayer.getRespawnPosition())) {
-                    splayer.setRespawnPosition(level.dimension(), pos, 0.0F, false, true);
+                ServerPlayer.RespawnConfig currentConfig = splayer.getRespawnConfig();
+                if (currentConfig == null
+                        || currentConfig.respawnData().dimension() != level.dimension()
+                        || !pos.equals(currentConfig.respawnData().pos())) {
+                    splayer.setRespawnPosition(
+                            new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(level.dimension(), pos, 0.0F, 0.0F), false),
+                            true
+                    );
                     level.playSound(null, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D,
                             SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, SoundSource.BLOCKS, 1.0F, 1.0F);
                     return InteractionResult.SUCCESS;
@@ -172,7 +179,7 @@ public class BlockEndAnchor extends BaseEntityBlock {
     public static boolean canSetSpawn(Level level) {
         return EndAnchor.endExclusiveMode.getValue()
                 ? level.dimension() == Level.END
-                : !EndAnchor.DIMENSION_BLACKLIST.contains(level.dimension().location());
+                : !EndAnchor.DIMENSION_BLACKLIST.contains(level.dimension().identifier());
     }
 
     public static void charge(Level level, BlockPos pos, BlockState state) {
@@ -211,7 +218,7 @@ public class BlockEndAnchor extends BaseEntityBlock {
     }
 
     @Override
-    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
         return getScaledChargeLevel(state, 15);
     }
 

@@ -1,14 +1,13 @@
 package com.aizistral.etherium.core;
 
+import com.aizistral.enigmaticlegacy.api.materials.EnigmaticMaterials;
 import com.aizistral.enigmaticlegacy.objects.Perhaps;
-import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.equipment.ArmorMaterial;
 
 import javax.annotation.Nullable;
 
@@ -23,9 +22,9 @@ public interface IEtheriumConfig {
 
     String getOwnerMod();
 
-    Holder<ArmorMaterial> getArmorMaterial();
+    ArmorMaterial getArmorMaterial();
 
-    Tier getToolMaterial();
+    EnigmaticMaterials getToolMaterial();
 
     Perhaps getShieldThreshold(@Nullable Player player);
 

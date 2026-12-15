@@ -3,6 +3,7 @@ package com.aizistral.enigmaticlegacy;
 import com.aizistral.enigmaticlegacy.api.capabilities.PlayerPlaytimeCounter;
 import com.aizistral.enigmaticlegacy.api.materials.EnigmaticArmorMaterials;
 import com.aizistral.enigmaticlegacy.api.materials.EnigmaticMaterials;
+import com.aizistral.enigmaticlegacy.brewing.BrewingStackIngredient;
 import com.aizistral.enigmaticlegacy.brewing.EnigmaticBrewingRegistry;
 import com.aizistral.enigmaticlegacy.brewing.SpecialBrewingRecipe;
 import com.aizistral.enigmaticlegacy.brewing.ValidationBrewingRecipe;
@@ -52,7 +53,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -96,8 +97,8 @@ public class EnigmaticLegacy implements ModInitializer {
 
     private static volatile MinecraftServer currentServer;
 
-    public static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MODID, path);
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MODID, path);
     }
 
     public static MinecraftServer getCurrentServer() {
@@ -118,16 +119,16 @@ public class EnigmaticLegacy implements ModInitializer {
         if (player == null) {
             return false;
         }
-        MinecraftServer server = player.getServer();
+        MinecraftServer server = player.level().getServer();
         if (server == null) {
             return false;
         }
-        return server.isDedicatedServer() || !server.isSingleplayerOwner(player.getGameProfile());
+        return server.isDedicatedServer() || !server.isSingleplayerOwner(player.nameAndId());
     }
 
     @Override
     public void onInitialize() {
-        LOGGER.info("Initializing Enigmatic Legacy Fabric (1.21.1)...");
+        LOGGER.info("Initializing Enigmatic Legacy Fabric (26.1.2)...");
         enigmaticLegacy = this;
 
         // 先加载配置体系并绑定材料/运行期钩子
@@ -177,8 +178,7 @@ public class EnigmaticLegacy implements ModInitializer {
         damageTypesFire.add(DamageTypes.IN_FIRE);
         damageTypesFire.add(DamageTypes.ON_FIRE);
 
-        registerBrewingRecipes();
-        registerHiddenRecipes();
+        // 26.1.2 物品数据组件在 onInitialize 之后才绑定，酿造配方与隐藏合成延迟至组件绑定后幂等初始化
         EnigmaticUpdateHandler.init();
 
         PROXY.loadComplete();
@@ -188,6 +188,7 @@ public class EnigmaticLegacy implements ModInitializer {
 
         // 挂载服务端生命周期回调与数据清理
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
+            ensureDynamicRecipesRegistered();
             currentServer = server;
             this.performCleanup();
             SoulArchive.initialize(server);
@@ -288,13 +289,27 @@ public class EnigmaticLegacy implements ModInitializer {
         };
     }
 
+    private static volatile boolean dynamicRecipesRegistered = false;
+
+    /**
+     * 在 26.1.2 物品数据组件完成绑定后，幂等注册所有自定义酿造配方与隐藏合成配方。
+     */
+    public static synchronized void ensureDynamicRecipesRegistered() {
+        if (dynamicRecipesRegistered) {
+            return;
+        }
+        dynamicRecipesRegistered = true;
+        registerBrewingRecipes();
+        registerHiddenRecipes();
+    }
+
     private static void registerBrewingRecipes() {
         LOGGER.info("Registering brewing recipes...");
 
         if (OmniconfigHandler.isItemEnabled(EnigmaticItems.RECALL_POTION)) {
             EnigmaticBrewingRegistry.addRecipe(new SpecialBrewingRecipe(
-                    Ingredient.of(PotionHelper.createVanillaPotion(Items.POTION, Potions.AWKWARD)),
-                    Ingredient.of(Items.ENDER_EYE),
+                    BrewingStackIngredient.of(PotionHelper.createVanillaPotion(Items.POTION, Potions.AWKWARD)),
+                    BrewingStackIngredient.of(Items.ENDER_EYE),
                     new ItemStack(EnigmaticItems.RECALL_POTION),
                     id("recall_potion")
             ));
@@ -302,8 +317,8 @@ public class EnigmaticLegacy implements ModInitializer {
 
         if (OmniconfigHandler.isItemEnabled(EnigmaticItems.TWISTED_POTION)) {
             EnigmaticBrewingRegistry.addRecipe(new SpecialBrewingRecipe(
-                    Ingredient.of(EnigmaticItems.RECALL_POTION),
-                    Ingredient.of(EnigmaticItems.TWISTED_HEART),
+                    BrewingStackIngredient.of(EnigmaticItems.RECALL_POTION),
+                    BrewingStackIngredient.of(EnigmaticItems.TWISTED_HEART),
                     new ItemStack(EnigmaticItems.TWISTED_POTION),
                     id("twisted_potion")
             ));
@@ -320,7 +335,7 @@ public class EnigmaticLegacy implements ModInitializer {
         }
 
         EnigmaticBrewingRegistry.addValidation(new ValidationBrewingRecipe(
-                Ingredient.of(
+                BrewingStackIngredient.of(
                         EnigmaticItems.RECALL_POTION,
                         EnigmaticItems.TWISTED_POTION,
                         EnigmaticItems.ULTIMATE_POTION_LINGERING,

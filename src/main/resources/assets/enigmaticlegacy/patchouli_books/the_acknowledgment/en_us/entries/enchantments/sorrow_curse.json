@@ -14,7 +14,7 @@
         },
 		{
             "type": "spotlight",
-			"item": "minecraft:diamond_chestplate[minecraft:enchantments={levels:{\"enigmaticlegacy:sorrow\":1}}]#1",
+			"item": "minecraft:diamond_chestplate[minecraft:enchantments={\"enigmaticlegacy:sorrow\":1}]#1",
 			"link_recipe": false,
 			"title": "book.enigmaticlegacy.entry.sorrow_curse.heading.1",
             "text": "book.enigmaticlegacy.entry.sorrow_curse.page.2"

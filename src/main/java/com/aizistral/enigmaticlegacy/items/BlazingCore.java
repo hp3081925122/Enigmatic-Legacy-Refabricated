@@ -7,12 +7,11 @@ import com.aizistral.enigmaticlegacy.items.generic.ItemSpellstoneCurio;
 import com.aizistral.omniconfig.Configuration;
 import com.aizistral.omniconfig.wrappers.Omniconfig;
 import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
-import dev.emi.trinkets.api.SlotReference;
+import eu.pb4.trinkets.api.TrinketSlotAccess;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.damagesource.DamageType;
@@ -25,6 +24,7 @@ import net.minecraft.world.item.TooltipFlag;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /**
  * 炽焰核心：免疫普通火焰并熄灭着火状态，同时反弹火焰反伤与点燃攻击者。
@@ -90,7 +90,7 @@ public class BlazingCore extends ItemSpellstoneCurio implements ISpellstone {
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.blazingCore1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.blazingCore2");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
@@ -119,7 +119,7 @@ public class BlazingCore extends ItemSpellstoneCurio implements ISpellstone {
     }
 
     @Override
-    public void tick(ItemStack stack, SlotReference slot, LivingEntity entity) {
+    public void tick(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
         if (entity.isOnFire()) {
             entity.clearFire();
         }

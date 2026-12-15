@@ -7,24 +7,12 @@
     }
   ],
   "ingredients": [
-    {
-      "item": "minecraft:dragon_breath"
-    },
-    {
-      "item": "minecraft:glistering_melon_slice"
-    },
-    {
-      "item": "minecraft:prismarine_crystals"
-    },
-    {
-      "item": "minecraft:phantom_membrane"
-    },
-    {
-      "item": "minecraft:blaze_powder"
-    },
-    {
-      "item": "minecraft:ghast_tear"
-    }
+    "minecraft:dragon_breath",
+    "minecraft:glistering_melon_slice",
+    "minecraft:prismarine_crystals",
+    "minecraft:phantom_membrane",
+    "minecraft:blaze_powder",
+    "minecraft:ghast_tear"
   ],
   "result": {
     "id": "enigmaticlegacy:mending_mixture"

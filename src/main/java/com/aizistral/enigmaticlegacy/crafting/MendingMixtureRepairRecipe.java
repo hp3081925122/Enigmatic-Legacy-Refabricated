@@ -2,13 +2,13 @@ package com.aizistral.enigmaticlegacy.crafting;
 
 import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticRecipes;
-import net.minecraft.core.HolderLookup;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
@@ -18,14 +18,18 @@ import java.util.List;
  * 修复合剂完全修复可损坏装备耐久配方。
  */
 public class MendingMixtureRepairRecipe extends CustomRecipe {
-    public static final SimpleCraftingRecipeSerializer<MendingMixtureRepairRecipe> SERIALIZER = new SimpleCraftingRecipeSerializer<>(MendingMixtureRepairRecipe::new);
+    public static final MendingMixtureRepairRecipe INSTANCE = new MendingMixtureRepairRecipe();
+    public static final RecipeSerializer<MendingMixtureRepairRecipe> SERIALIZER = new RecipeSerializer<>(
+            MapCodec.unit(INSTANCE),
+            StreamCodec.unit(INSTANCE)
+    );
 
-    public MendingMixtureRepairRecipe(CraftingBookCategory ctg) {
-        super(ctg);
+    public MendingMixtureRepairRecipe() {
+        super();
     }
 
     @Override
-    public ItemStack assemble(CraftingInput inv, HolderLookup.Provider access) {
+    public ItemStack assemble(CraftingInput inv) {
         List<ItemStack> stackList = new ArrayList<>();
 
         for (int i = 0; i < inv.size(); i++) {
@@ -63,12 +67,7 @@ public class MendingMixtureRepairRecipe extends CustomRecipe {
     }
 
     @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return width * height >= 2;
-    }
-
-    @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<MendingMixtureRepairRecipe> getSerializer() {
         return EnigmaticRecipes.MENDING_MIXTURE_REPAIR != null ? EnigmaticRecipes.MENDING_MIXTURE_REPAIR : SERIALIZER;
     }
 }

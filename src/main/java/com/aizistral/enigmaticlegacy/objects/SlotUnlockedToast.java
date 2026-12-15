@@ -1,15 +1,15 @@
 package com.aizistral.enigmaticlegacy.objects;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.toasts.Toast;
-import net.minecraft.client.gui.components.toasts.ToastComponent;
+import net.minecraft.client.gui.components.toasts.ToastManager;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.language.I18n;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -17,10 +17,10 @@ import net.minecraft.world.item.ItemStack;
  */
 @Environment(EnvType.CLIENT)
 public class SlotUnlockedToast implements Toast {
-    private static final ResourceLocation TEXTURE = EnigmaticLegacy.id("textures/gui/enigmatic_toasts.png");
-    private final long firstDrawTime = 0L;
+    private static final Identifier TEXTURE = EnigmaticLegacy.id("textures/gui/enigmatic_toasts.png");
     private final ItemStack drawnStack;
     private final String identifier;
+    private Visibility wantedVisibility = Visibility.SHOW;
 
     public SlotUnlockedToast(ItemStack stack, String id) {
         this.drawnStack = stack;
@@ -33,20 +33,24 @@ public class SlotUnlockedToast implements Toast {
     }
 
     @Override
-    public Visibility render(GuiGraphics graphics, ToastComponent toastGui, long delta) {
-        RenderSystem.setShaderTexture(0, TEXTURE);
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+    public Visibility getWantedVisibility() {
+        return this.wantedVisibility;
+    }
 
-        Font font = toastGui.getMinecraft().font;
+    @Override
+    public void update(ToastManager toastManager, long delta) {
+        this.wantedVisibility = delta >= 5000L * toastManager.getNotificationDisplayTimeMultiplier()
+                ? Visibility.HIDE
+                : Visibility.SHOW;
+    }
 
-        graphics.blit(TEXTURE, 0, 0, 0, 0, 160, 43);
-        graphics.drawString(font, I18n.get("enigmaticlegacy.toasts.slotUnlocked.title",
-                I18n.get("enigmaticlegacy.curiotype." + this.identifier)), 7, 7, -11534256);
-        graphics.drawString(font, I18n.get("enigmaticlegacy.toasts.slotUnlocked.text1"), 30, 18, -16777216);
-        graphics.drawString(font, I18n.get("enigmaticlegacy.toasts.slotUnlocked.text2"), 30, 28, -16777216);
-
-        graphics.renderFakeItem(this.drawnStack, 8, 18);
-
-        return delta - this.firstDrawTime >= 5000L ? Visibility.HIDE : Visibility.SHOW;
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, Font font, long delta) {
+        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, 0, 0, 0.0F, 0.0F, 160, 43, 256, 256);
+        graphics.text(font, I18n.get("enigmaticlegacy.toasts.slotUnlocked.title",
+                I18n.get("enigmaticlegacy.curiotype." + this.identifier)), 7, 7, -11534256, false);
+        graphics.text(font, I18n.get("enigmaticlegacy.toasts.slotUnlocked.text1"), 30, 18, -16777216, false);
+        graphics.text(font, I18n.get("enigmaticlegacy.toasts.slotUnlocked.text2"), 30, 28, -16777216, false);
+        graphics.fakeItem(this.drawnStack, 8, 18);
     }
 }

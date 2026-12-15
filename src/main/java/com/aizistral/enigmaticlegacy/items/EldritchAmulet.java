@@ -9,11 +9,10 @@ import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Multimap;
-import dev.emi.trinkets.api.SlotReference;
+import eu.pb4.trinkets.api.TrinketSlotAccess;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.Registries;
@@ -24,6 +23,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeMap;
@@ -40,6 +40,7 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.Minecraft;
 
 /**
  * 邪神护符（深渊护符）：唯有值得之人可佩戴，死亡时原位保留全部背包道具并在注视时对周围敌对或玩家施加诅咒减益。
@@ -62,7 +63,7 @@ public class EldritchAmulet extends AscensionAmulet implements IEldritch {
 
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.eldritchAmulet1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.eldritchAmulet2");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.eldritchAmulet3");
@@ -105,7 +106,7 @@ public class EldritchAmulet extends AscensionAmulet implements IEldritch {
     }
 
     @Override
-    public void onUnequip(ItemStack stack, SlotReference slot, LivingEntity entity) {
+    public void onUnequip(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
         if (entity instanceof ServerPlayer player) {
             AttributeMap map = player.getAttributes();
             map.removeAttributeModifiers(this.getEldritchModifiers());
@@ -113,7 +114,7 @@ public class EldritchAmulet extends AscensionAmulet implements IEldritch {
     }
 
     @Override
-    public void tick(ItemStack stack, SlotReference slot, LivingEntity entity) {
+    public void tick(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
         if (entity instanceof ServerPlayer player) {
             AttributeMap map = player.getAttributes();
             map.addTransientAttributeModifiers(this.getEldritchModifiers());
@@ -126,8 +127,8 @@ public class EldritchAmulet extends AscensionAmulet implements IEldritch {
                         continue;
                     }
 
-                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, 1));
-                    target.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 10, 1));
+                    target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 10, 1));
+                    target.addEffect(new MobEffectInstance(MobEffects.MINING_FATIGUE, 10, 1));
                     target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 10, 1));
                 }
             }
@@ -135,7 +136,7 @@ public class EldritchAmulet extends AscensionAmulet implements IEldritch {
     }
 
     @Override
-    public boolean canEquip(ItemStack stack, SlotReference slot, LivingEntity entity) {
+    public boolean canEquip(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
         if (entity instanceof Player player) {
             return !SuperpositionHandler.hasCurio(player, EnigmaticItems.ELDRITCH_AMULET)
                     && SuperpositionHandler.isTheWorthyOne(player)
@@ -145,47 +146,55 @@ public class EldritchAmulet extends AscensionAmulet implements IEldritch {
         }
     }
 
-    private Map<String, NonNullList<ItemStack>> inventoryMap(Player player) {
-        Map<String, NonNullList<ItemStack>> inventories = new HashMap<>();
-        inventories.put("Armor", player.getInventory().armor);
-        inventories.put("Main", player.getInventory().items);
-        inventories.put("Offhand", player.getInventory().offhand);
-        return inventories;
-    }
+    private static final EquipmentSlot[] ARMOR_SLOTS = new EquipmentSlot[] {
+            EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD
+    };
 
     public void storeInventory(ServerPlayer player) {
-        Map<String, NonNullList<ItemStack>> inventories = this.inventoryMap(player);
         var enchantmentRegistry = player.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
         var vanishingCurse = enchantmentRegistry.getOrThrow(Enchantments.VANISHING_CURSE);
 
         CompoundTag tag = new CompoundTag();
 
-        inventories.forEach((key, items) -> {
-            ListTag list = new ListTag();
-
-            for (int i = 0; i < items.size(); i++) {
-                ItemStack stack = items.get(i);
-
-                if (!stack.isEmpty() && EnchantmentHelper.getItemEnchantmentLevel(vanishingCurse, stack) > 0) {
-                    stack = ItemStack.EMPTY;
-                }
-
-                if (stack.isEmpty()) {
-                    list.add(new CompoundTag());
-                } else {
-                    list.add(stack.save(player.registryAccess()));
-                }
-                items.set(i, ItemStack.EMPTY);
+        // 保存主背包物品
+        NonNullList<ItemStack> mainItems = player.getInventory().getNonEquipmentItems();
+        ListTag mainList = new ListTag();
+        for (int i = 0; i < mainItems.size(); i++) {
+            ItemStack stack = mainItems.get(i);
+            if (!stack.isEmpty() && EnchantmentHelper.getItemEnchantmentLevel(vanishingCurse, stack) > 0) {
+                stack = ItemStack.EMPTY;
             }
+            mainList.add(stack.isEmpty() ? new CompoundTag() : ItemNBTHelper.saveStack(player.registryAccess(), stack));
+            mainItems.set(i, ItemStack.EMPTY);
+        }
+        tag.put("InventoryMain", mainList);
 
-            tag.put("Inventory" + key, list);
-        });
+        // 保存盔甲槽
+        ListTag armorList = new ListTag();
+        for (EquipmentSlot slot : ARMOR_SLOTS) {
+            ItemStack stack = player.getItemBySlot(slot);
+            if (!stack.isEmpty() && EnchantmentHelper.getItemEnchantmentLevel(vanishingCurse, stack) > 0) {
+                stack = ItemStack.EMPTY;
+            }
+            armorList.add(stack.isEmpty() ? new CompoundTag() : ItemNBTHelper.saveStack(player.registryAccess(), stack));
+            player.setItemSlot(slot, ItemStack.EMPTY);
+        }
+        tag.put("InventoryArmor", armorList);
+
+        // 保存副手槽
+        ListTag offhandList = new ListTag();
+        ItemStack offhand = player.getItemBySlot(EquipmentSlot.OFFHAND);
+        if (!offhand.isEmpty() && EnchantmentHelper.getItemEnchantmentLevel(vanishingCurse, offhand) > 0) {
+            offhand = ItemStack.EMPTY;
+        }
+        offhandList.add(offhand.isEmpty() ? new CompoundTag() : ItemNBTHelper.saveStack(player.registryAccess(), offhand));
+        player.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        tag.put("InventoryOffhand", offhandList);
 
         SuperpositionHandler.setPersistentTag(player, "ELPersistentInventory", tag);
     }
 
     public boolean reclaimInventory(ServerPlayer oldPlayer, ServerPlayer newPlayer) {
-        Map<String, NonNullList<ItemStack>> inventories = this.inventoryMap(newPlayer);
         Tag maybeTag = SuperpositionHandler.getPersistentTag(oldPlayer, "ELPersistentInventory", null);
         boolean hadTag = false;
 
@@ -193,17 +202,27 @@ public class EldritchAmulet extends AscensionAmulet implements IEldritch {
             SuperpositionHandler.removePersistentTag(newPlayer, "ELPersistentInventory");
             hadTag = true;
 
-            inventories.forEach((key, items) -> {
-                Tag maybeList = tag.get("Inventory" + key);
+            NonNullList<ItemStack> mainItems = newPlayer.getInventory().getNonEquipmentItems();
+            ListTag mainList = tag.getListOrEmpty("InventoryMain");
+            for (int i = 0; i < Math.min(mainItems.size(), mainList.size()); i++) {
+                CompoundTag stackTag = mainList.getCompoundOrEmpty(i);
+                ItemStack stack = stackTag.isEmpty() ? ItemStack.EMPTY : ItemNBTHelper.parseStack(newPlayer.registryAccess(), stackTag);
+                mainItems.set(i, stack);
+            }
 
-                if (maybeList instanceof ListTag list) {
-                    for (int i = 0; i < Math.min(items.size(), list.size()); i++) {
-                        CompoundTag stackTag = list.getCompound(i);
-                        ItemStack stack = stackTag.isEmpty() ? ItemStack.EMPTY : ItemStack.parseOptional(newPlayer.registryAccess(), stackTag);
-                        items.set(i, stack);
-                    }
-                }
-            });
+            ListTag armorList = tag.getListOrEmpty("InventoryArmor");
+            for (int i = 0; i < Math.min(ARMOR_SLOTS.length, armorList.size()); i++) {
+                CompoundTag stackTag = armorList.getCompoundOrEmpty(i);
+                ItemStack stack = stackTag.isEmpty() ? ItemStack.EMPTY : ItemNBTHelper.parseStack(newPlayer.registryAccess(), stackTag);
+                newPlayer.setItemSlot(ARMOR_SLOTS[i], stack);
+            }
+
+            ListTag offhandList = tag.getListOrEmpty("InventoryOffhand");
+            if (!offhandList.isEmpty()) {
+                CompoundTag stackTag = offhandList.getCompoundOrEmpty(0);
+                ItemStack stack = stackTag.isEmpty() ? ItemStack.EMPTY : ItemNBTHelper.parseStack(newPlayer.registryAccess(), stackTag);
+                newPlayer.setItemSlot(EquipmentSlot.OFFHAND, stack);
+            }
         }
 
         return hadTag;

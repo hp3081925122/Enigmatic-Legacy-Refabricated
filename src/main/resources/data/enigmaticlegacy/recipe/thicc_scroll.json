@@ -6,12 +6,8 @@
     " Xn"
   ],
   "key": {
-    "X": {
-      "item": "minecraft:paper"
-    },
-    "n": {
-      "item": "minecraft:stick"
-    }
+    "X": "minecraft:paper",
+    "n": "minecraft:stick"
   },
   "result": {
     "id": "enigmaticlegacy:thicc_scroll"

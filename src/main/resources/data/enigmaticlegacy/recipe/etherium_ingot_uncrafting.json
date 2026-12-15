@@ -1,9 +1,7 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    {
-      "item": "enigmaticlegacy:etherium_ingot"
-    }
+    "enigmaticlegacy:etherium_ingot"
   ],
   "result": {
     "id": "enigmaticlegacy:etherium_nugget",

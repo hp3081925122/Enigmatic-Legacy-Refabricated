@@ -12,18 +12,10 @@
     "igi"
   ],
   "key": {
-    "X": {
-      "item": "minecraft:redstone_lamp"
-    },
-    "i": {
-      "item": "minecraft:iron_ingot"
-    },
-    "g": {
-      "item": "minecraft:gold_nugget"
-    },
-    "c": {
-      "item": "minecraft:chain"
-    }
+    "X": "minecraft:redstone_lamp",
+    "i": "minecraft:iron_ingot",
+    "g": "minecraft:gold_nugget",
+    "c": "minecraft:iron_chain"
   },
   "result": {
     "id": "enigmaticlegacy:big_redstonelamp",

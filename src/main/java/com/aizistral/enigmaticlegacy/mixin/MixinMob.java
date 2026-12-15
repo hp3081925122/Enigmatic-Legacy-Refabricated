@@ -4,7 +4,7 @@ import com.aizistral.enigmaticlegacy.handlers.EnigmaticEventHandler;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.level.ServerLevelAccessor;
 import org.spongepowered.asm.mixin.Mixin;
@@ -24,7 +24,7 @@ import javax.annotation.Nullable;
 public abstract class MixinMob {
 
     @Inject(method = "finalizeSpawn", at = @At("HEAD"), cancellable = true)
-    private void onFinalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType,
+    private void onFinalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnType,
                                  @Nullable SpawnGroupData spawnData, CallbackInfoReturnable<SpawnGroupData> info) {
         Mob mob = (Mob) (Object) this;
         if (EnigmaticEventHandler.onEntitySpawnBlocked(mob, spawnType)) {

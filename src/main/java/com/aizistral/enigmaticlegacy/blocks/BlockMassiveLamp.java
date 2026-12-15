@@ -1,5 +1,6 @@
 package com.aizistral.enigmaticlegacy.blocks;
 
+import com.aizistral.enigmaticlegacy.registries.EnigmaticBlocks;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -17,7 +18,7 @@ import java.util.List;
 public class BlockMassiveLamp extends Block {
 
     public BlockMassiveLamp() {
-        super(BlockBehaviour.Properties.ofFullCopy(Blocks.LANTERN).sound(SoundType.GLASS).noOcclusion());
+        super(EnigmaticBlocks.attachPendingId(BlockBehaviour.Properties.ofFullCopy(Blocks.LANTERN).sound(SoundType.GLASS).noOcclusion()));
     }
 
     @Override

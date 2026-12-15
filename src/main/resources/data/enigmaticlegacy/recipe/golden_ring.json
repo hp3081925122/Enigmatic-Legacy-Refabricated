@@ -12,15 +12,9 @@
     "nIn"
   ],
   "key": {
-    "X": {
-      "item": "enigmaticlegacy:iron_ring"
-    },
-    "I": {
-      "item": "minecraft:gold_ingot"
-    },
-    "n": {
-      "item": "minecraft:gold_nugget"
-    }
+    "X": "enigmaticlegacy:iron_ring",
+    "I": "minecraft:gold_ingot",
+    "n": "minecraft:gold_nugget"
   },
   "result": {
     "id": "enigmaticlegacy:golden_ring"

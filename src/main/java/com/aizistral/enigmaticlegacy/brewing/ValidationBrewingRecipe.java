@@ -1,16 +1,15 @@
 package com.aizistral.enigmaticlegacy.brewing;
 
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
 
 /**
  * 占位校验配方：允许已完成酿造的自定义药水继续停留在炼药台输入槽中。
  */
 public class ValidationBrewingRecipe {
-    private final Ingredient input;
-    private final Ingredient ingredient;
+    private final BrewingStackIngredient input;
+    private final BrewingStackIngredient ingredient;
 
-    public ValidationBrewingRecipe(Ingredient input, Ingredient ingredient) {
+    public ValidationBrewingRecipe(BrewingStackIngredient input, BrewingStackIngredient ingredient) {
         this.input = input;
         this.ingredient = ingredient;
     }
@@ -23,11 +22,11 @@ public class ValidationBrewingRecipe {
         return ItemStack.EMPTY;
     }
 
-    public Ingredient getInput() {
+    public BrewingStackIngredient getInput() {
         return this.input;
     }
 
-    public Ingredient getIngredient() {
+    public BrewingStackIngredient getIngredient() {
         return this.ingredient;
     }
 

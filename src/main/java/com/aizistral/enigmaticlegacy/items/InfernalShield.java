@@ -6,23 +6,24 @@ import com.aizistral.enigmaticlegacy.helpers.ItemLoreHelper;
 import com.aizistral.enigmaticlegacy.items.generic.ItemBase;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.dispenser.EquipmentDispenseItemBehavior;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DispenserBlock;
 
 import java.util.List;
@@ -33,14 +34,14 @@ import java.util.List;
 public class InfernalShield extends ItemBase implements ICursed {
 
     public InfernalShield() {
-        super(ItemBase.getDefaultProperties().fireResistant().rarity(Rarity.EPIC).stacksTo(1).durability(10000));
-        DispenserBlock.registerBehavior(this, ArmorItem.DISPENSE_ITEM_BEHAVIOR);
+        super(ItemBase.getDefaultProperties().fireResistant().rarity(Rarity.EPIC).stacksTo(1).durability(10000).enchantable(16).repairable(Items.OBSIDIAN));
+        DispenserBlock.registerBehavior(this, EquipmentDispenseItemBehavior.INSTANCE);
     }
 
     @Override
     @Environment(EnvType.CLIENT)
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flagIn) {
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(tooltip, "tooltip.enigmaticlegacy.infernalShield1");
             ItemLoreHelper.addLocalizedString(tooltip, "tooltip.enigmaticlegacy.infernalShield2");
             ItemLoreHelper.addLocalizedString(tooltip, "tooltip.enigmaticlegacy.void");
@@ -62,8 +63,8 @@ public class InfernalShield extends ItemBase implements ICursed {
     }
 
     @Override
-    public UseAnim getUseAnimation(ItemStack stack) {
-        return UseAnim.BLOCK;
+    public ItemUseAnimation getUseAnimation(ItemStack stack) {
+        return ItemUseAnimation.BLOCK;
     }
 
     @Override
@@ -72,28 +73,17 @@ public class InfernalShield extends ItemBase implements ICursed {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-
+    public InteractionResult use(Level world, Player player, InteractionHand hand) {
         if (SuperpositionHandler.isTheCursedOne(player)) {
             player.startUsingItem(hand);
-            return InteractionResultHolder.consume(stack);
+            return InteractionResult.CONSUME;
         } else {
-            return InteractionResultHolder.pass(stack);
+            return InteractionResult.PASS;
         }
     }
 
     @Override
-    public boolean isValidRepairItem(ItemStack stack, ItemStack repairStack) {
-        if (repairStack.getItem() instanceof BlockItem blockItem) {
-            return blockItem.getBlock() == Blocks.OBSIDIAN;
-        } else {
-            return super.isValidRepairItem(stack, repairStack);
-        }
-    }
-
-    @Override
-    public void inventoryTick(ItemStack stack, Level world, Entity holder, int slot, boolean hand) {
+    public void inventoryTick(ItemStack stack, ServerLevel world, Entity holder, EquipmentSlot slot) {
         if (holder instanceof ServerPlayer player && player.isOnFire() && SuperpositionHandler.isTheCursedOne(player)) {
             if (player.getMainHandItem() == stack || player.getOffhandItem() == stack) {
                 if (!player.isInLava()) {
@@ -101,15 +91,5 @@ public class InfernalShield extends ItemBase implements ICursed {
                 }
             }
         }
-    }
-
-    @Override
-    public boolean isEnchantable(ItemStack stack) {
-        return true;
-    }
-
-    @Override
-    public int getEnchantmentValue() {
-        return 16;
     }
 }

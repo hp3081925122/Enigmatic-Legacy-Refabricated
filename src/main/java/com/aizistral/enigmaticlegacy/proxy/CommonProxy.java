@@ -10,7 +10,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.level.Level;
 
 import java.util.Map;
@@ -82,8 +82,8 @@ public class CommonProxy {
         return Level.END;
     }
 
-    public UseAnim getVisualBlockAction() {
-        return UseAnim.BOW;
+    public ItemUseAnimation getVisualBlockAction() {
+        return ItemUseAnimation.BOW;
     }
 
     public Player getPlayer(UUID playerID) {
@@ -126,7 +126,7 @@ public class CommonProxy {
         // 服务端空实现（阶段 7 由 ClientProxy 覆写并桥接 QuoteHandler）
     }
 
-    public void markPatchouliEntry(net.minecraft.resources.ResourceLocation id, boolean read) {
+    public void markPatchouliEntry(net.minecraft.resources.Identifier id, boolean read) {
         // 服务端空实现
     }
 

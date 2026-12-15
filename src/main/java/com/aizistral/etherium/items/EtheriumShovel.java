@@ -9,14 +9,13 @@ import com.aizistral.etherium.items.generic.ItemEtheriumTool;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -52,7 +51,7 @@ public class EtheriumShovel extends ItemEtheriumTool {
             return;
         }
 
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.etheriumShovel1", ChatFormatting.GOLD,
                     this.getConfig().getShovelMiningRadius() + this.getConfig().getAOEBoost(EnigmaticRuntimeHooks.getClientPlayer.get()),
                     this.getConfig().getShovelMiningDepth());
@@ -75,7 +74,7 @@ public class EtheriumShovel extends ItemEtheriumTool {
     @Override
     public boolean mineBlock(ItemStack stack, Level world, BlockState state, BlockPos pos, LivingEntity entityLiving) {
         if (entityLiving instanceof Player player && this.areaEffectsEnabled(player, stack) && this.isCorrectToolForDrops(stack, state)
-                && !world.isClientSide && this.getConfig().getShovelMiningRadius() != -1) {
+                && !world.isClientSide() && this.getConfig().getShovelMiningRadius() != -1) {
             HitResult trace = AOEMiningHelper.calcRayTrace(world, player, ClipContext.Fluid.ANY);
 
             if (trace.getType() == HitResult.Type.BLOCK) {
@@ -95,20 +94,20 @@ public class EtheriumShovel extends ItemEtheriumTool {
     @Override
     public InteractionResult useOn(UseOnContext context) {
         if (context.getPlayer() != null && context.getPlayer().isCrouching()) {
-            return this.use(context.getLevel(), context.getPlayer(), context.getHand()).getResult();
+            return this.use(context.getLevel(), context.getPlayer(), context.getHand());
         } else {
             return Items.DIAMOND_SHOVEL.useOn(context);
         }
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
+    public InteractionResult use(Level world, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         player.startUsingItem(hand);
 
         if (player.isCrouching()) {
             this.toggleAreaEffects(player, stack);
-            return new InteractionResultHolder<>(InteractionResult.SUCCESS, stack);
+            return InteractionResult.SUCCESS;
         } else {
             return super.use(world, player, hand);
         }

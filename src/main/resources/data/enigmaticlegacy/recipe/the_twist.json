@@ -12,21 +12,11 @@
     "ECE"
   ],
   "key": {
-    "R": {
-      "item": "minecraft:redstone"
-    },
-    "E": {
-      "item": "enigmaticlegacy:evil_essence"
-    },
-    "I": {
-      "item": "minecraft:netherite_ingot"
-    },
-    "C": {
-      "item": "enigmaticlegacy:twisted_heart"
-    },
-    "X": {
-      "item": "enigmaticlegacy:the_acknowledgment"
-    }
+    "R": "minecraft:redstone",
+    "E": "enigmaticlegacy:evil_essence",
+    "I": "minecraft:netherite_ingot",
+    "C": "enigmaticlegacy:twisted_heart",
+    "X": "enigmaticlegacy:the_acknowledgment"
   },
   "result": {
     "id": "enigmaticlegacy:the_twist"

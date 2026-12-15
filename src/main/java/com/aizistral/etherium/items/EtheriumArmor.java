@@ -11,33 +11,42 @@ import com.aizistral.etherium.core.EtheriumUtil;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.item.equipment.ArmorType;
 
 import javax.annotation.Nonnull;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * 以太盔甲：穿戴全套并在低生命值阈值触发减伤护盾。
  */
-public class EtheriumArmor extends ArmorItem implements ICreativeTabMember {
+public class EtheriumArmor extends Item implements ICreativeTabMember {
+    private static final EquipmentSlot[] ARMOR_SLOTS = new EquipmentSlot[] {
+            EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+    };
+    private final ArmorType armorType;
 
-    public EtheriumArmor(ArmorItem.Type slot) {
-        super(
-                EnigmaticArmorMaterials.ETHERIUM,
-                slot,
-                EtheriumUtil.defaultProperties(EtheriumArmor.class)
-                        .durability(EnigmaticArmorMaterials.getDurabilityForType(slot))
-                        .fireResistant()
-        );
+    public EtheriumArmor(ArmorType slot) {
+        super(EtheriumUtil.defaultProperties(EtheriumArmor.class)
+                .humanoidArmor(EnigmaticArmorMaterials.ETHERIUM, slot)
+                .durability(EnigmaticArmorMaterials.getDurabilityForType(slot))
+                .fireResistant());
+        this.armorType = slot;
+    }
+
+    public ArmorType getType() {
+        return this.armorType;
     }
 
     @Override
@@ -54,7 +63,8 @@ public class EtheriumArmor extends ArmorItem implements ICreativeTabMember {
             return false;
         }
 
-        for (ItemStack stack : player.getArmorSlots()) {
+        for (EquipmentSlot slot : ARMOR_SLOTS) {
+            ItemStack stack = player.getItemBySlot(slot);
             if (!(stack.getItem().getClass() == EtheriumArmor.class)) {
                 return false;
             }
@@ -76,16 +86,17 @@ public class EtheriumArmor extends ArmorItem implements ICreativeTabMember {
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
-        if (Screen.hasShiftDown()) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltipAdder, TooltipFlag flagIn) {
+        List<Component> list = new ArrayList<>();
+        if (Minecraft.getInstance().hasShiftDown()) {
             EtheriumArmor armor = (EtheriumArmor) stack.getItem();
-            if (armor.getType() == Type.HELMET) {
+            if (armor.getType() == ArmorType.HELMET) {
                 ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.etheriumHelmet1");
-            } else if (armor.getType() == Type.CHESTPLATE) {
+            } else if (armor.getType() == ArmorType.CHESTPLATE) {
                 ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.etheriumChestplate1");
-            } else if (armor.getType() == Type.LEGGINGS) {
+            } else if (armor.getType() == ArmorType.LEGGINGS) {
                 ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.etheriumLeggings1");
-            } else if (armor.getType() == Type.BOOTS) {
+            } else if (armor.getType() == ArmorType.BOOTS) {
                 ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.etheriumBoots1");
             }
         } else {
@@ -109,5 +120,6 @@ public class EtheriumArmor extends ArmorItem implements ICreativeTabMember {
         if (stack.isEnchanted()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
         }
+        list.forEach(tooltipAdder);
     }
 }

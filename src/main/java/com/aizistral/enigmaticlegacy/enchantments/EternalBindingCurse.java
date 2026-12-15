@@ -6,7 +6,7 @@ import com.aizistral.enigmaticlegacy.registries.EnigmaticEnchantments;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -37,7 +37,7 @@ public final class EternalBindingCurse {
     }
 
     public static boolean isCompatibleWith(Holder<Enchantment> other) {
-        ResourceLocation key = other.unwrapKey().map(k -> k.location()).orElse(null);
+        Identifier key = other.unwrapKey().map(k -> k.identifier()).orElse(null);
         if (key != null && INCOMPATIBLE_KEYWORDS.stream().anyMatch(kw -> StringUtils.containsIgnoreCase(kw, key.getPath()))) {
             return false;
         }

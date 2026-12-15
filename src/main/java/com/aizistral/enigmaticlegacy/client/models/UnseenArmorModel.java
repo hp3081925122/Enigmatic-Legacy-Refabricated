@@ -7,7 +7,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 
 import java.util.Collections;
 
@@ -15,7 +15,7 @@ import java.util.Collections;
  * 隐形盔甲模型包装器：抑制原版盔甲几何体渲染（配合 unseen_armor 与盾牌光环层使用）。
  */
 @Environment(EnvType.CLIENT)
-public class UnseenArmorModel<T extends LivingEntity> extends HumanoidModel<T> {
+public class UnseenArmorModel<T extends HumanoidRenderState> extends HumanoidModel<T> {
 
     private static ModelPart copyOf(HumanoidModel<?> base) {
         ImmutableMap.Builder<String, ModelPart> mapBuilder = ImmutableMap.builder();
@@ -31,10 +31,5 @@ public class UnseenArmorModel<T extends LivingEntity> extends HumanoidModel<T> {
 
     public UnseenArmorModel(HumanoidModel<T> base) {
         super(copyOf(base), base::renderType);
-    }
-
-    @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
-        // 隐形盔甲不输出任何顶点
     }
 }

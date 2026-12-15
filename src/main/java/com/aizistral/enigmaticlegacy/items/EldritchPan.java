@@ -2,13 +2,12 @@ package com.aizistral.enigmaticlegacy.items;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.api.generic.SubscribeConfig;
-import com.aizistral.enigmaticlegacy.api.items.ICreativeTabMember;
 import com.aizistral.enigmaticlegacy.api.items.ICursed;
 import com.aizistral.enigmaticlegacy.api.materials.EnigmaticMaterials;
 import com.aizistral.enigmaticlegacy.handlers.SuperpositionHandler;
 import com.aizistral.enigmaticlegacy.helpers.ItemLoreHelper;
 import com.aizistral.enigmaticlegacy.helpers.ItemNBTHelper;
-import com.aizistral.enigmaticlegacy.items.generic.ItemBaseTool;
+import com.aizistral.enigmaticlegacy.items.generic.ItemBase;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticSounds;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticTabs;
 import com.aizistral.omniconfig.wrappers.Omniconfig;
@@ -16,19 +15,20 @@ import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.dispenser.EquipmentDispenseItemBehavior;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
@@ -36,15 +36,13 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
-import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -61,8 +59,8 @@ import java.util.WeakHashMap;
 /**
  * 饕餮平底锅（邪神之锅）：主副手兼具高额护甲与重击，击杀不同种怪物永久叠加伤害与护甲组件，并可格挡反弹攻击。
  */
-public class EldritchPan extends TieredItem implements ICursed, ICreativeTabMember {
-    private static final ResourceLocation ARMOR_MODIFIER_ID = EnigmaticLegacy.id("eldritch_pan_armor");
+public class EldritchPan extends ItemBase implements ICursed {
+    private static final Identifier ARMOR_MODIFIER_ID = EnigmaticLegacy.id("eldritch_pan_armor");
     public static final Map<Player, Integer> HOLDING_DURATIONS = new WeakHashMap<>();
 
     public static Omniconfig.DoubleParameter attackDamage = null;
@@ -114,14 +112,16 @@ public class EldritchPan extends TieredItem implements ICursed, ICreativeTabMemb
     }
 
     public EldritchPan() {
-        super(EnigmaticMaterials.ELDRITCH_PAN,
-                ItemBaseTool.getDefaultProperties()
-                        .durability(4000)
-                        .rarity(Rarity.EPIC)
-                        .fireResistant()
-                        .attributes(buildAttributes(0)));
+        super(ItemBase.getDefaultProperties()
+                .stacksTo(1)
+                .durability(4000)
+                .rarity(Rarity.EPIC)
+                .fireResistant()
+                .enchantable(24)
+                .repairable(EnigmaticMaterials.ELDRITCH_PAN.getRepairItems())
+                .attributes(buildAttributes(0)));
 
-        DispenserBlock.registerBehavior(this, ArmorItem.DISPENSE_ITEM_BEHAVIOR);
+        DispenserBlock.registerBehavior(this, EquipmentDispenseItemBehavior.INSTANCE);
     }
 
     private static ItemAttributeModifiers buildAttributes(int kills) {
@@ -142,19 +142,18 @@ public class EldritchPan extends TieredItem implements ICursed, ICreativeTabMemb
     }
 
     @Override
-    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+    public void hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         if (attacker.getRandom().nextDouble() < 0.0001) {
             attacker.level().playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(),
                     EnigmaticSounds.PAN_CLANG_FR, SoundSource.PLAYERS, 1F,
-                    attacker.level().random.nextFloat() * 0.2F + 0.8F);
+                    attacker.level().getRandom().nextFloat() * 0.2F + 0.8F);
         } else {
             attacker.level().playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(),
                     EnigmaticSounds.PAN_CLANG, SoundSource.PLAYERS, 0.5F,
-                    attacker.level().random.nextFloat() * 0.1F + 0.9F);
+                    attacker.level().getRandom().nextFloat() * 0.1F + 0.9F);
         }
 
         stack.hurtAndBreak(1, attacker, EquipmentSlot.MAINHAND);
-        return true;
     }
 
     @Override
@@ -167,14 +166,14 @@ public class EldritchPan extends TieredItem implements ICursed, ICreativeTabMemb
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level worldIn, Entity entityIn, int itemSlot, boolean isSelected) {
+    public void inventoryTick(ItemStack stack, ServerLevel worldIn, Entity entityIn, EquipmentSlot slot) {
         // 留空保持与上游一致
     }
 
     @Override
     @Environment(EnvType.CLIENT)
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flagIn) {
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             String life = "+" + this.toString(100 * lifeSteal.getValue()) + "%";
             String hunger = "+" + this.toString(hungerSteal.getValue());
             String damageGain = "+" + this.toString(uniqueDamageGain.getValue());
@@ -228,8 +227,8 @@ public class EldritchPan extends TieredItem implements ICursed, ICreativeTabMemb
     }
 
     @Override
-    public UseAnim getUseAnimation(ItemStack stack) {
-        return UseAnim.BLOCK;
+    public ItemUseAnimation getUseAnimation(ItemStack stack) {
+        return ItemUseAnimation.BLOCK;
     }
 
     @Override
@@ -238,22 +237,20 @@ public class EldritchPan extends TieredItem implements ICursed, ICreativeTabMemb
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-
+    public InteractionResult use(Level world, Player player, InteractionHand hand) {
         if (hand == InteractionHand.MAIN_HAND) {
             ItemStack offhandStack = player.getOffhandItem();
 
-            if (!offhandStack.isEmpty() && offhandStack.getUseAnimation() == UseAnim.BLOCK) {
-                return InteractionResultHolder.pass(stack);
+            if (!offhandStack.isEmpty() && offhandStack.getUseAnimation() == ItemUseAnimation.BLOCK) {
+                return InteractionResult.PASS;
             }
         }
 
         if (SuperpositionHandler.isTheCursedOne(player)) {
             player.startUsingItem(hand);
-            return InteractionResultHolder.consume(stack);
+            return InteractionResult.CONSUME;
         } else {
-            return InteractionResultHolder.pass(stack);
+            return InteractionResult.PASS;
         }
     }
 
@@ -283,25 +280,22 @@ public class EldritchPan extends TieredItem implements ICursed, ICreativeTabMemb
 
     public static int getKillCount(ItemStack pan) {
         CompoundTag tag = ItemNBTHelper.getNBT(pan);
-        if (!tag.contains("PanUniqueKills", Tag.TAG_LIST)) {
-            return 0;
-        }
-        return tag.getList("PanUniqueKills", Tag.TAG_STRING).size();
+        return tag.getListOrEmpty("PanUniqueKills").size();
     }
 
-    public static List<ResourceLocation> getUniqueKills(ItemStack pan) {
+    public static List<Identifier> getUniqueKills(ItemStack pan) {
         CompoundTag tag = ItemNBTHelper.getNBT(pan);
-        if (!tag.contains("PanUniqueKills", Tag.TAG_LIST)) {
+        ListTag list = tag.getListOrEmpty("PanUniqueKills");
+        if (list.isEmpty()) {
             return Collections.emptyList();
         }
-        ListTag list = tag.getList("PanUniqueKills", Tag.TAG_STRING);
         return list.stream()
-                .map(e -> ResourceLocation.tryParse(((StringTag) e).getAsString()))
+                .map(e -> Identifier.tryParse(e.asString().orElse("")))
                 .filter(java.util.Objects::nonNull)
                 .toList();
     }
 
-    public static void setUniqueKills(ItemStack pan, List<ResourceLocation> mobs) {
+    public static void setUniqueKills(ItemStack pan, List<Identifier> mobs) {
         ItemNBTHelper.updateNBT(pan, tag -> {
             ListTag list = new ListTag();
             mobs.forEach(entity -> list.add(StringTag.valueOf(entity.toString())));
@@ -310,18 +304,17 @@ public class EldritchPan extends TieredItem implements ICursed, ICreativeTabMemb
         syncAttributes(pan);
     }
 
-    public static void addUniqueKill(ItemStack pan, ResourceLocation mob) {
+    public static void addUniqueKill(ItemStack pan, Identifier mob) {
         ItemNBTHelper.updateNBT(pan, tag -> {
-            ListTag list = tag.contains("PanUniqueKills", Tag.TAG_LIST)
-                    ? tag.getList("PanUniqueKills", Tag.TAG_STRING) : new ListTag();
+            ListTag list = tag.getListOrEmpty("PanUniqueKills").copy();
             list.add(StringTag.valueOf(mob.toString()));
             tag.put("PanUniqueKills", list);
         });
         syncAttributes(pan);
     }
 
-    public static boolean addKillIfNotPresent(ItemStack pan, ResourceLocation mob) {
-        List<ResourceLocation> kills = getUniqueKills(pan);
+    public static boolean addKillIfNotPresent(ItemStack pan, Identifier mob) {
+        List<Identifier> kills = getUniqueKills(pan);
 
         if (kills.size() < uniqueGainLimit.getValue() && !kills.contains(mob)) {
             addUniqueKill(pan, mob);
@@ -344,18 +337,8 @@ public class EldritchPan extends TieredItem implements ICursed, ICreativeTabMemb
         );
     }
 
-    @Override
-    public boolean isEnchantable(ItemStack stack) {
-        return true;
-    }
-
-    @Override
-    public int getEnchantmentValue() {
-        return 24;
-    }
-
     /**
-     * 供第 6 阶段附魔/铁砧 Mixin 判定：沿用钻石剑附魔规则。
+     * 供附魔/铁砧 Mixin 判定：沿用钻石剑附魔规则。
      */
     public boolean canApplyAtEnchantingTable(ItemStack stack, Holder<Enchantment> enchantment) {
         return Items.DIAMOND_SWORD.builtInRegistryHolder().value() != null;

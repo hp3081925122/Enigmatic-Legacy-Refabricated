@@ -1,21 +1,20 @@
 package com.aizistral.enigmaticlegacy.items;
 
 import com.aizistral.enigmaticlegacy.api.generic.SubscribeConfig;
-import com.aizistral.enigmaticlegacy.api.items.ICreativeTabMember;
 import com.aizistral.enigmaticlegacy.api.items.ICursed;
 import com.aizistral.enigmaticlegacy.api.materials.EnigmaticMaterials;
 import com.aizistral.enigmaticlegacy.helpers.ItemLoreHelper;
-import com.aizistral.enigmaticlegacy.items.generic.ItemBaseTool;
+import com.aizistral.enigmaticlegacy.items.generic.ItemBase;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticTabs;
 import com.aizistral.omniconfig.wrappers.Omniconfig;
 import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.monster.EnderMan;
@@ -25,7 +24,6 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TooltipFlag;
 
 import javax.annotation.Nullable;
@@ -36,8 +34,8 @@ import java.util.List;
 /**
  * 末影弑杀者：对末地生物造成巨额伤害与击退加成，并触发压制传送与末影箱窃取等诅咒向特效。
  */
-public class EnderSlayer extends SwordItem implements ICursed, ICreativeTabMember {
-    public static final List<ResourceLocation> endDwellers = new ArrayList<>();
+public class EnderSlayer extends ItemBase implements ICursed {
+    public static final List<Identifier> endDwellers = new ArrayList<>();
 
     public static Omniconfig.IntParameter attackDamage;
     public static Omniconfig.DoubleParameter attackSpeed;
@@ -74,7 +72,7 @@ public class EnderSlayer extends SwordItem implements ICursed, ICreativeTabMembe
                         + " Examples: minecraft:iron_golem, minecraft:zombified_piglin");
 
         Arrays.stream(list).forEach(entry -> {
-            ResourceLocation parsed = ResourceLocation.tryParse(entry);
+            Identifier parsed = Identifier.tryParse(entry);
             if (parsed != null) {
                 endDwellers.add(parsed);
             }
@@ -82,14 +80,12 @@ public class EnderSlayer extends SwordItem implements ICursed, ICreativeTabMembe
     }
 
     public EnderSlayer() {
-        super(
-                EnigmaticMaterials.ENDER_SLAYER,
-                ItemBaseTool.getDefaultProperties()
-                        .attributes(SwordItem.createAttributes(EnigmaticMaterials.ENDER_SLAYER, attackDamage.getValue(), (float) attackSpeed.getValue()))
-                        .durability(2000)
-                        .rarity(Rarity.EPIC)
-                        .fireResistant()
-        );
+        super(ItemBase.getDefaultProperties()
+                .stacksTo(1)
+                .sword(EnigmaticMaterials.ENDER_SLAYER.toToolMaterial(), attackDamage.getValue(), (float) attackSpeed.getValue())
+                .durability(2000)
+                .rarity(Rarity.EPIC)
+                .fireResistant());
     }
 
     public boolean isEndDweller(LivingEntity entity) {
@@ -103,7 +99,7 @@ public class EnderSlayer extends SwordItem implements ICursed, ICreativeTabMembe
     @Override
     @Environment(EnvType.CLIENT)
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.enderSlayer3", ChatFormatting.GOLD, endDamageBonus + "%");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.enderSlayer4", ChatFormatting.GOLD, endKnockbackBonus + "%");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");

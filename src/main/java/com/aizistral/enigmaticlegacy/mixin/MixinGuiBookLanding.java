@@ -2,7 +2,7 @@ package com.aizistral.enigmaticlegacy.mixin;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.gui.AcknowlegmentNameRenderer;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -32,7 +32,7 @@ public abstract class MixinGuiBookLanding extends GuiBook {
     }
 
     @Inject(method = "drawHeader", at = @At("HEAD"), cancellable = true, require = 1, remap = false)
-    private void onDrawHeader(GuiGraphics graphics, CallbackInfo info) {
+    private void onDrawHeader(GuiGraphicsExtractor graphics, CallbackInfo info) {
         if (EnigmaticLegacy.MODID.equals(this.book.id.getNamespace()) && this.customHeaderRenderer != null) {
             info.cancel();
             this.customHeaderRenderer.drawHeader(graphics);

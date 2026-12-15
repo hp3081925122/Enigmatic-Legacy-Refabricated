@@ -11,16 +11,15 @@ import com.aizistral.omniconfig.wrappers.Omniconfig;
 import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
-import dev.emi.trinkets.api.SlotReference;
+import eu.pb4.trinkets.api.TrinketSlotAccess;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
@@ -37,6 +36,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
 
 /**
  * 傀儡之心：空护甲时大幅强化护甲与韧性，同时提供击退抗性、近战与爆炸减伤，并附带魔法易伤缺陷。
@@ -106,7 +106,7 @@ public class GolemHeart extends ItemSpellstoneCurio implements ISpellstone {
 
     public static void buildArmorExclusions() {
         Arrays.stream(excludedArmorRaw).forEach(entry -> {
-            ResourceLocation parsed = ResourceLocation.tryParse(entry);
+            Identifier parsed = Identifier.tryParse(entry);
             Item item = parsed != null ? BuiltInRegistries.ITEM.getOptional(parsed).orElse(null) : null;
 
             if (item != null) {
@@ -182,7 +182,7 @@ public class GolemHeart extends ItemSpellstoneCurio implements ISpellstone {
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.golemHeart1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.golemHeart2");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
@@ -211,8 +211,8 @@ public class GolemHeart extends ItemSpellstoneCurio implements ISpellstone {
     }
 
     @Override
-    public void onUnequip(ItemStack stack, SlotReference slot, LivingEntity entity) {
-        if (!entity.level().isClientSide) {
+    public void onUnequip(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
+        if (!entity.level().isClientSide()) {
             AttributeMap map = entity.getAttributes();
             map.removeAttributeModifiers(this.attributesDefault);
             map.removeAttributeModifiers(this.attributesNoArmor);
@@ -220,8 +220,8 @@ public class GolemHeart extends ItemSpellstoneCurio implements ISpellstone {
     }
 
     @Override
-    public void tick(ItemStack stack, SlotReference slot, LivingEntity entity) {
-        if (!entity.level().isClientSide) {
+    public void tick(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
+        if (!entity.level().isClientSide()) {
             AttributeMap map = entity.getAttributes();
 
             if (SuperpositionHandler.hasAnyArmor(entity)) {

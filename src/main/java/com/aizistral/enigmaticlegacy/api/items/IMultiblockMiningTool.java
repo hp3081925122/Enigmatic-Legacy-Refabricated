@@ -27,7 +27,7 @@ public interface IMultiblockMiningTool {
     default void enableAreaEffects(Player player, ItemStack stack) {
         if (stack.getItem() instanceof IMultiblockMiningTool) {
             ItemNBTHelper.setBoolean(stack, "MultiblockEffectsEnabled", true);
-            if (!player.level().isClientSide) {
+            if (!player.level().isClientSide()) {
                 SoundEvent sound = EnigmaticRuntimeHooks.getChargedOnSound.get();
                 if (sound != null) {
                     player.level().playSound(null, player.blockPosition(), sound, SoundSource.PLAYERS, 1.0F, (float) (0.8F + (Math.random() * 0.2F)));
@@ -39,7 +39,7 @@ public interface IMultiblockMiningTool {
     default void disableAreaEffects(Player player, ItemStack stack) {
         if (stack.getItem() instanceof IMultiblockMiningTool) {
             ItemNBTHelper.setBoolean(stack, "MultiblockEffectsEnabled", false);
-            if (!player.level().isClientSide) {
+            if (!player.level().isClientSide()) {
                 SoundEvent sound = EnigmaticRuntimeHooks.getChargedOffSound.get();
                 if (sound != null) {
                     player.level().playSound(null, player.blockPosition(), sound, SoundSource.PLAYERS, 1.0F, (float) (0.8F + (Math.random() * 0.2F)));

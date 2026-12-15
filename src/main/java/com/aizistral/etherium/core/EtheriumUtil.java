@@ -1,6 +1,7 @@
 package com.aizistral.etherium.core;
 
 import com.aizistral.enigmaticlegacy.config.EtheriumConfigHandler;
+import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.item.Rarity;
@@ -15,6 +16,6 @@ public class EtheriumUtil {
         Properties props = new Item.Properties();
         props.stacksTo(1);
         props.rarity(Rarity.RARE);
-        return props;
+        return EnigmaticItems.attachPendingId(props);
     }
 }

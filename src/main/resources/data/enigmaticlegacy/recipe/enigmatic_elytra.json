@@ -12,24 +12,12 @@
     "DND"
   ],
   "key": {
-    "X": {
-      "item": "minecraft:elytra"
-    },
-    "B": {
-      "item": "minecraft:dragon_breath"
-    },
-    "A": {
-      "item": "enigmaticlegacy:angel_blessing"
-    },
-    "E": {
-      "item": "enigmaticlegacy:etherium_ingot"
-    },
-    "D": {
-      "item": "enigmaticlegacy:astral_dust"
-    },
-    "N": {
-      "item": "enigmaticlegacy:eye_of_nebula"
-    }
+    "X": "minecraft:elytra",
+    "B": "minecraft:dragon_breath",
+    "A": "enigmaticlegacy:angel_blessing",
+    "E": "enigmaticlegacy:etherium_ingot",
+    "D": "enigmaticlegacy:astral_dust",
+    "N": "enigmaticlegacy:eye_of_nebula"
   },
   "result": {
     "id": "enigmaticlegacy:enigmatic_elytra"

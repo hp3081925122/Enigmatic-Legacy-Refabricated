@@ -2,6 +2,7 @@ package com.aizistral.enigmaticlegacy.mixin;
 
 import com.aizistral.enigmaticlegacy.handlers.SuperpositionHandler;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.hoglin.Hoglin;
 import net.minecraft.world.entity.monster.hoglin.HoglinAi;
@@ -20,7 +21,7 @@ import java.util.Optional;
 public class MixinHoglinTasks {
 
     @Inject(at = @At("RETURN"), method = "findNearestValidAttackTarget", cancellable = true)
-    private static void onHoglinShallAttack(Hoglin hoglin, CallbackInfoReturnable<Optional<? extends LivingEntity>> info) {
+    private static void onHoglinShallAttack(ServerLevel level, Hoglin hoglin, CallbackInfoReturnable<Optional<? extends LivingEntity>> info) {
         Optional<? extends LivingEntity> returnedTarget = info.getReturnValue();
 
         if (returnedTarget.isPresent() && returnedTarget.get() instanceof Player returnedPlayer) {

@@ -11,18 +11,18 @@ import com.aizistral.enigmaticlegacy.objects.TransientPlayerData;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticSounds;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
-import dev.emi.trinkets.api.SlotReference;
+import eu.pb4.trinkets.api.TrinketSlotAccess;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -35,12 +35,14 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.InteractionResult;
 
 /**
  * 神秘之眼（全视之眼）：沉睡时需唤醒激活，苏醒后赋予额外护符槽位、+3 触及距离并解锁观测者旁白语音。
  */
 public class EnigmaticEye extends ItemBaseCurio {
-    private static final ResourceLocation EYE_ADVANCEMENT = EnigmaticLegacy.id("book/relics/enigmatic_eye");
+    private static final Identifier EYE_ADVANCEMENT = EnigmaticLegacy.id("book/relics/enigmatic_eye");
 
     public EnigmaticEye() {
         super(getDefaultProperties().rarity(Rarity.EPIC).fireResistant());
@@ -51,7 +53,7 @@ public class EnigmaticEye extends ItemBaseCurio {
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             if (this.isDormant(stack)) {
                 ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.enigmaticEye1");
                 ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.enigmaticEye2");
@@ -85,7 +87,7 @@ public class EnigmaticEye extends ItemBaseCurio {
     }
 
     @Override
-    public boolean canEquip(ItemStack stack, SlotReference slot, LivingEntity entity) {
+    public boolean canEquip(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
         return super.canEquip(stack, slot, entity) && !this.isDormant(stack);
     }
 
@@ -99,7 +101,7 @@ public class EnigmaticEye extends ItemBaseCurio {
     }
 
     @Override
-    public void inventoryTick(ItemStack pStack, Level pLevel, Entity pEntity, int pSlotId, boolean pIsSelected) {
+    public void inventoryTick(ItemStack pStack, ServerLevel pLevel, Entity pEntity, EquipmentSlot slot) {
         int animTicks = ItemNBTHelper.getInt(pStack, "ActivationAnimation", -1);
 
         if (animTicks > 0) {
@@ -122,11 +124,11 @@ public class EnigmaticEye extends ItemBaseCurio {
             }
         }
 
-        super.inventoryTick(pStack, pLevel, pEntity, pSlotId, pIsSelected);
+        super.inventoryTick(pStack, pLevel, pEntity, slot);
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player pPlayer, InteractionHand pUsedHand) {
+    public InteractionResult use(Level level, Player pPlayer, InteractionHand pUsedHand) {
         ItemStack stack = pPlayer.getItemInHand(pUsedHand);
 
         if (this.isDormant(stack) && !ItemNBTHelper.verifyExistance(stack, "ActivationAnimation")) {
@@ -148,14 +150,14 @@ public class EnigmaticEye extends ItemBaseCurio {
                 }
             }
 
-            return InteractionResultHolder.success(stack);
+            return InteractionResult.SUCCESS;
         }
 
         return super.use(level, pPlayer, pUsedHand);
     }
 
     @Override
-    public Multimap<Holder<Attribute>, AttributeModifier> getModifiers(ItemStack stack, SlotReference slot, LivingEntity entity, ResourceLocation slotIdentifier) {
+    public Multimap<Holder<Attribute>, AttributeModifier> getModifiers(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity, Identifier slotIdentifier) {
         Multimap<Holder<Attribute>, AttributeModifier> attributes = HashMultimap.create();
 
         if (!this.isDormant(stack)) {

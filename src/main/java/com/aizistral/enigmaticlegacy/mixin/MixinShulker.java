@@ -1,7 +1,7 @@
 package com.aizistral.enigmaticlegacy.mixin;
 
 import com.aizistral.enigmaticlegacy.api.quack.IEntityPersistentData;
-import net.minecraft.world.entity.animal.AbstractGolem;
+import net.minecraft.world.entity.animal.golem.AbstractGolem;
 import net.minecraft.world.entity.monster.Shulker;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

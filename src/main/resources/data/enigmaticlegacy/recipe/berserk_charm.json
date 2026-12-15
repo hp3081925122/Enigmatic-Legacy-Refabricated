@@ -12,24 +12,12 @@
     "TIT"
   ],
   "key": {
-    "M": {
-      "item": "minecraft:crimson_fungus"
-    },
-    "S": {
-      "item": "minecraft:golden_sword"
-    },
-    "P": {
-      "item": "minecraft:blaze_powder"
-    },
-    "T": {
-      "item": "minecraft:ghast_tear"
-    },
-    "I": {
-      "item": "minecraft:netherite_ingot"
-    },
-    "X": {
-      "item": "enigmaticlegacy:twisted_heart"
-    }
+    "M": "minecraft:crimson_fungus",
+    "S": "minecraft:golden_sword",
+    "P": "minecraft:blaze_powder",
+    "T": "minecraft:ghast_tear",
+    "I": "minecraft:netherite_ingot",
+    "X": "enigmaticlegacy:twisted_heart"
   },
   "result": {
     "id": "enigmaticlegacy:berserk_charm"

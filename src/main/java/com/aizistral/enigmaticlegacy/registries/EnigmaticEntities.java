@@ -6,6 +6,9 @@ import com.aizistral.enigmaticlegacy.entities.PermanentItemEntity;
 import com.aizistral.enigmaticlegacy.entities.UltimateWitherSkullEntity;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 
@@ -25,35 +28,34 @@ public class EnigmaticEntities {
         }
         initialized = true;
 
-        PERMANENT_ITEM_ENTITY = Registry.register(
-                BuiltInRegistries.ENTITY_TYPE,
-                EnigmaticLegacy.id("permanent_item_entity"),
+        PERMANENT_ITEM_ENTITY = register(
+                "permanent_item_entity",
                 EntityType.Builder.<PermanentItemEntity>of(PermanentItemEntity::new, MobCategory.MISC)
                         .sized(0.25F, 0.25F)
                         .clientTrackingRange(64)
                         .updateInterval(2)
                         .alwaysUpdateVelocity(true)
-                        .build(null)
         );
 
-        ENIGMATIC_POTION = Registry.register(
-                BuiltInRegistries.ENTITY_TYPE,
-                EnigmaticLegacy.id("enigmatic_potion_entity"),
+        ENIGMATIC_POTION = register(
+                "enigmatic_potion_entity",
                 EntityType.Builder.<EnigmaticPotionEntity>of(EnigmaticPotionEntity::new, MobCategory.MISC)
                         .sized(0.25F, 0.25F)
                         .clientTrackingRange(64)
                         .updateInterval(10)
                         .alwaysUpdateVelocity(true)
-                        .build(null)
         );
 
-        ULTIMATE_WITHER_SKULL = Registry.register(
-                BuiltInRegistries.ENTITY_TYPE,
-                EnigmaticLegacy.id("ultimate_wither_skull_entity"),
+        ULTIMATE_WITHER_SKULL = register(
+                "ultimate_wither_skull_entity",
                 EntityType.Builder.<UltimateWitherSkullEntity>of(UltimateWitherSkullEntity::new, MobCategory.MISC)
                         .sized(0.25F, 0.25F)
                         .clientTrackingRange(64)
-                        .build(null)
         );
+    }
+
+    private static <T extends Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
+        ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, EnigmaticLegacy.id(name));
+        return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.build(key));
     }
 }

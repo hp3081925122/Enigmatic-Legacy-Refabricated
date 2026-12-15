@@ -2,12 +2,17 @@ package com.aizistral.enigmaticlegacy.items.generic;
 
 import com.aizistral.enigmaticlegacy.api.items.IBindable;
 import com.aizistral.enigmaticlegacy.handlers.SuperpositionHandler;
-import dev.emi.trinkets.api.SlotReference;
-import dev.emi.trinkets.api.Trinket;
-import dev.emi.trinkets.api.TrinketEnums;
+import com.google.common.collect.HashMultimap;
+import com.google.common.collect.Multimap;
+import eu.pb4.trinkets.api.TrinketDropRule;
+import eu.pb4.trinkets.api.TrinketSlotAccess;
+import eu.pb4.trinkets.api.callback.TrinketCallback;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -17,10 +22,12 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
 
+import java.util.function.BiConsumer;
+
 /**
- * 模组 Trinkets 饰品统一基类，提供默认佩戴限制、掉落规则与绑定诅咒附魔兼容。
+ * 模组 Trinkets Updated 4.0.1 饰品统一基类，提供默认佩戴限制、属性修饰符桥接、掉落规则与绑定诅咒兼容。
  */
-public abstract class ItemBaseCurio extends ItemBase implements Trinket, IBindable {
+public abstract class ItemBaseCurio extends ItemBase implements TrinketCallback, IBindable {
 
     public ItemBaseCurio() {
         this(getDefaultProperties());
@@ -31,17 +38,17 @@ public abstract class ItemBaseCurio extends ItemBase implements Trinket, IBindab
     }
 
     @Override
-    public void onEquip(ItemStack stack, SlotReference slot, LivingEntity entity) {
+    public void onEquip(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
         // 默认无额外装备回调
     }
 
     @Override
-    public void onUnequip(ItemStack stack, SlotReference slot, LivingEntity entity) {
+    public void onUnequip(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
         // 默认无额外卸下回调
     }
 
     @Override
-    public void tick(ItemStack stack, SlotReference slot, LivingEntity entity) {
+    public void tick(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
         // 默认无每 tick 更新逻辑
     }
 
@@ -56,18 +63,34 @@ public abstract class ItemBaseCurio extends ItemBase implements Trinket, IBindab
     }
 
     @Override
-    public boolean canEquip(ItemStack stack, SlotReference slot, LivingEntity entity) {
+    public boolean canEquip(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
         return !SuperpositionHandler.hasCurio(entity, this);
     }
 
     @Override
-    public boolean canUnequip(ItemStack stack, SlotReference slot, LivingEntity entity) {
+    public boolean canUnequip(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
         return true;
     }
 
     @Override
-    public TrinketEnums.DropRule getDropRule(ItemStack stack, SlotReference slot, LivingEntity entity) {
-        return TrinketEnums.DropRule.DEFAULT;
+    public TrinketDropRule getDropRule(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
+        return TrinketDropRule.DEFAULT;
+    }
+
+    /**
+     * 供子类统一覆写的饰品属性修饰符钩子，自动转发至 Trinkets Updated 4.0.1 的 forEachTrinketModifier。
+     */
+    public Multimap<Holder<Attribute>, AttributeModifier> getModifiers(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity, Identifier slotIdentifier) {
+        return HashMultimap.create();
+    }
+
+    @Override
+    public void forEachTrinketModifier(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity, Identifier slotIdentifier,
+                                       BiConsumer<Holder<Attribute>, AttributeModifier> consumer) {
+        Multimap<Holder<Attribute>, AttributeModifier> modifiers = this.getModifiers(stack, slot, entity, slotIdentifier);
+        if (modifiers != null && !modifiers.isEmpty()) {
+            modifiers.forEach(consumer);
+        }
     }
 
     public static Properties getDefaultProperties() {

@@ -9,12 +9,11 @@ import com.aizistral.enigmaticlegacy.packets.clients.PacketPortalParticles;
 import com.aizistral.enigmaticlegacy.packets.clients.PacketRecallParticles;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -27,6 +26,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /**
  * 扭曲药水：仅供被诅咒者饮用，将玩家瞬间传送至上次死亡维度与坐标并将生命值降为 1。
@@ -40,7 +40,7 @@ public class TwistedPotion extends ItemBasePotion implements ICursed {
     @Override
     @Environment(EnvType.CLIENT)
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.twistedPotion1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.twistedPotion2");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.twistedPotion3");
@@ -58,10 +58,10 @@ public class TwistedPotion extends ItemBasePotion implements ICursed {
             CompoundTag location = this.getLastDeathLocation(player);
 
             if (location != null) {
-                double x = location.getDouble("x");
-                double y = location.getDouble("y");
-                double z = location.getDouble("z");
-                ResourceLocation dimLoc = ResourceLocation.tryParse(location.getString("dimension"));
+                double x = location.getDoubleOr("x", 0.0D);
+                double y = location.getDoubleOr("y", 0.0D);
+                double z = location.getDoubleOr("z", 0.0D);
+                Identifier dimLoc = Identifier.tryParse(location.getStringOr("dimension", ""));
                 ResourceKey<Level> dimension = dimLoc != null ? ResourceKey.create(Registries.DIMENSION, dimLoc) : Level.OVERWORLD;
 
                 player.level().playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, (float) (0.8F + (Math.random() * 0.2)));
@@ -72,7 +72,7 @@ public class TwistedPotion extends ItemBasePotion implements ICursed {
                 }
 
                 SuperpositionHandler.sendToDimension(player, dimension);
-                player.moveTo(x, y, z);
+                player.snapTo(x, y, z);
                 player.setHealth(1);
 
                 player.level().playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, (float) (0.8F + (Math.random() * 0.2)));

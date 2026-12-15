@@ -5,7 +5,6 @@ import com.aizistral.enigmaticlegacy.helpers.ItemLoreHelper;
 import com.aizistral.enigmaticlegacy.items.generic.ItemBasePotion;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -20,6 +19,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /**
  * 神血之瓶（灵液瓶）：饮用后永久解锁一个额外护符饰品槽位，并获得强力生命与护盾增益。
@@ -33,7 +33,7 @@ public class IchorBottle extends ItemBasePotion {
     @Override
     @Environment(EnvType.CLIENT)
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.ichorBottle1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.ichorBottle2");
         } else {
@@ -57,7 +57,7 @@ public class IchorBottle extends ItemBasePotion {
 
             player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, (int) (1200 * multiplier), 2, false, true));
             player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, (int) (800 * multiplier), 4, false, true));
-            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, (int) (1600 * multiplier), 2, false, true));
+            player.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, (int) (1600 * multiplier), 2, false, true));
             player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, (int) (3000 * multiplier), 0, false, true));
         }
     }

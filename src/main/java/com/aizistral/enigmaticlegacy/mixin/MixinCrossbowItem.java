@@ -3,7 +3,7 @@ package com.aizistral.enigmaticlegacy.mixin;
 import com.aizistral.enigmaticlegacy.helpers.EnigmaticEnchantmentHelper;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticEnchantments;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
@@ -26,7 +26,7 @@ public class MixinCrossbowItem {
         if (projectile instanceof AbstractArrow arrow) {
             int sharpshooter = EnigmaticEnchantmentHelper.getEnchantmentLevel(EnigmaticEnchantments.SHARPSHOOTER, weapon);
             if (sharpshooter > 0) {
-                arrow.setBaseDamage(arrow.getBaseDamage() + (0.8 * sharpshooter));
+                arrow.setBaseDamage(((AccessorAbstractArrowEntity) arrow).getBaseDamageValue() + (0.8 * sharpshooter));
             }
 
             if (EnigmaticEnchantmentHelper.getEnchantmentLevel(EnigmaticEnchantments.CEASELESS, weapon) > 0) {

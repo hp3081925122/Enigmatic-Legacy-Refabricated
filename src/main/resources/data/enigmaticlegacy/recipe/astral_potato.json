@@ -6,15 +6,9 @@
     "NPN"
   ],
   "key": {
-    "P": {
-      "item": "minecraft:baked_potato"
-    },
-    "N": {
-      "item": "minecraft:gold_nugget"
-    },
-    "A": {
-      "item": "enigmaticlegacy:astral_dust"
-    }
+    "P": "minecraft:baked_potato",
+    "N": "minecraft:gold_nugget",
+    "A": "enigmaticlegacy:astral_dust"
   },
   "result": {
     "id": "enigmaticlegacy:astral_potato",

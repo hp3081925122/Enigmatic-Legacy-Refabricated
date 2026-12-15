@@ -10,12 +10,10 @@ import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -24,10 +22,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /**
  * 无限之书（无尽典籍）：终极诡异典籍武器，对 Boss 与玩家造成巨额额外伤害、强力减益、吸血与致命伤害格挡免死。
@@ -83,7 +82,7 @@ public class TheInfinitum extends TheAcknowledgment implements IEldritch {
     @Override
     @Environment(EnvType.CLIENT)
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flag) {
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             Player clientPlayer = EnigmaticRuntimeHooks.getClientPlayer.get();
             if (clientPlayer != null && SuperpositionHandler.isTheCursedOne(clientPlayer)) {
                 ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.theInfinitum2");
@@ -117,30 +116,28 @@ public class TheInfinitum extends TheAcknowledgment implements IEldritch {
     }
 
     @Override
-    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+    public void hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         if (attacker instanceof ServerPlayer player && SuperpositionHandler.isTheWorthyOne(player)) {
             target.addEffect(new MobEffectInstance(MobEffects.WITHER, 160, 3, false, true));
-            target.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 500, 3, false, true));
+            target.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 500, 3, false, true));
             target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 300, 3, false, true));
-            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 300, 3, false, true));
-            target.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 300, 3, false, true));
+            target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 300, 3, false, true));
+            target.addEffect(new MobEffectInstance(MobEffects.MINING_FATIGUE, 300, 3, false, true));
             target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 100, 3, false, true));
         }
-
-        return false;
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
+    public InteractionResult use(Level world, Player player, InteractionHand hand) {
         if (!SuperpositionHandler.isTheWorthyOne(player)) {
-            return InteractionResultHolder.pass(player.getItemInHand(hand));
+            return InteractionResult.PASS;
         }
 
         if (hand == InteractionHand.MAIN_HAND) {
             ItemStack offhandStack = player.getOffhandItem();
 
-            if (!offhandStack.isEmpty() && offhandStack.getUseAnimation() == UseAnim.BLOCK) {
-                return new InteractionResultHolder<>(InteractionResult.PASS, player.getItemInHand(hand));
+            if (!offhandStack.isEmpty() && offhandStack.getUseAnimation() == ItemUseAnimation.BLOCK) {
+                return InteractionResult.PASS;
             }
         }
 

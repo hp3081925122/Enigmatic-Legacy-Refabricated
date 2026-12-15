@@ -12,15 +12,9 @@
     " S "
   ],
   "key": {
-    "X": {
-      "item": "enigmaticlegacy:etherium_ingot"
-    },
-    "S": {
-      "item": "enigmaticlegacy:ender_rod"
-    },
-    "D": {
-      "item": "minecraft:diamond"
-    }
+    "X": "enigmaticlegacy:etherium_ingot",
+    "S": "enigmaticlegacy:ender_rod",
+    "D": "minecraft:diamond"
   },
   "result": {
     "id": "enigmaticlegacy:etherium_sword"

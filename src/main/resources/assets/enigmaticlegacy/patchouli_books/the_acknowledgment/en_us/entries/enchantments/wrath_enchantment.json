@@ -14,7 +14,7 @@
         },
 		{
             "type": "spotlight",
-			"item": "minecraft:trident[minecraft:enchantments={levels:{\"enigmaticlegacy:wrath\":5}}]#1",
+			"item": "minecraft:trident[minecraft:enchantments={\"enigmaticlegacy:wrath\":5}]#1",
 			"link_recipe": false,
 			"title": "book.enigmaticlegacy.entry.wrath_enchantment.heading.1",
             "text": "book.enigmaticlegacy.entry.wrath_enchantment.page.2"

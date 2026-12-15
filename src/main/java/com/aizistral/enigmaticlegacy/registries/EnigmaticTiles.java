@@ -2,6 +2,7 @@ package com.aizistral.enigmaticlegacy.registries;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.blocks.TileEndAnchor;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -22,8 +23,7 @@ public class EnigmaticTiles {
         END_ANCHOR = Registry.register(
                 BuiltInRegistries.BLOCK_ENTITY_TYPE,
                 EnigmaticLegacy.id("tile_end_anchor"),
-                BlockEntityType.Builder.<TileEndAnchor>of(TileEndAnchor::new, EnigmaticBlocks.END_ANCHOR)
-                        .build(null)
+                FabricBlockEntityTypeBuilder.create(TileEndAnchor::new, EnigmaticBlocks.END_ANCHOR).build()
         );
     }
 }

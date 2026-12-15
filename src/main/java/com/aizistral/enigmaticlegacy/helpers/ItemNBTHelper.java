@@ -1,15 +1,20 @@
 package com.aizistral.enigmaticlegacy.helpers;
 
 import com.aizistral.enigmaticlegacy.fabric.EnigmaticComponents;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * ItemStack 自定义数据读写辅助类，1.21.1 底层统一映射至 EnigmaticComponents.LEGACY_DATA。
+ * ItemStack 自定义数据读写辅助类，底层统一映射至 EnigmaticComponents.LEGACY_DATA。
  */
 public final class ItemNBTHelper {
     private ItemNBTHelper() {
@@ -56,7 +61,7 @@ public final class ItemNBTHelper {
             return new CompoundTag();
         }
         CustomData data = stack.get(EnigmaticComponents.LEGACY_DATA);
-        return data == null ? new CompoundTag() : data.getUnsafe();
+        return data == null ? new CompoundTag() : data.copyTag();
     }
 
     /**
@@ -108,7 +113,11 @@ public final class ItemNBTHelper {
     }
 
     public static void setUUID(final ItemStack stack, final String tag, final UUID id) {
-        updateNBT(stack, nbt -> nbt.putUUID(tag, id));
+        if (id == null) {
+            removeTag(stack, tag);
+            return;
+        }
+        updateNBT(stack, nbt -> nbt.putIntArray(tag, UUIDUtil.uuidToIntArray(id)));
     }
 
     public static boolean verifyExistance(final ItemStack stack, final String tag) {
@@ -116,46 +125,73 @@ public final class ItemNBTHelper {
     }
 
     public static boolean getBoolean(final ItemStack stack, final String tag, final boolean defaultExpected) {
-        return verifyExistance(stack, tag) ? getUnsafeTag(stack).getBoolean(tag) : defaultExpected;
+        return verifyExistance(stack, tag) ? getUnsafeTag(stack).getBooleanOr(tag, defaultExpected) : defaultExpected;
     }
 
     public static boolean containsUUID(final ItemStack stack, final String tag) {
-        return stack != null && !stack.isEmpty() && getUnsafeTag(stack).hasUUID(tag);
+        if (stack == null || stack.isEmpty()) {
+            return false;
+        }
+        Optional<int[]> arr = getUnsafeTag(stack).getIntArray(tag);
+        return arr.isPresent() && arr.get().length == 4;
     }
 
     public static UUID getUUID(final ItemStack stack, final String tag, UUID defaultExpected) {
-        return containsUUID(stack, tag) ? getUnsafeTag(stack).getUUID(tag) : defaultExpected;
+        if (stack == null || stack.isEmpty()) {
+            return defaultExpected;
+        }
+        return getUnsafeTag(stack).getIntArray(tag)
+                .filter(arr -> arr.length == 4)
+                .map(UUIDUtil::uuidFromIntArray)
+                .orElse(defaultExpected);
     }
 
     public static byte getByte(final ItemStack stack, final String tag, final byte defaultExpected) {
-        return verifyExistance(stack, tag) ? getUnsafeTag(stack).getByte(tag) : defaultExpected;
+        return verifyExistance(stack, tag) ? getUnsafeTag(stack).getByteOr(tag, defaultExpected) : defaultExpected;
     }
 
     public static short getShort(final ItemStack stack, final String tag, final short defaultExpected) {
-        return verifyExistance(stack, tag) ? getUnsafeTag(stack).getShort(tag) : defaultExpected;
+        return verifyExistance(stack, tag) ? getUnsafeTag(stack).getShortOr(tag, defaultExpected) : defaultExpected;
     }
 
     public static int getInt(final ItemStack stack, final String tag, final int defaultExpected) {
-        return verifyExistance(stack, tag) ? getUnsafeTag(stack).getInt(tag) : defaultExpected;
+        return verifyExistance(stack, tag) ? getUnsafeTag(stack).getIntOr(tag, defaultExpected) : defaultExpected;
     }
 
     public static long getLong(final ItemStack stack, final String tag, final long defaultExpected) {
-        return verifyExistance(stack, tag) ? getUnsafeTag(stack).getLong(tag) : defaultExpected;
+        return verifyExistance(stack, tag) ? getUnsafeTag(stack).getLongOr(tag, defaultExpected) : defaultExpected;
     }
 
     public static float getFloat(final ItemStack stack, final String tag, final float defaultExpected) {
-        return verifyExistance(stack, tag) ? getUnsafeTag(stack).getFloat(tag) : defaultExpected;
+        return verifyExistance(stack, tag) ? getUnsafeTag(stack).getFloatOr(tag, defaultExpected) : defaultExpected;
     }
 
     public static double getDouble(final ItemStack stack, final String tag, final double defaultExpected) {
-        return verifyExistance(stack, tag) ? getUnsafeTag(stack).getDouble(tag) : defaultExpected;
-    }
-
-    public static CompoundTag getCompound(final ItemStack stack, final String tag, final boolean nullifyOnFail) {
-        return verifyExistance(stack, tag) ? getUnsafeTag(stack).getCompound(tag).copy() : (nullifyOnFail ? null : new CompoundTag());
+        return verifyExistance(stack, tag) ? getUnsafeTag(stack).getDoubleOr(tag, defaultExpected) : defaultExpected;
     }
 
     public static String getString(final ItemStack stack, final String tag, final String defaultExpected) {
-        return verifyExistance(stack, tag) ? getUnsafeTag(stack).getString(tag) : defaultExpected;
+        return verifyExistance(stack, tag) ? getUnsafeTag(stack).getStringOr(tag, defaultExpected) : defaultExpected;
+    }
+
+    /**
+     * 将 ItemStack 编码为 NBT 标签（26.1.2 Codec 序列化）。
+     */
+    public static Tag saveStack(final HolderLookup.Provider provider, final ItemStack stack) {
+        return ItemStack.OPTIONAL_CODEC.encodeStart(provider.createSerializationContext(NbtOps.INSTANCE), stack)
+                .result()
+                .orElseGet(CompoundTag::new);
+    }
+
+    /**
+     * 从 NBT 标签解码 ItemStack（26.1.2 Codec 反序列化）。
+     */
+    public static ItemStack parseStack(final HolderLookup.Provider provider, final Tag tag) {
+        if (tag == null) {
+            return ItemStack.EMPTY;
+        }
+        return ItemStack.OPTIONAL_CODEC.parse(provider.createSerializationContext(NbtOps.INSTANCE), tag)
+                .result()
+                .orElse(ItemStack.EMPTY);
     }
 }

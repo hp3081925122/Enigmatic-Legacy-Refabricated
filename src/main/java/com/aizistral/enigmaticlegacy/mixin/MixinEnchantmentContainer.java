@@ -66,7 +66,7 @@ public abstract class MixinEnchantmentContainer extends AbstractContainerMenu {
     public abstract List<EnchantmentInstance> getEnchantmentList(RegistryAccess registryAccess, ItemStack stack, int slot, int cost);
 
     @Redirect(
-            method = "method_17411",
+            method = "lambda$slotsChanged$0",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;getEnchantmentCost(Lnet/minecraft/util/RandomSource;IILnet/minecraft/world/item/ItemStack;)I"
@@ -109,8 +109,8 @@ public abstract class MixinEnchantmentContainer extends AbstractContainerMenu {
                     world.registryAccess(), inputItem, clickedID, this.costs[clickedID]);
             if (!rolledEnchantments.isEmpty()) {
                 var possible = world.registryAccess()
-                        .registryOrThrow(Registries.ENCHANTMENT)
-                        .getTag(EnchantmentTags.IN_ENCHANTING_TABLE);
+                        .lookupOrThrow(Registries.ENCHANTMENT)
+                        .get(EnchantmentTags.IN_ENCHANTING_TABLE);
                 ItemStack doubleRoll = EnchantmentHelper.enchantItem(
                         player.getRandom(),
                         enchantedItem.copy(),
@@ -126,7 +126,7 @@ public abstract class MixinEnchantmentContainer extends AbstractContainerMenu {
                 }
 
                 for (EnchantmentInstance enchantmentData : rolledEnchantments) {
-                    enchantedItem.enchant(enchantmentData.enchantment, enchantmentData.level);
+                    enchantedItem.enchant(enchantmentData.enchantment(), enchantmentData.level());
                 }
 
                 enchantedItem = SuperpositionHandler.mergeEnchantments(enchantedItem, doubleRoll, false, false);
@@ -143,7 +143,7 @@ public abstract class MixinEnchantmentContainer extends AbstractContainerMenu {
                 this.enchantmentSeed.set(player.getEnchantmentSeed());
                 this.slotsChanged(this.enchantSlots);
                 world.playSound(null, blockPos, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS,
-                        1.0F, world.random.nextFloat() * 0.1F + 0.9F);
+                        1.0F, world.getRandom().nextFloat() * 0.1F + 0.9F);
             }
         });
 

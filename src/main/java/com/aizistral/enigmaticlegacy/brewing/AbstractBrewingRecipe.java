@@ -1,9 +1,8 @@
 package com.aizistral.enigmaticlegacy.brewing;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
 
 import javax.annotation.Nonnull;
 import java.util.ArrayList;
@@ -15,15 +14,15 @@ import java.util.List;
  */
 public abstract class AbstractBrewingRecipe {
 
-    public static final HashMap<ResourceLocation, List<AbstractBrewingRecipe>> recipeMap = new HashMap<>();
+    public static final HashMap<Identifier, List<AbstractBrewingRecipe>> recipeMap = new HashMap<>();
     public static final AbstractBrewingRecipe EMPTY_RECIPE = new SpecialBrewingRecipe(
-            Ingredient.of(ItemStack.EMPTY),
-            Ingredient.of(ItemStack.EMPTY),
+            BrewingStackIngredient.EMPTY,
+            BrewingStackIngredient.EMPTY,
             ItemStack.EMPTY,
             EnigmaticLegacy.id("empty_recipe")
     );
 
-    public AbstractBrewingRecipe(ResourceLocation registryName) {
+    public AbstractBrewingRecipe(Identifier registryName) {
         AbstractBrewingRecipe.recipeMap.computeIfAbsent(registryName, k -> new ArrayList<>()).add(this);
     }
 

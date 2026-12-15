@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 public class MixinAbstractFurnaceBlockEntity {
 
     @Redirect(
-            method = "serverTick",
+            method = "consumeFuel",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/world/item/ItemStack;shrink(I)V"

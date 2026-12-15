@@ -6,21 +6,11 @@
     "PNP"
   ],
   "key": {
-    "E": {
-      "item": "minecraft:ender_eye"
-    },
-    "G": {
-      "item": "minecraft:gold_ingot"
-    },
-    "P": {
-      "item": "minecraft:prismarine_crystals"
-    },
-    "M": {
-      "item": "minecraft:emerald"
-    },
-    "N": {
-      "item": "minecraft:name_tag"
-    }
+    "E": "minecraft:ender_eye",
+    "G": "minecraft:gold_ingot",
+    "P": "minecraft:prismarine_crystals",
+    "M": "minecraft:emerald",
+    "N": "minecraft:name_tag"
   },
   "result": {
     "id": "enigmaticlegacy:insignia",

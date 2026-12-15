@@ -15,7 +15,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
-import net.minecraft.world.item.crafting.Ingredient;
+import com.aizistral.enigmaticlegacy.brewing.BrewingStackIngredient;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -30,7 +30,7 @@ public class PotionHelper {
         if (PotionHelper.isAdvancedPotion(stack)) {
             List<MobEffectInstance> effects = PotionHelper.getEffects(stack);
             if (effects != null && !effects.isEmpty()) {
-                return PotionContents.getColor(effects);
+                return PotionContents.getColorOptional(effects).orElse(PotionContents.BASE_POTION_COLOR);
             }
         }
         return stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).getColor();
@@ -73,8 +73,8 @@ public class PotionHelper {
         return EnigmaticRuntimeHooks.getAdvancedPotionById.apply(identifier);
     }
 
-    public static HashMap<Ingredient, Ingredient> constructIngredientMap(Ingredient... ingredients) {
-        HashMap<Ingredient, Ingredient> returnMap = new HashMap<>();
+    public static HashMap<BrewingStackIngredient, BrewingStackIngredient> constructIngredientMap(BrewingStackIngredient... ingredients) {
+        HashMap<BrewingStackIngredient, BrewingStackIngredient> returnMap = new HashMap<>();
 
         if (ingredients.length % 2 != 0) {
             throw new IllegalArgumentException("Uneven number of ingredients passed. This must not be!");
@@ -98,140 +98,140 @@ public class PotionHelper {
     public static void registerCommonPotions() {
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.POTION, Potions.AWKWARD)),
-                        Ingredient.of(Items.QUARTZ)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.POTION, Potions.AWKWARD)),
+                        BrewingStackIngredient.of(Items.QUARTZ)
                 ),
                 createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.HASTE)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.HASTE)),
-                        Ingredient.of(Items.REDSTONE)
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.HASTE)),
+                        BrewingStackIngredient.of(Items.REDSTONE)
                 ),
                 createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.LONG_HASTE)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.HASTE)),
-                        Ingredient.of(Items.GLOWSTONE_DUST)
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.HASTE)),
+                        BrewingStackIngredient.of(Items.GLOWSTONE_DUST)
                 ),
                 createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.STRONG_HASTE)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.AWKWARD)),
-                        Ingredient.of(Items.QUARTZ),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.HASTE)),
-                        Ingredient.of(Items.GUNPOWDER)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.AWKWARD)),
+                        BrewingStackIngredient.of(Items.QUARTZ),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.HASTE)),
+                        BrewingStackIngredient.of(Items.GUNPOWDER)
                 ),
                 createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.HASTE)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.HASTE)),
-                        Ingredient.of(Items.REDSTONE),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.LONG_HASTE)),
-                        Ingredient.of(Items.GUNPOWDER)
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.HASTE)),
+                        BrewingStackIngredient.of(Items.REDSTONE),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.LONG_HASTE)),
+                        BrewingStackIngredient.of(Items.GUNPOWDER)
                 ),
                 createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.LONG_HASTE)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.HASTE)),
-                        Ingredient.of(Items.GLOWSTONE_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.STRONG_HASTE)),
-                        Ingredient.of(Items.GUNPOWDER)
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.HASTE)),
+                        BrewingStackIngredient.of(Items.GLOWSTONE_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.STRONG_HASTE)),
+                        BrewingStackIngredient.of(Items.GUNPOWDER)
                 ),
                 createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.STRONG_HASTE)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.AWKWARD)),
-                        Ingredient.of(Items.QUARTZ),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.HASTE)),
-                        Ingredient.of(Items.DRAGON_BREATH)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.AWKWARD)),
+                        BrewingStackIngredient.of(Items.QUARTZ),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.HASTE)),
+                        BrewingStackIngredient.of(Items.DRAGON_BREATH)
                 ),
                 createAdvancedPotion(EnigmaticItems.COMMON_POTION_LINGERING, EnigmaticPotions.HASTE)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_LINGERING, EnigmaticPotions.HASTE)),
-                        Ingredient.of(Items.REDSTONE),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.LONG_HASTE)),
-                        Ingredient.of(Items.DRAGON_BREATH)
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_LINGERING, EnigmaticPotions.HASTE)),
+                        BrewingStackIngredient.of(Items.REDSTONE),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.LONG_HASTE)),
+                        BrewingStackIngredient.of(Items.DRAGON_BREATH)
                 ),
                 createAdvancedPotion(EnigmaticItems.COMMON_POTION_LINGERING, EnigmaticPotions.LONG_HASTE)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_LINGERING, EnigmaticPotions.HASTE)),
-                        Ingredient.of(Items.GLOWSTONE_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.STRONG_HASTE)),
-                        Ingredient.of(Items.DRAGON_BREATH)
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_LINGERING, EnigmaticPotions.HASTE)),
+                        BrewingStackIngredient.of(Items.GLOWSTONE_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.STRONG_HASTE)),
+                        BrewingStackIngredient.of(Items.DRAGON_BREATH)
                 ),
                 createAdvancedPotion(EnigmaticItems.COMMON_POTION_LINGERING, EnigmaticPotions.STRONG_HASTE)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.POTION, Potions.MUNDANE)),
-                        Ingredient.of(Items.BLAZE_ROD)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.POTION, Potions.MUNDANE)),
+                        BrewingStackIngredient.of(Items.BLAZE_ROD)
                 ),
                 createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.MOLTEN_HEART)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.MOLTEN_HEART)),
-                        Ingredient.of(Items.REDSTONE)
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.MOLTEN_HEART)),
+                        BrewingStackIngredient.of(Items.REDSTONE)
                 ),
                 createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.LONG_MOLTEN_HEART)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.MUNDANE)),
-                        Ingredient.of(Items.BLAZE_ROD),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.MOLTEN_HEART)),
-                        Ingredient.of(Items.GUNPOWDER)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.MUNDANE)),
+                        BrewingStackIngredient.of(Items.BLAZE_ROD),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.MOLTEN_HEART)),
+                        BrewingStackIngredient.of(Items.GUNPOWDER)
                 ),
                 createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.MOLTEN_HEART)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.MOLTEN_HEART)),
-                        Ingredient.of(Items.REDSTONE),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.LONG_MOLTEN_HEART)),
-                        Ingredient.of(Items.GUNPOWDER)
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.MOLTEN_HEART)),
+                        BrewingStackIngredient.of(Items.REDSTONE),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.LONG_MOLTEN_HEART)),
+                        BrewingStackIngredient.of(Items.GUNPOWDER)
                 ),
                 createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.LONG_MOLTEN_HEART)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.MUNDANE)),
-                        Ingredient.of(Items.BLAZE_ROD),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.MOLTEN_HEART)),
-                        Ingredient.of(Items.DRAGON_BREATH)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.MUNDANE)),
+                        BrewingStackIngredient.of(Items.BLAZE_ROD),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.MOLTEN_HEART)),
+                        BrewingStackIngredient.of(Items.DRAGON_BREATH)
                 ),
                 createAdvancedPotion(EnigmaticItems.COMMON_POTION_LINGERING, EnigmaticPotions.MOLTEN_HEART)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_LINGERING, EnigmaticPotions.MOLTEN_HEART)),
-                        Ingredient.of(Items.REDSTONE),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.LONG_MOLTEN_HEART)),
-                        Ingredient.of(Items.DRAGON_BREATH)
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_LINGERING, EnigmaticPotions.MOLTEN_HEART)),
+                        BrewingStackIngredient.of(Items.REDSTONE),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.LONG_MOLTEN_HEART)),
+                        BrewingStackIngredient.of(Items.DRAGON_BREATH)
                 ),
                 createAdvancedPotion(EnigmaticItems.COMMON_POTION_LINGERING, EnigmaticPotions.LONG_MOLTEN_HEART)
         ));
@@ -240,152 +240,152 @@ public class PotionHelper {
     public static void registerBasicUltimatePotions() {
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.POTION, Potions.LONG_NIGHT_VISION)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.POTION, Potions.LONG_NIGHT_VISION)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_NIGHT_VISION)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.POTION, Potions.LONG_INVISIBILITY)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.POTION, Potions.LONG_INVISIBILITY)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_INVISIBILITY)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.POTION, Potions.LONG_FIRE_RESISTANCE)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.POTION, Potions.LONG_FIRE_RESISTANCE)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_FIRE_RESISTANCE)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.POTION, Potions.STRONG_HEALING)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.POTION, Potions.STRONG_HEALING)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_HEALING)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.POTION, Potions.STRONG_HARMING)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.POTION, Potions.STRONG_HARMING)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_HARMING)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.POTION, Potions.LONG_SLOW_FALLING)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.POTION, Potions.LONG_SLOW_FALLING)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTMATE_SLOW_FALLING)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.POTION, Potions.LONG_WEAKNESS)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.POTION, Potions.LONG_WEAKNESS)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_WEAKNESS)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.POTION, Potions.LONG_WATER_BREATHING)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.POTION, Potions.LONG_WATER_BREATHING)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_WATER_BREATHING)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.POTION, Potions.LONG_STRENGTH)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createVanillaPotion(Items.POTION, Potions.STRONG_STRENGTH)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.POTION, Potions.LONG_STRENGTH)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createVanillaPotion(Items.POTION, Potions.STRONG_STRENGTH)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_STRENGTH)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.POTION, Potions.LONG_LEAPING)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createVanillaPotion(Items.POTION, Potions.STRONG_LEAPING)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.POTION, Potions.LONG_LEAPING)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createVanillaPotion(Items.POTION, Potions.STRONG_LEAPING)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_LEAPING)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.POTION, Potions.LONG_SWIFTNESS)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createVanillaPotion(Items.POTION, Potions.STRONG_SWIFTNESS)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.POTION, Potions.LONG_SWIFTNESS)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createVanillaPotion(Items.POTION, Potions.STRONG_SWIFTNESS)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_SWIFTNESS)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.POTION, Potions.LONG_SLOWNESS)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createVanillaPotion(Items.POTION, Potions.STRONG_SLOWNESS)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.POTION, Potions.LONG_SLOWNESS)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createVanillaPotion(Items.POTION, Potions.STRONG_SLOWNESS)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_SLOWNESS)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.POTION, Potions.LONG_TURTLE_MASTER)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createVanillaPotion(Items.POTION, Potions.STRONG_TURTLE_MASTER)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.POTION, Potions.LONG_TURTLE_MASTER)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createVanillaPotion(Items.POTION, Potions.STRONG_TURTLE_MASTER)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_TURTLE_MASTER)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.POTION, Potions.LONG_POISON)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createVanillaPotion(Items.POTION, Potions.STRONG_POISON)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.POTION, Potions.LONG_POISON)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createVanillaPotion(Items.POTION, Potions.STRONG_POISON)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_POISON)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.POTION, Potions.LONG_REGENERATION)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createVanillaPotion(Items.POTION, Potions.STRONG_REGENERATION)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.POTION, Potions.LONG_REGENERATION)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createVanillaPotion(Items.POTION, Potions.STRONG_REGENERATION)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_REGENERATION)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.LONG_HASTE)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.STRONG_HASTE)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST)
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.LONG_HASTE)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.STRONG_HASTE)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_HASTE)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.LONG_MOLTEN_HEART)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST)
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.LONG_MOLTEN_HEART)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_MOLTEN_HEART)
         ));
@@ -394,186 +394,186 @@ public class PotionHelper {
     public static void registerSplashUltimatePotions() {
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_NIGHT_VISION)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_NIGHT_VISION)),
-                        Ingredient.of(Items.GUNPOWDER)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_NIGHT_VISION)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_NIGHT_VISION)),
+                        BrewingStackIngredient.of(Items.GUNPOWDER)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_NIGHT_VISION)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_INVISIBILITY)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_INVISIBILITY)),
-                        Ingredient.of(Items.GUNPOWDER)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_INVISIBILITY)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_INVISIBILITY)),
+                        BrewingStackIngredient.of(Items.GUNPOWDER)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_INVISIBILITY)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_FIRE_RESISTANCE)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_FIRE_RESISTANCE)),
-                        Ingredient.of(Items.GUNPOWDER)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_FIRE_RESISTANCE)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_FIRE_RESISTANCE)),
+                        BrewingStackIngredient.of(Items.GUNPOWDER)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_FIRE_RESISTANCE)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.STRONG_HEALING)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_HEALING)),
-                        Ingredient.of(Items.GUNPOWDER)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.STRONG_HEALING)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_HEALING)),
+                        BrewingStackIngredient.of(Items.GUNPOWDER)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_HEALING)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.STRONG_HARMING)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_HARMING)),
-                        Ingredient.of(Items.GUNPOWDER)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.STRONG_HARMING)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_HARMING)),
+                        BrewingStackIngredient.of(Items.GUNPOWDER)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_HARMING)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_SLOW_FALLING)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTMATE_SLOW_FALLING)),
-                        Ingredient.of(Items.GUNPOWDER)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_SLOW_FALLING)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTMATE_SLOW_FALLING)),
+                        BrewingStackIngredient.of(Items.GUNPOWDER)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTMATE_SLOW_FALLING)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_WEAKNESS)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_WEAKNESS)),
-                        Ingredient.of(Items.GUNPOWDER)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_WEAKNESS)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_WEAKNESS)),
+                        BrewingStackIngredient.of(Items.GUNPOWDER)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_WEAKNESS)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_WATER_BREATHING)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_WATER_BREATHING)),
-                        Ingredient.of(Items.GUNPOWDER)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_WATER_BREATHING)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_WATER_BREATHING)),
+                        BrewingStackIngredient.of(Items.GUNPOWDER)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_WATER_BREATHING)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_STRENGTH)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.STRONG_STRENGTH)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_STRENGTH)),
-                        Ingredient.of(Items.GUNPOWDER)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_STRENGTH)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.STRONG_STRENGTH)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_STRENGTH)),
+                        BrewingStackIngredient.of(Items.GUNPOWDER)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_STRENGTH)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_LEAPING)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.STRONG_LEAPING)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_LEAPING)),
-                        Ingredient.of(Items.GUNPOWDER)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_LEAPING)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.STRONG_LEAPING)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_LEAPING)),
+                        BrewingStackIngredient.of(Items.GUNPOWDER)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_LEAPING)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_SWIFTNESS)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.STRONG_SWIFTNESS)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_SWIFTNESS)),
-                        Ingredient.of(Items.GUNPOWDER)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_SWIFTNESS)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.STRONG_SWIFTNESS)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_SWIFTNESS)),
+                        BrewingStackIngredient.of(Items.GUNPOWDER)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_SWIFTNESS)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_SLOWNESS)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.STRONG_SLOWNESS)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_SLOWNESS)),
-                        Ingredient.of(Items.GUNPOWDER)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_SLOWNESS)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.STRONG_SLOWNESS)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_SLOWNESS)),
+                        BrewingStackIngredient.of(Items.GUNPOWDER)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_SLOWNESS)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_TURTLE_MASTER)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.STRONG_TURTLE_MASTER)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_TURTLE_MASTER)),
-                        Ingredient.of(Items.GUNPOWDER)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_TURTLE_MASTER)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.STRONG_TURTLE_MASTER)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_TURTLE_MASTER)),
+                        BrewingStackIngredient.of(Items.GUNPOWDER)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_TURTLE_MASTER)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_POISON)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.STRONG_POISON)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_POISON)),
-                        Ingredient.of(Items.GUNPOWDER)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_POISON)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.STRONG_POISON)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_POISON)),
+                        BrewingStackIngredient.of(Items.GUNPOWDER)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_POISON)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_REGENERATION)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.STRONG_REGENERATION)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_REGENERATION)),
-                        Ingredient.of(Items.GUNPOWDER)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.LONG_REGENERATION)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createVanillaPotion(Items.SPLASH_POTION, Potions.STRONG_REGENERATION)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_REGENERATION)),
+                        BrewingStackIngredient.of(Items.GUNPOWDER)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_REGENERATION)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.LONG_HASTE)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.STRONG_HASTE)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_HASTE)),
-                        Ingredient.of(Items.GUNPOWDER)
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.LONG_HASTE)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.STRONG_HASTE)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_HASTE)),
+                        BrewingStackIngredient.of(Items.GUNPOWDER)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_HASTE)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.LONG_MOLTEN_HEART)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_MOLTEN_HEART)),
-                        Ingredient.of(Items.GUNPOWDER)
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticPotions.LONG_MOLTEN_HEART)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION, EnigmaticPotions.ULTIMATE_MOLTEN_HEART)),
+                        BrewingStackIngredient.of(Items.GUNPOWDER)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_MOLTEN_HEART)
         ));
@@ -582,186 +582,186 @@ public class PotionHelper {
     public static void registerLingeringUltimatePotions() {
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_NIGHT_VISION)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_NIGHT_VISION)),
-                        Ingredient.of(Items.DRAGON_BREATH)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_NIGHT_VISION)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_NIGHT_VISION)),
+                        BrewingStackIngredient.of(Items.DRAGON_BREATH)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_LINGERING, EnigmaticPotions.ULTIMATE_NIGHT_VISION)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_INVISIBILITY)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_INVISIBILITY)),
-                        Ingredient.of(Items.DRAGON_BREATH)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_INVISIBILITY)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_INVISIBILITY)),
+                        BrewingStackIngredient.of(Items.DRAGON_BREATH)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_LINGERING, EnigmaticPotions.ULTIMATE_INVISIBILITY)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_FIRE_RESISTANCE)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_FIRE_RESISTANCE)),
-                        Ingredient.of(Items.DRAGON_BREATH)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_FIRE_RESISTANCE)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_FIRE_RESISTANCE)),
+                        BrewingStackIngredient.of(Items.DRAGON_BREATH)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_LINGERING, EnigmaticPotions.ULTIMATE_FIRE_RESISTANCE)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.STRONG_HEALING)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_HEALING)),
-                        Ingredient.of(Items.DRAGON_BREATH)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.STRONG_HEALING)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_HEALING)),
+                        BrewingStackIngredient.of(Items.DRAGON_BREATH)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_LINGERING, EnigmaticPotions.ULTIMATE_HEALING)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.STRONG_HARMING)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_HARMING)),
-                        Ingredient.of(Items.DRAGON_BREATH)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.STRONG_HARMING)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_HARMING)),
+                        BrewingStackIngredient.of(Items.DRAGON_BREATH)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_LINGERING, EnigmaticPotions.ULTIMATE_HARMING)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_SLOW_FALLING)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTMATE_SLOW_FALLING)),
-                        Ingredient.of(Items.DRAGON_BREATH)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_SLOW_FALLING)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTMATE_SLOW_FALLING)),
+                        BrewingStackIngredient.of(Items.DRAGON_BREATH)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_LINGERING, EnigmaticPotions.ULTMATE_SLOW_FALLING)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_WEAKNESS)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_WEAKNESS)),
-                        Ingredient.of(Items.DRAGON_BREATH)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_WEAKNESS)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_WEAKNESS)),
+                        BrewingStackIngredient.of(Items.DRAGON_BREATH)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_LINGERING, EnigmaticPotions.ULTIMATE_WEAKNESS)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_WATER_BREATHING)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_WATER_BREATHING)),
-                        Ingredient.of(Items.DRAGON_BREATH)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_WATER_BREATHING)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_WATER_BREATHING)),
+                        BrewingStackIngredient.of(Items.DRAGON_BREATH)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_LINGERING, EnigmaticPotions.ULTIMATE_WATER_BREATHING)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_STRENGTH)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.STRONG_STRENGTH)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_STRENGTH)),
-                        Ingredient.of(Items.DRAGON_BREATH)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_STRENGTH)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.STRONG_STRENGTH)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_STRENGTH)),
+                        BrewingStackIngredient.of(Items.DRAGON_BREATH)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_LINGERING, EnigmaticPotions.ULTIMATE_STRENGTH)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_LEAPING)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.STRONG_LEAPING)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_LEAPING)),
-                        Ingredient.of(Items.DRAGON_BREATH)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_LEAPING)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.STRONG_LEAPING)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_LEAPING)),
+                        BrewingStackIngredient.of(Items.DRAGON_BREATH)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_LINGERING, EnigmaticPotions.ULTIMATE_LEAPING)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_SWIFTNESS)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.STRONG_SWIFTNESS)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_SWIFTNESS)),
-                        Ingredient.of(Items.DRAGON_BREATH)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_SWIFTNESS)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.STRONG_SWIFTNESS)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_SWIFTNESS)),
+                        BrewingStackIngredient.of(Items.DRAGON_BREATH)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_LINGERING, EnigmaticPotions.ULTIMATE_SWIFTNESS)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_SLOWNESS)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.STRONG_SLOWNESS)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_SLOWNESS)),
-                        Ingredient.of(Items.DRAGON_BREATH)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_SLOWNESS)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.STRONG_SLOWNESS)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_SLOWNESS)),
+                        BrewingStackIngredient.of(Items.DRAGON_BREATH)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_LINGERING, EnigmaticPotions.ULTIMATE_SLOWNESS)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_TURTLE_MASTER)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.STRONG_TURTLE_MASTER)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_TURTLE_MASTER)),
-                        Ingredient.of(Items.DRAGON_BREATH)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_TURTLE_MASTER)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.STRONG_TURTLE_MASTER)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_TURTLE_MASTER)),
+                        BrewingStackIngredient.of(Items.DRAGON_BREATH)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_LINGERING, EnigmaticPotions.ULTIMATE_TURTLE_MASTER)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_POISON)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.STRONG_POISON)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_POISON)),
-                        Ingredient.of(Items.DRAGON_BREATH)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_POISON)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.STRONG_POISON)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_POISON)),
+                        BrewingStackIngredient.of(Items.DRAGON_BREATH)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_LINGERING, EnigmaticPotions.ULTIMATE_POISON)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_REGENERATION)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.STRONG_REGENERATION)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_REGENERATION)),
-                        Ingredient.of(Items.DRAGON_BREATH)
+                        BrewingStackIngredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.LONG_REGENERATION)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createVanillaPotion(Items.LINGERING_POTION, Potions.STRONG_REGENERATION)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_REGENERATION)),
+                        BrewingStackIngredient.of(Items.DRAGON_BREATH)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_LINGERING, EnigmaticPotions.ULTIMATE_REGENERATION)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_LINGERING, EnigmaticPotions.LONG_HASTE)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_LINGERING, EnigmaticPotions.STRONG_HASTE)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_HASTE)),
-                        Ingredient.of(Items.DRAGON_BREATH)
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_LINGERING, EnigmaticPotions.LONG_HASTE)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_LINGERING, EnigmaticPotions.STRONG_HASTE)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_HASTE)),
+                        BrewingStackIngredient.of(Items.DRAGON_BREATH)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_LINGERING, EnigmaticPotions.ULTIMATE_HASTE)
         ));
 
         EnigmaticBrewingRegistry.addRecipe(new ComplexBrewingRecipe(
                 constructIngredientMap(
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_LINGERING, EnigmaticPotions.LONG_MOLTEN_HEART)),
-                        Ingredient.of(EnigmaticItems.ASTRAL_DUST),
-                        Ingredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_MOLTEN_HEART)),
-                        Ingredient.of(Items.DRAGON_BREATH)
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.COMMON_POTION_LINGERING, EnigmaticPotions.LONG_MOLTEN_HEART)),
+                        BrewingStackIngredient.of(EnigmaticItems.ASTRAL_DUST),
+                        BrewingStackIngredient.of(createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_SPLASH, EnigmaticPotions.ULTIMATE_MOLTEN_HEART)),
+                        BrewingStackIngredient.of(Items.DRAGON_BREATH)
                 ),
                 createAdvancedPotion(EnigmaticItems.ULTIMATE_POTION_LINGERING, EnigmaticPotions.ULTIMATE_MOLTEN_HEART)
         ));

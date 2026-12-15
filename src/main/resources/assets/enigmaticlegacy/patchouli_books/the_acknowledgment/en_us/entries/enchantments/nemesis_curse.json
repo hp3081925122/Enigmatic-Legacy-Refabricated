@@ -14,7 +14,7 @@
         },
 		{
             "type": "spotlight",
-			"item": "minecraft:diamond_sword[minecraft:enchantments={levels:{\"enigmaticlegacy:nemesis\":1}}]#1",
+			"item": "minecraft:diamond_sword[minecraft:enchantments={\"enigmaticlegacy:nemesis\":1}]#1",
 			"link_recipe": false,
 			"title": "book.enigmaticlegacy.entry.nemesis_curse.heading.1",
             "text": "book.enigmaticlegacy.entry.nemesis_curse.page.2"

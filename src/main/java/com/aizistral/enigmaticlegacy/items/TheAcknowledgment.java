@@ -5,15 +5,13 @@ import com.aizistral.enigmaticlegacy.helpers.ItemLoreHelper;
 import com.aizistral.enigmaticlegacy.items.generic.ItemBase;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -33,12 +31,13 @@ import vazkii.patchouli.api.PatchouliAPI;
 
 import javax.annotation.Nonnull;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /**
  * 启迪之书（鸣谢之书）：Patchouli 模组百科指南，同时具备武器攻击属性、灼烧击中及特定附魔过滤机制。
  */
 public class TheAcknowledgment extends ItemBase {
-    private static final ResourceLocation BOOK_ID = EnigmaticLegacy.id("the_acknowledgment");
+    private static final Identifier BOOK_ID = EnigmaticLegacy.id("the_acknowledgment");
     private boolean allowAllEnchantments = false;
 
     protected TheAcknowledgment(Properties props, String name, double attackDamage, double attackSpeed) {
@@ -49,7 +48,7 @@ public class TheAcknowledgment extends ItemBase {
     }
 
     public TheAcknowledgment() {
-        this(getDefaultProperties().rarity(Rarity.EPIC).stacksTo(1), BOOK_ID.getPath(), 3.5, -2.1);
+        this(getDefaultProperties().rarity(Rarity.EPIC).stacksTo(1).enchantable(24), BOOK_ID.getPath(), 3.5, -2.1);
     }
 
     public static boolean isOpen() {
@@ -65,8 +64,8 @@ public class TheAcknowledgment extends ItemBase {
 
         String akashicTomeNBT = "akashictome:displayName";
         CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
-        if (customData != null && customData.contains(akashicTomeNBT)) {
-            title = Component.literal(customData.copyTag().getString(akashicTomeNBT));
+        if (customData != null && customData.copyTag().contains(akashicTomeNBT)) {
+            title = Component.literal(customData.copyTag().getStringOr(akashicTomeNBT, ""));
         }
 
         return title;
@@ -81,26 +80,21 @@ public class TheAcknowledgment extends ItemBase {
     }
 
     @Override
-    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+    public void hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         target.igniteForSeconds(4);
-        return super.hurtEnemy(stack, target, attacker);
-    }
-
-    @Override
-    public int getEnchantmentValue() {
-        return 24;
+        super.hurtEnemy(stack, target, attacker);
     }
 
     @Nonnull
     @Override
-    public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
+    public InteractionResult use(Level world, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
 
         if (player instanceof ServerPlayer playerMP) {
             PatchouliAPI.get().openBookGUI(playerMP, BOOK_ID);
         }
 
-        return new InteractionResultHolder<>(InteractionResult.SUCCESS, stack);
+        return InteractionResult.SUCCESS;
     }
 
     /**
@@ -127,13 +121,8 @@ public class TheAcknowledgment extends ItemBase {
         return false;
     }
 
-    @Override
-    public boolean isEnchantable(ItemStack stack) {
-        return true;
-    }
-
     /**
-     * 供第 6 阶段附魔台 Mixin 过滤允许附魔列表。
+     * 供附魔台 Mixin 过滤允许附魔列表。
      */
     public boolean canApplyAtEnchantingTable(ItemStack stack, Holder<Enchantment> enchantment) {
         if (this.allowAllEnchantments) {
@@ -145,7 +134,7 @@ public class TheAcknowledgment extends ItemBase {
     @Override
     @Environment(EnvType.CLIENT)
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flag) {
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.theAcknowledgment1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.theAcknowledgment2");
         } else {

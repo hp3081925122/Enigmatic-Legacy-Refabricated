@@ -3,7 +3,8 @@ package com.aizistral.enigmaticlegacy.gui;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.TextAlignment;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.MultiLineLabel;
 import net.minecraft.client.gui.screens.Screen;
@@ -50,12 +51,13 @@ public class PermadeathScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         this.init();
 
-        super.render(graphics, mouseX, mouseY, partialTick);
-        graphics.drawCenteredString(this.font, this.title, this.width / 2,
-                this.height / 2 - this.textHeight / 2 - 9 * 2, 11184810);
-        this.message.renderCentered(graphics, this.width / 2, this.height / 2 - this.textHeight / 2);
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        graphics.centeredText(this.font, this.title, this.width / 2,
+                this.height / 2 - this.textHeight / 2 - 9 * 2, 0xFFAAAAAA);
+        this.message.visitLines(TextAlignment.CENTER, this.width / 2, this.height / 2 - this.textHeight / 2,
+                9, graphics.textRenderer());
     }
 }

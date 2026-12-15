@@ -7,13 +7,12 @@ import com.aizistral.enigmaticlegacy.registries.EnigmaticSounds;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlotGroup;
@@ -34,6 +33,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /**
  * 审判之剑（创造终极秒杀剑）：主手拥有无限攻击力与极高攻速，命中造成大范围连带必杀清场，可切换无掉落模式。
@@ -53,18 +53,16 @@ public class TheJudgement extends ItemBase {
                         .build()));
     }
 
-    @Override
     public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) {
         return !player.isCreative();
     }
 
     @Override
-    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
-        if (target.level().isClientSide) {
-            return false;
+    public void hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+        if (!(target.level() instanceof ServerLevel level)) {
+            return;
         }
 
-        Level level = target.level();
         boolean player = attacker instanceof Player;
         AABB box = target.getBoundingBox().inflate(64);
         DamageSource source = player ? level.damageSources().playerAttack((Player) attacker)
@@ -72,19 +70,17 @@ public class TheJudgement extends ItemBase {
 
         var targets = level.getEntitiesOfClass(LivingEntity.class, box, e -> e != attacker && e != target
                 && e.distanceToSqr(target) < ATTACK_RADIUS * ATTACK_RADIUS);
-        targets.forEach(t -> t.hurt(source, ATTACK_DAMAGE));
+        targets.forEach(t -> t.hurtServer(level, source, ATTACK_DAMAGE));
 
         if (this.noDrops(stack)) {
             var drops = level.getEntitiesOfClass(Entity.class, box, e -> (e instanceof ItemEntity
                     || e instanceof ExperienceOrb) && e.distanceToSqr(target) < ATTACK_RADIUS * ATTACK_RADIUS);
-            drops.forEach(e -> e.hurt(source, ATTACK_DAMAGE));
+            drops.forEach(e -> e.hurtServer(level, source, ATTACK_DAMAGE));
         }
-
-        return false;
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
+    public InteractionResult use(Level world, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         boolean prevNoDrops = this.noDrops(stack);
 
@@ -93,12 +89,12 @@ public class TheJudgement extends ItemBase {
                 : EnigmaticSounds.CHARGED_ON, SoundSource.PLAYERS, 1F, 0.8F + random.nextFloat() * 0.2F);
         player.swing(hand);
 
-        return new InteractionResultHolder<>(InteractionResult.SUCCESS, stack);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
-        return this.use(context.getLevel(), context.getPlayer(), context.getHand()).getResult();
+        return this.use(context.getLevel(), context.getPlayer(), context.getHand());
     }
 
     @Override
@@ -110,7 +106,7 @@ public class TheJudgement extends ItemBase {
     @Override
     @Environment(EnvType.CLIENT)
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             int mode = this.noDrops(stack) ? 1 : 0;
 
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.theJudgement1");

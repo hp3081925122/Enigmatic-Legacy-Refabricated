@@ -9,16 +9,16 @@ import com.aizistral.enigmaticlegacy.registries.EnigmaticDamageTypes;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
 import com.aizistral.omniconfig.wrappers.Omniconfig;
 import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
-import dev.emi.trinkets.api.SlotReference;
+import eu.pb4.trinkets.api.TrinketSlotAccess;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageType;
@@ -36,6 +36,7 @@ import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /**
  * 虚空珍珠：免疫所有常规药水、吞噬黑暗中的邻近生物、附带凋零反制与概率抵御致命伤害。
@@ -106,7 +107,7 @@ public class VoidPearl extends ItemSpellstoneCurio implements ISpellstone {
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.voidPearl1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.voidPearl2");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
@@ -136,7 +137,7 @@ public class VoidPearl extends ItemSpellstoneCurio implements ISpellstone {
     }
 
     @Override
-    public void tick(ItemStack stack, SlotReference slot, LivingEntity entity) {
+    public void tick(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
         if (entity.getAirSupply() < 300) {
             entity.setAirSupply(300);
         }
@@ -152,8 +153,8 @@ public class VoidPearl extends ItemSpellstoneCurio implements ISpellstone {
                     continue;
                 }
             } else {
-                ResourceLocation key = BuiltInRegistries.MOB_EFFECT.getKey(effect.getEffect().value());
-                if (ResourceLocation.fromNamespaceAndPath("mana-and-artifice", "chrono-exhaustion").equals(key)) {
+                Identifier key = BuiltInRegistries.MOB_EFFECT.getKey(effect.getEffect().value());
+                if (Identifier.fromNamespaceAndPath("mana-and-artifice", "chrono-exhaustion").equals(key)) {
                     continue;
                 }
             }
@@ -161,7 +162,7 @@ public class VoidPearl extends ItemSpellstoneCurio implements ISpellstone {
             entity.removeEffect(effect.getEffect());
         }
 
-        if (entity.tickCount % 10 == 0 && !entity.level().isClientSide) {
+        if (entity.tickCount % 10 == 0 && !entity.level().isClientSide()) {
             List<LivingEntity> entities = entity.level().getEntitiesOfClass(LivingEntity.class,
                     new AABB(entity.getX() - shadowRange.getValue(), entity.getY() - shadowRange.getValue(), entity.getZ() - shadowRange.getValue(),
                             entity.getX() + shadowRange.getValue(), entity.getY() + shadowRange.getValue(), entity.getZ() + shadowRange.getValue()));
@@ -185,8 +186,9 @@ public class VoidPearl extends ItemSpellstoneCurio implements ISpellstone {
                         continue;
                     }
 
-                    if (!(entity instanceof Player player) || !(victim instanceof Player pVictim) || player.canHarmPlayer(pVictim)) {
-                        boolean attack = victim.hurt(victim.damageSources().source(EnigmaticDamageTypes.DARKNESS, entity),
+                    if ((!(entity instanceof Player player) || !(victim instanceof Player pVictim) || player.canHarmPlayer(pVictim))
+                            && entity.level() instanceof ServerLevel serverLevel) {
+                        boolean attack = victim.hurtServer(serverLevel, victim.damageSources().source(EnigmaticDamageTypes.DARKNESS, entity),
                                 (float) baseDarknessDamage.getValue());
 
                         if (attack) {
@@ -194,10 +196,10 @@ public class VoidPearl extends ItemSpellstoneCurio implements ISpellstone {
                                     1.0F, (float) (0.3F + (Math.random() * 0.4D)));
 
                             victim.addEffect(new MobEffectInstance(MobEffects.WITHER, 80, 1, false, true));
-                            victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 2, false, true));
+                            victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 100, 2, false, true));
                             victim.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 100, 0, false, true));
                             victim.addEffect(new MobEffectInstance(MobEffects.HUNGER, 160, 2, false, true));
-                            victim.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 100, 3, false, true));
+                            victim.addEffect(new MobEffectInstance(MobEffects.MINING_FATIGUE, 100, 3, false, true));
                         }
                     }
                 }

@@ -12,24 +12,12 @@
     "EPE"
   ],
   "key": {
-    "X": {
-      "item": "enigmaticlegacy:golden_ring"
-    },
-    "H": {
-      "item": "enigmaticlegacy:cosmic_heart"
-    },
-    "E": {
-      "item": "enigmaticlegacy:evil_essence"
-    },
-    "A": {
-      "item": "enigmaticlegacy:abyssal_heart"
-    },
-    "P": {
-      "item": "enigmaticlegacy:void_pearl"
-    },
-    "N": {
-      "item": "minecraft:netherite_ingot"
-    }
+    "X": "enigmaticlegacy:golden_ring",
+    "H": "enigmaticlegacy:cosmic_heart",
+    "E": "enigmaticlegacy:evil_essence",
+    "A": "enigmaticlegacy:abyssal_heart",
+    "P": "enigmaticlegacy:void_pearl",
+    "N": "minecraft:netherite_ingot"
   },
   "result": {
     "id": "enigmaticlegacy:desolation_ring"

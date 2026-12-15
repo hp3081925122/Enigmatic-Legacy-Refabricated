@@ -17,7 +17,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -27,7 +26,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
@@ -57,8 +56,8 @@ public class UltimatePotionBase extends ItemBase implements IAdvancedPotionItem 
     }
 
     @Override
-    public String getDescriptionId(ItemStack stack) {
-        return this.getDescriptionId() + ".effect." + PotionHelper.getAdvancedPotion(stack).getId();
+    public Component getName(ItemStack stack) {
+        return Component.translatable(this.getDescriptionId() + ".effect." + PotionHelper.getAdvancedPotion(stack).getId());
     }
 
     @Override
@@ -105,10 +104,10 @@ public class UltimatePotionBase extends ItemBase implements IAdvancedPotionItem 
             CriteriaTriggers.CONSUME_ITEM.trigger(serverPlayer, stack);
         }
 
-        if (!worldIn.isClientSide) {
+        if (worldIn instanceof net.minecraft.server.level.ServerLevel serverLevel) {
             for (MobEffectInstance effectinstance : effectList) {
                 if (effectinstance.getEffect().value().isInstantenous()) {
-                    effectinstance.getEffect().value().applyInstantenousEffect(player, player, entityLiving, effectinstance.getAmplifier(), 1.0D);
+                    effectinstance.getEffect().value().applyInstantenousEffect(serverLevel, player, player, entityLiving, effectinstance.getAmplifier(), 1.0D);
                 } else {
                     entityLiving.addEffect(new MobEffectInstance(effectinstance));
                 }
@@ -138,14 +137,14 @@ public class UltimatePotionBase extends ItemBase implements IAdvancedPotionItem 
     }
 
     @Override
-    public UseAnim getUseAnimation(ItemStack stack) {
-        return UseAnim.DRINK;
+    public ItemUseAnimation getUseAnimation(ItemStack stack) {
+        return ItemUseAnimation.DRINK;
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level worldIn, Player playerIn, InteractionHand handIn) {
+    public InteractionResult use(Level worldIn, Player playerIn, InteractionHand handIn) {
         playerIn.startUsingItem(handIn);
-        return new InteractionResultHolder<>(InteractionResult.SUCCESS, playerIn.getItemInHand(handIn));
+        return InteractionResult.SUCCESS;
     }
 
     @Override

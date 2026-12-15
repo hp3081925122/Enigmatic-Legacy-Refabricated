@@ -1,7 +1,7 @@
 package com.aizistral.enigmaticlegacy.handlers;
 
 import com.aizistral.enigmaticlegacy.crafting.HiddenRecipe;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import vazkii.patchouli.api.IComponentProcessor;
@@ -17,7 +17,7 @@ public class HiddenRecipeProcessor implements IComponentProcessor {
 
     @Override
     public void setup(Level level, IVariableProvider variables) {
-        ResourceLocation recipeId = ResourceLocation.parse(variables.get("recipe", level.registryAccess()).asString());
+        Identifier recipeId = Identifier.parse(variables.get("recipe", level.registryAccess()).asString());
         var recipe = HiddenRecipe.getRecipe(recipeId);
 
         this.grid = recipe.getKey();

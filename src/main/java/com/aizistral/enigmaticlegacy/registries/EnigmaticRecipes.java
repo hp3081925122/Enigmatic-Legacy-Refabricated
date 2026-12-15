@@ -39,9 +39,9 @@ public class EnigmaticRecipes {
         OBLIVION_STONE_COMBINE = register("void_stone_combine", OblivionStoneCombineRecipe.SERIALIZER);
         BIND_TO_PLAYER = register("bind_to_player", BindToPlayerRecipe.SERIALIZER);
         HIDDEN_SHAPED = register("crafting_shaped_hidden", HiddenRecipe.SERIALIZER);
-        SHAPELESS_NO_RETURN = register("shapeless_no_return_craft", new ShapelessNoReturnRecipe.Serializer());
-        CURSED_SHAPED = register("crafting_shaped_cursed", new CursedShapedRecipe.Serializer());
-        BLESSED_SHAPED = register("crafting_shaped_blessed", new BlessedShapedRecipe.Serializer());
+        SHAPELESS_NO_RETURN = register("shapeless_no_return_craft", ShapelessNoReturnRecipe.SERIALIZER);
+        CURSED_SHAPED = register("crafting_shaped_cursed", CursedShapedRecipe.SERIALIZER);
+        BLESSED_SHAPED = register("crafting_shaped_blessed", BlessedShapedRecipe.SERIALIZER);
     }
 
     private static <T extends RecipeSerializer<?>> T register(String id, T serializer) {

@@ -6,7 +6,6 @@ import com.aizistral.enigmaticlegacy.items.generic.ItemBase;
 import com.google.common.base.Objects;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -16,6 +15,7 @@ import net.minecraft.world.item.TooltipFlag;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /**
  * 灵魂罗盘：在服务端同步最近灵魂水晶坐标，指针动画由第 7 阶段客户端模型属性驱动。
@@ -58,7 +58,7 @@ public class SoulCompass extends ItemBase implements ICursed {
     @Override
     @Environment(EnvType.CLIENT)
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flag) {
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.soulCompass1");
         } else {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.holdShift");

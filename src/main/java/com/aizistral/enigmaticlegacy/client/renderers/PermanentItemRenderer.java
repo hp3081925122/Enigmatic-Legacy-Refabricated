@@ -7,126 +7,86 @@ import com.mojang.math.Axis;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.ItemRenderer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.entity.ItemEntityRenderer;
+import net.minecraft.client.renderer.entity.state.ItemClusterRenderState;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.util.Mth;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
-
-import java.util.Random;
+import net.minecraft.world.phys.AABB;
 
 /**
  * 永久掉落物实体渲染器：复刻原版物品掉落物漂浮旋转效果，并对永久水晶放大至 1.25 倍。
  */
 @Environment(EnvType.CLIENT)
-@SuppressWarnings({"deprecation", "unused"})
-public class PermanentItemRenderer extends EntityRenderer<PermanentItemEntity> {
-    private final ItemRenderer itemRenderer;
-    private final Random random = new Random();
+public class PermanentItemRenderer extends EntityRenderer<PermanentItemEntity, PermanentItemRenderer.PermanentItemRenderState> {
+    private final ItemModelResolver itemModelResolver;
+    private final RandomSource random = RandomSource.create();
 
-    public PermanentItemRenderer(EntityRendererProvider.Context context, ItemRenderer itemRenderer) {
+    public PermanentItemRenderer(EntityRendererProvider.Context context) {
         super(context);
-        this.itemRenderer = itemRenderer;
+        this.itemModelResolver = context.getItemModelResolver();
         this.shadowRadius = 0.15F;
         this.shadowStrength = 0.75F;
     }
 
-    protected int getModelCount(ItemStack stack) {
-        int i = 1;
-        if (stack.getCount() > 48) {
-            i = 5;
-        } else if (stack.getCount() > 32) {
-            i = 4;
-        } else if (stack.getCount() > 16) {
-            i = 3;
-        } else if (stack.getCount() > 1) {
-            i = 2;
-        }
-        return i;
+    @Override
+    public PermanentItemRenderState createRenderState() {
+        return new PermanentItemRenderState();
     }
 
     @Override
-    public void render(PermanentItemEntity entityIn, float entityYaw, float partialTicks,
-                       PoseStack poseStack, MultiBufferSource bufferIn, int packedLightIn) {
-        if (Minecraft.getInstance().player != null && !Minecraft.getInstance().player.isAlive()
-                && Math.sqrt(entityIn.distanceToSqr(
-                Minecraft.getInstance().player.getX(),
-                Minecraft.getInstance().player.getEyeY(),
-                Minecraft.getInstance().player.getZ())) <= 1.0D) {
+    public void extractRenderState(PermanentItemEntity entity, PermanentItemRenderState state, float partialTick) {
+        super.extractRenderState(entity, state, partialTick);
+        ItemStack stack = entity.getItem();
+        state.extractItemGroupRenderState(entity, stack, this.itemModelResolver);
+        state.isCrystal = stack.getItem() instanceof IPermanentCrystal;
+        state.bobOffset = entity.hoverStart;
+        state.spin = entity.getItemHover(partialTick);
+        state.ageForBob = entity.getAge() + partialTick;
+        state.skipRender = Minecraft.getInstance().player != null
+                && !Minecraft.getInstance().player.isAlive()
+                && Math.sqrt(entity.distanceToSqr(
+                        Minecraft.getInstance().player.getX(),
+                        Minecraft.getInstance().player.getEyeY(),
+                        Minecraft.getInstance().player.getZ())) <= 1.0D;
+    }
+
+    @Override
+    public void submit(PermanentItemRenderState state, PoseStack poseStack, SubmitNodeCollector nodeCollector,
+                       CameraRenderState cameraRenderState) {
+        if (state.skipRender || state.item.isEmpty()) {
             return;
         }
 
         poseStack.pushPose();
-        ItemStack itemstack = entityIn.getItem();
 
-        if (itemstack.getItem() instanceof IPermanentCrystal) {
-            poseStack.scale(1.25f, 1.25f, 1.25f);
-            poseStack.translate(0, -0.1125d, 0);
+        if (state.isCrystal) {
+            poseStack.scale(1.25F, 1.25F, 1.25F);
+            poseStack.translate(0.0D, -0.1125D, 0.0D);
         }
 
-        int i = itemstack.isEmpty() ? 187 : Item.getId(itemstack.getItem()) + itemstack.getDamageValue();
-        this.random.setSeed(i);
-        BakedModel bakedModel = this.itemRenderer.getModel(itemstack, entityIn.level(), null, entityIn.getId());
-        boolean isGui3d = bakedModel.isGui3d();
-        int modelCount = this.getModelCount(itemstack);
-        float bob = Mth.sin((entityIn.getAge() + partialTicks) / 10.0F + entityIn.hoverStart) * 0.1F + 0.1F;
-        float groundScaleY = this.shouldBob() ? bakedModel.getTransforms().getTransform(ItemDisplayContext.GROUND).scale.y() : 0;
-        poseStack.translate(0.0D, bob + 0.25F * groundScaleY, 0.0D);
-        float spin = entityIn.getItemHover(partialTicks);
-        poseStack.mulPose(Axis.YP.rotation(spin));
+        AABB box = state.item.getModelBoundingBox();
+        float halfHeight = -((float) box.minY) + 0.0625F;
+        float bob = Mth.sin(state.ageForBob / 10.0F + state.bobOffset) * 0.1F + 0.1F;
+        poseStack.translate(0.0F, bob + halfHeight, 0.0F);
+        poseStack.mulPose(Axis.YP.rotation(state.spin));
 
-        if (!isGui3d) {
-            float offsetX = -0.0F * (modelCount - 1) * 0.5F;
-            float offsetY = -0.0F * (modelCount - 1) * 0.5F;
-            float offsetZ = -0.09375F * (modelCount - 1) * 0.5F;
-            poseStack.translate(offsetX, offsetY, offsetZ);
-        }
-
-        for (int k = 0; k < modelCount; ++k) {
-            poseStack.pushPose();
-            if (k > 0) {
-                if (isGui3d) {
-                    float dx = (this.random.nextFloat() * 2.0F - 1.0F) * 0.15F;
-                    float dy = (this.random.nextFloat() * 2.0F - 1.0F) * 0.15F;
-                    float dz = (this.random.nextFloat() * 2.0F - 1.0F) * 0.15F;
-                    poseStack.translate(this.shouldSpreadItems() ? dx : 0, this.shouldSpreadItems() ? dy : 0,
-                            this.shouldSpreadItems() ? dz : 0);
-                } else {
-                    float dx = (this.random.nextFloat() * 2.0F - 1.0F) * 0.15F * 0.5F;
-                    float dy = (this.random.nextFloat() * 2.0F - 1.0F) * 0.15F * 0.5F;
-                    poseStack.translate(this.shouldSpreadItems() ? dx : 0, this.shouldSpreadItems() ? dy : 0, 0.0D);
-                }
-            }
-
-            this.itemRenderer.render(itemstack, ItemDisplayContext.GROUND, false, poseStack, bufferIn,
-                    packedLightIn, OverlayTexture.NO_OVERLAY, bakedModel);
-            poseStack.popPose();
-            if (!isGui3d) {
-                poseStack.translate(0.0, 0.0, 0.09375F);
-            }
-        }
+        ItemEntityRenderer.submitMultipleFromCount(poseStack, nodeCollector, state.lightCoords, state, this.random, box);
 
         poseStack.popPose();
-        super.render(entityIn, entityYaw, partialTicks, poseStack, bufferIn, packedLightIn);
+        super.submit(state, poseStack, nodeCollector, cameraRenderState);
     }
 
-    @Override
-    public ResourceLocation getTextureLocation(PermanentItemEntity entity) {
-        return TextureAtlas.LOCATION_BLOCKS;
-    }
-
-    public boolean shouldSpreadItems() {
-        return true;
-    }
-
-    public boolean shouldBob() {
-        return true;
+    public static class PermanentItemRenderState extends ItemClusterRenderState {
+        public float bobOffset;
+        public float spin;
+        public float ageForBob;
+        public boolean isCrystal;
+        public boolean skipRender;
     }
 }

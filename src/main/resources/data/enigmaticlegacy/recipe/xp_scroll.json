@@ -12,24 +12,12 @@
     "BGB"
   ],
   "key": {
-    "X": {
-      "item": "enigmaticlegacy:thicc_scroll"
-    },
-    "F": {
-      "item": "minecraft:feather"
-    },
-    "I": {
-      "item": "minecraft:ink_sac"
-    },
-    "B": {
-      "item": "minecraft:experience_bottle"
-    },
-    "E": {
-      "item": "minecraft:ender_eye"
-    },
-    "G": {
-      "item": "minecraft:emerald"
-    }
+    "X": "enigmaticlegacy:thicc_scroll",
+    "F": "minecraft:feather",
+    "I": "minecraft:ink_sac",
+    "B": "minecraft:experience_bottle",
+    "E": "minecraft:ender_eye",
+    "G": "minecraft:emerald"
   },
   "result": {
     "id": "enigmaticlegacy:xp_scroll"

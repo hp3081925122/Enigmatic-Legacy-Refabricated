@@ -3,10 +3,10 @@ package com.aizistral.enigmaticlegacy.triggers;
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.advancements.critereon.ContextAwarePredicate;
-import net.minecraft.advancements.critereon.EntityPredicate;
-import net.minecraft.advancements.critereon.SimpleCriterionTrigger;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.advancements.criterion.ContextAwarePredicate;
+import net.minecraft.advancements.criterion.EntityPredicate;
+import net.minecraft.advancements.criterion.SimpleCriterionTrigger;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.Optional;
@@ -15,7 +15,7 @@ import java.util.Optional;
  * 佩戴荒芜之戒成就触发器。
  */
 public class DesolationRingEquippedTrigger extends SimpleCriterionTrigger<DesolationRingEquippedTrigger.Instance> {
-    public static final ResourceLocation ID = EnigmaticLegacy.id("equip_desolation_ring");
+    public static final Identifier ID = EnigmaticLegacy.id("equip_desolation_ring");
     public static final DesolationRingEquippedTrigger INSTANCE = new DesolationRingEquippedTrigger();
 
     private DesolationRingEquippedTrigger() {

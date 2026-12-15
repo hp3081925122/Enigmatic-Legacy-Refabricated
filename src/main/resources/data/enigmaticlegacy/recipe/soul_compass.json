@@ -12,24 +12,12 @@
     "GCI"
   ],
   "key": {
-    "B": {
-      "item": "minecraft:blaze_powder"
-    },
-    "S": {
-      "item": "minecraft:soul_lantern"
-    },
-    "I": {
-      "item": "minecraft:netherite_ingot"
-    },
-    "G": {
-      "item": "minecraft:gold_ingot"
-    },
-    "C": {
-      "item": "enigmaticlegacy:twisted_heart"
-    },
-    "X": {
-      "item": "minecraft:compass"
-    }
+    "B": "minecraft:blaze_powder",
+    "S": "minecraft:soul_lantern",
+    "I": "minecraft:netherite_ingot",
+    "G": "minecraft:gold_ingot",
+    "C": "enigmaticlegacy:twisted_heart",
+    "X": "minecraft:compass"
   },
   "result": {
     "id": "enigmaticlegacy:soul_compass"

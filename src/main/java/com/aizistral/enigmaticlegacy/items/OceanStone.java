@@ -15,12 +15,11 @@ import com.aizistral.omniconfig.wrappers.Omniconfig;
 import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
-import dev.emi.trinkets.api.SlotReference;
+import eu.pb4.trinkets.api.TrinketSlotAccess;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -43,6 +42,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /**
  * 海洋意志（深海圣石）：提供窒息免疫、火焰抗性、水下自由呼吸与夜视、水下零重力及游泳加速（游泳倍率由第 6 阶段 LivingEntity Mixin 挂载）。
@@ -127,7 +127,7 @@ public class OceanStone extends ItemSpellstoneCurio implements ISpellstone {
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.oceanStone1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.oceanStone2");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
@@ -161,9 +161,9 @@ public class OceanStone extends ItemSpellstoneCurio implements ISpellstone {
             return;
         }
 
-        if (!player.level().dimension().location().toString().equals("minecraft:the_end")
-                && !player.level().dimension().location().toString().equals("minecraft:the_nether")) {
-            if (!world.getLevelData().isThundering()) {
+        if (!player.level().dimension().identifier().toString().equals("minecraft:the_end")
+                && !player.level().dimension().identifier().toString().equals("minecraft:the_nether")) {
+            if (world instanceof ServerLevel serverworld && !serverworld.getWeatherData().isThundering()) {
                 boolean paybackReceived = false;
 
                 if (ExperienceHelper.getPlayerXP(player) >= this.xpCostBase * 2) {
@@ -172,10 +172,13 @@ public class OceanStone extends ItemSpellstoneCurio implements ISpellstone {
                 }
 
                 if (paybackReceived) {
-                    if (world instanceof ServerLevel serverworld) {
-                        int thunderstormTime = (int) (10000 + (Math.random() * 20000));
-                        serverworld.setWeatherParameters(0, thunderstormTime, true, true);
-                    }
+                    int thunderstormTime = (int) (10000 + (Math.random() * 20000));
+                    var weather = serverworld.getWeatherData();
+                    weather.setClearWeatherTime(0);
+                    weather.setRainTime(thunderstormTime);
+                    weather.setThunderTime(thunderstormTime);
+                    weather.setRaining(true);
+                    weather.setThundering(true);
 
                     world.playSound(null, player.blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.NEUTRAL, 2.0F, (float) (0.7F + (Math.random() * 0.3D)));
                     SuperpositionHandler.setSpellstoneCooldown(player, this.getCooldown(player));
@@ -185,16 +188,16 @@ public class OceanStone extends ItemSpellstoneCurio implements ISpellstone {
     }
 
     @Override
-    public void onUnequip(ItemStack stack, SlotReference slot, LivingEntity entity) {
-        if (!entity.level().isClientSide) {
+    public void onUnequip(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
+        if (!entity.level().isClientSide()) {
             EnigmaticItems.MINING_CHARM.removeNightVisionEffect(entity, this.nightVisionDuration);
             entity.getAttributes().removeAttributeModifiers(this.createAttributeMap(entity));
         }
     }
 
     @Override
-    public void tick(ItemStack stack, SlotReference slot, LivingEntity entity) {
-        if (!entity.level().isClientSide) {
+    public void tick(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
+        if (!entity.level().isClientSide()) {
             if (SuperpositionHandler.hasCurio(entity, EnigmaticItems.OCEAN_STONE)) {
                 if (entity.isEyeInFluid(FluidTags.WATER)) {
                     EnigmaticEventHandler.isApplyingNightVision = true;

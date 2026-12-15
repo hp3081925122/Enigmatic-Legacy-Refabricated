@@ -5,7 +5,7 @@ import com.aizistral.enigmaticlegacy.fabric.EnigmaticRuntimeHooks;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import vazkii.patchouli.client.base.PersistentData;
 import vazkii.patchouli.client.base.PersistentData.BookData;
@@ -19,17 +19,17 @@ import vazkii.patchouli.common.book.BookRegistry;
 @Environment(EnvType.CLIENT)
 public class PatchouliHelper {
 
-    protected static Book getBook(ResourceLocation location) {
+    protected static Book getBook(Identifier location) {
         return BookRegistry.INSTANCE.books.get(location);
     }
 
     public static Book getAknowledgment() {
         Item item = EnigmaticRuntimeHooks.getAcknowledgmentItem.get();
-        ResourceLocation id = item != null ? BuiltInRegistries.ITEM.getKey(item) : EnigmaticLegacy.id("the_acknowledgment");
+        Identifier id = item != null ? BuiltInRegistries.ITEM.getKey(item) : EnigmaticLegacy.id("the_acknowledgment");
         return PatchouliHelper.getBook(id);
     }
 
-    private static void setEntryState(ResourceLocation entryLocation, boolean read) {
+    private static void setEntryState(Identifier entryLocation, boolean read) {
         Book theBook = PatchouliHelper.getAknowledgment();
         if (theBook == null || theBook.getContents() == null) {
             return;
@@ -50,11 +50,11 @@ public class PatchouliHelper {
         }
     }
 
-    public static void markEntryUnread(ResourceLocation entryLocation) {
+    public static void markEntryUnread(Identifier entryLocation) {
         PatchouliHelper.setEntryState(entryLocation, false);
     }
 
-    public static void markEntryRead(ResourceLocation entryLocation) {
+    public static void markEntryRead(Identifier entryLocation) {
         PatchouliHelper.setEntryState(entryLocation, true);
     }
 
@@ -63,7 +63,7 @@ public class PatchouliHelper {
         if (theBook == null || theBook.getContents() == null) {
             return;
         }
-        for (ResourceLocation location : theBook.getContents().entries.keySet()) {
+        for (Identifier location : theBook.getContents().entries.keySet()) {
             PatchouliHelper.markEntryRead(location);
         }
     }
@@ -73,7 +73,7 @@ public class PatchouliHelper {
         if (theBook == null || theBook.getContents() == null) {
             return;
         }
-        for (ResourceLocation location : theBook.getContents().entries.keySet()) {
+        for (Identifier location : theBook.getContents().entries.keySet()) {
             PatchouliHelper.markEntryUnread(location);
         }
     }

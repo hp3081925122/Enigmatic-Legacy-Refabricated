@@ -11,19 +11,19 @@ import com.aizistral.enigmaticlegacy.registries.EnigmaticSounds;
 import com.aizistral.enigmaticlegacy.triggers.RevelationGainTrigger;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -33,6 +33,7 @@ import net.minecraft.world.level.Level;
 
 import javax.annotation.Nonnull;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /**
  * 启示录（破烂/枯萎/腐化典籍）：阅读可永久累计启示点数并获得经验，同时记录已阅读玩家列表。
@@ -75,14 +76,14 @@ public class RevelationTome extends ItemBase {
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level worldIn, Entity entityIn, int itemSlot, boolean isSelected) {
+    public void inventoryTick(ItemStack stack, ServerLevel worldIn, Entity entityIn, EquipmentSlot slot) {
         if (entityIn instanceof ServerPlayer) {
             ItemNBTHelper.setUUID(stack, lastHolderTag, entityIn.getUUID());
         }
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
+    public InteractionResult use(Level world, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         player.startUsingItem(hand);
 
@@ -106,16 +107,16 @@ public class RevelationTome extends ItemBase {
             }
 
             player.swing(hand);
-            return new InteractionResultHolder<>(InteractionResult.SUCCESS, stack);
+            return InteractionResult.SUCCESS;
         }
 
-        return new InteractionResultHolder<>(InteractionResult.PASS, stack);
+        return InteractionResult.PASS;
     }
 
     @Override
     @Environment(EnvType.CLIENT)
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.revelationTome1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.revelationTome2");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.revelationTome3");
@@ -158,13 +159,11 @@ public class RevelationTome extends ItemBase {
         boolean haveReadBefore = false;
 
         CompoundTag nbt = ItemNBTHelper.getNBT(tome);
-        Tag uncheckedList = nbt.contains(RevelationTome.formerReadersTag) ? nbt.get(RevelationTome.formerReadersTag) : new ListTag();
-        if (uncheckedList instanceof ListTag list) {
-            for (Tag entry : list) {
-                if (entry.getAsString().equals(player.getGameProfile().getName())) {
-                    haveReadBefore = true;
-                    break;
-                }
+        ListTag list = nbt.getListOrEmpty(RevelationTome.formerReadersTag);
+        for (Tag entry : list) {
+            if (entry.asString().orElse("").equals(player.getScoreboardName())) {
+                haveReadBefore = true;
+                break;
             }
         }
 
@@ -173,10 +172,8 @@ public class RevelationTome extends ItemBase {
 
     public static void markRead(Player player, ItemStack tome) {
         ItemNBTHelper.updateNBT(tome, nbt -> {
-            ListTag list = (nbt.get(RevelationTome.formerReadersTag) instanceof ListTag)
-                    ? nbt.getList(RevelationTome.formerReadersTag, Tag.TAG_STRING) : new ListTag();
-
-            list.add(StringTag.valueOf(player.getGameProfile().getName()));
+            ListTag list = nbt.getListOrEmpty(RevelationTome.formerReadersTag).copy();
+            list.add(StringTag.valueOf(player.getScoreboardName()));
             nbt.put(RevelationTome.formerReadersTag, list);
         });
     }

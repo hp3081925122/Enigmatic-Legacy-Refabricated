@@ -6,12 +6,14 @@ import com.aizistral.enigmaticlegacy.items.ForbiddenFruit;
 import com.aizistral.enigmaticlegacy.items.OceanStone;
 import com.aizistral.enigmaticlegacy.objects.TransientPlayerData;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
-import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.contextualbar.ContextualBarRenderer;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.language.I18n;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
@@ -19,6 +21,7 @@ import net.minecraft.world.level.material.Fluid;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -39,27 +42,39 @@ public class MixinGui {
     @Shadow
     private int tickCount;
 
-    @Inject(method = "renderExperienceBar", at = @At("HEAD"), cancellable = true)
-    private void onRenderExperienceBar(GuiGraphics graphics, int x, CallbackInfo info) {
+    @Unique
+    private boolean enigmatic$shouldShowFireBar() {
         Player player = this.minecraft.player;
         if (player == null) {
-            return;
+            return false;
         }
         TransientPlayerData data = TransientPlayerData.get(player);
-        if (data.getFireImmunityTimer() <= 0 || !SuperpositionHandler.hasCurio(player, EnigmaticItems.BLAZING_CORE)) {
+        return data.getFireImmunityTimer() > 0 && SuperpositionHandler.hasCurio(player, EnigmaticItems.BLAZING_CORE);
+    }
+
+    @Redirect(method = "extractHotbarAndDecorations",
+            at = @At(value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/contextualbar/ContextualBarRenderer;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
+    private void onExtractContextualBarBackground(ContextualBarRenderer renderer, GuiGraphicsExtractor graphics,
+                                                  DeltaTracker deltaTracker) {
+        if (!this.enigmatic$shouldShowFireBar()) {
+            renderer.extractBackground(graphics, deltaTracker);
             return;
         }
 
-        float partialTick = this.minecraft.getTimer().getGameTimeDeltaPartialTick(false);
+        Player player = this.minecraft.player;
+        TransientPlayerData data = TransientPlayerData.get(player);
+        float partialTick = deltaTracker.getGameTimeDeltaPartialTick(false);
         float barFiller = data.getFireImmunityFraction(partialTick);
-        info.cancel();
 
-        RenderSystem.setShaderTexture(0, EnigmaticEventHandler.FIREBAR_LOCATION);
-        int fillWidth = (int) (barFiller * 183.0F);
+        int x = renderer.left(this.minecraft.getWindow());
         int topY = graphics.guiHeight() - 32 + 3;
-        graphics.blit(EnigmaticEventHandler.FIREBAR_LOCATION, x, topY, 0, 0, 182, 5, 256, 256);
+        int fillWidth = (int) (barFiller * 183.0F);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, EnigmaticEventHandler.FIREBAR_LOCATION,
+                x, topY, 0.0F, 0.0F, 182, 5, 256, 256);
         if (fillWidth > 0) {
-            graphics.blit(EnigmaticEventHandler.FIREBAR_LOCATION, x, topY, 0, 5, fillWidth, 5, 256, 256);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, EnigmaticEventHandler.FIREBAR_LOCATION,
+                    x, topY, 0.0F, 5.0F, fillWidth, 5, 256, 256);
         }
 
         String title = I18n.get("gui.enigmaticlegacy.blazing_core_bar_title");
@@ -73,15 +88,26 @@ public class MixinGui {
             // 未自定义偏移量时沿用默认居中坐标
         }
 
-        int boundaryColor = 5832704;
-        graphics.drawString(this.minecraft.font, title, titleX + 1, titleY, boundaryColor, false);
-        graphics.drawString(this.minecraft.font, title, titleX - 1, titleY, boundaryColor, false);
-        graphics.drawString(this.minecraft.font, title, titleX, titleY + 1, boundaryColor, false);
-        graphics.drawString(this.minecraft.font, title, titleX, titleY - 1, boundaryColor, false);
-        graphics.drawString(this.minecraft.font, title, titleX, titleY, 16770638, false);
+        int boundaryColor = 0xFF000000 | 5832704;
+        int textColor = 0xFF000000 | 16770638;
+        graphics.text(this.minecraft.font, title, titleX + 1, titleY, boundaryColor, false);
+        graphics.text(this.minecraft.font, title, titleX - 1, titleY, boundaryColor, false);
+        graphics.text(this.minecraft.font, title, titleX, titleY + 1, boundaryColor, false);
+        graphics.text(this.minecraft.font, title, titleX, titleY - 1, boundaryColor, false);
+        graphics.text(this.minecraft.font, title, titleX, titleY, textColor, false);
     }
 
-    @Redirect(method = "renderPlayerHealth",
+    @Redirect(method = "extractHotbarAndDecorations",
+            at = @At(value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/contextualbar/ContextualBarRenderer;extractExperienceLevel(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;I)V"))
+    private void onExtractExperienceLevel(GuiGraphicsExtractor graphics, Font font, int level) {
+        if (this.enigmatic$shouldShowFireBar()) {
+            return;
+        }
+        ContextualBarRenderer.extractExperienceLevel(graphics, font, level);
+    }
+
+    @Redirect(method = "extractAirBubbles",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;isEyeInFluid(Lnet/minecraft/tags/TagKey;)Z"))
     private boolean onIsEyeInWaterForAirBar(Player player, TagKey<Fluid> tag) {
         if (shouldHideOxygenBar(player)) {
@@ -90,7 +116,7 @@ public class MixinGui {
         return player.isEyeInFluid(tag);
     }
 
-    @Redirect(method = "renderPlayerHealth",
+    @Redirect(method = "extractAirBubbles",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;getAirSupply()I"))
     private int onGetAirSupplyForAirBar(Player player) {
         if (shouldHideOxygenBar(player)) {
@@ -99,6 +125,7 @@ public class MixinGui {
         return player.getAirSupply();
     }
 
+    @Unique
     private static boolean shouldHideOxygenBar(Player player) {
         return OceanStone.preventOxygenBarRender.getValue()
                 && (SuperpositionHandler.hasCurio(player, EnigmaticItems.OCEAN_STONE)
@@ -106,8 +133,8 @@ public class MixinGui {
                 || SuperpositionHandler.hasCurio(player, EnigmaticItems.THE_CUBE));
     }
 
-    @Inject(method = "renderFood", at = @At("HEAD"), cancellable = true)
-    private void onRenderFood(GuiGraphics graphics, Player player, int y, int x, CallbackInfo info) {
+    @Inject(method = "extractFood", at = @At("HEAD"), cancellable = true)
+    private void onExtractFood(GuiGraphicsExtractor graphics, Player player, int y, int x, CallbackInfo info) {
         if (!EnigmaticItems.FORBIDDEN_FRUIT.haveConsumedFruit(player)) {
             return;
         }
@@ -122,8 +149,6 @@ public class MixinGui {
         }
 
         info.cancel();
-        RenderSystem.enableBlend();
-        RenderSystem.setShaderTexture(0, EnigmaticEventHandler.ICONS_LOCATION);
 
         FoodData stats = player.getFoodData();
         int foodLevel = stats.getFoodLevel();
@@ -136,10 +161,8 @@ public class MixinGui {
                 iconY = y + (EnigmaticEventHandler.THEY_SEE_ME_ROLLIN.nextInt(3) - 1);
             }
 
-            graphics.blit(EnigmaticEventHandler.ICONS_LOCATION, iconX, iconY, 0, 0, 9, 9);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, EnigmaticEventHandler.ICONS_LOCATION,
+                    iconX, iconY, 0.0F, 0.0F, 9, 9, 256, 256);
         }
-
-        RenderSystem.disableBlend();
-        RenderSystem.setShaderTexture(0, ResourceLocation.withDefaultNamespace("textures/gui/icons.png"));
     }
 }

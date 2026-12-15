@@ -22,6 +22,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -29,7 +30,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
+import net.minecraft.world.entity.projectile.hurtingprojectile.AbstractHurtingProjectile;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
@@ -43,6 +44,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * 终极凋灵之首投射物实体（自动追踪、自定义破坏爆炸与无敌帧清除）。
@@ -169,7 +171,7 @@ public class UltimateWitherSkullEntity extends AbstractHurtingProjectile {
             }
         }
 
-        if (this.level().isClientSide || !(this.getOwner() instanceof Player ownerPlayer)) {
+        if (this.level().isClientSide() || !(this.getOwner() instanceof Player ownerPlayer)) {
             return;
         }
 
@@ -187,7 +189,7 @@ public class UltimateWitherSkullEntity extends AbstractHurtingProjectile {
 
     @Override
     protected void onHit(HitResult result) {
-        if (!this.level().isClientSide && this.level() instanceof ServerLevel serverLevel) {
+        if (!this.level().isClientSide() && this.level() instanceof ServerLevel serverLevel) {
             this.clearInvincibility();
 
             if (result.getType() == HitResult.Type.ENTITY) {
@@ -202,13 +204,13 @@ public class UltimateWitherSkullEntity extends AbstractHurtingProjectile {
                         : entity.damageSources().magic();
 
                 if (this.getOwner() != null) {
-                    if (entity.hurt(source, this.isSkullInvulnerable() ? 24.0F : 8.0F)) {
+                    if (entity.hurtServer(serverLevel, source, this.isSkullInvulnerable() ? 24.0F : 8.0F)) {
                         if (entity.isAlive()) {
                             EnchantmentHelper.doPostAttackEffects(serverLevel, entity, source);
                         }
                     }
                 } else {
-                    entity.hurt(source, this.isSkullInvulnerable() ? 16.0F : 5.0F);
+                    entity.hurtServer(serverLevel, source, this.isSkullInvulnerable() ? 16.0F : 5.0F);
                 }
 
                 if (entity instanceof LivingEntity living) {
@@ -217,25 +219,21 @@ public class UltimateWitherSkullEntity extends AbstractHurtingProjectile {
             }
 
             float explosionRadius = this.isSkullInvulnerable() ? 1.5F : 1.0F;
-            WitherExplosion explosion = new WitherExplosion(this.level(), this, this.getX(), this.getY(), this.getZ(),
+            WitherExplosion explosion = new WitherExplosion(serverLevel, this, this.getX(), this.getY(), this.getZ(),
                     explosionRadius, false, Explosion.BlockInteraction.DESTROY);
 
-            explosion.explode();
-            explosion.finalizeExplosion(true);
+            int blockCount = explosion.explode();
 
             for (ServerPlayer serverPlayer : serverLevel.players()) {
                 if (serverPlayer.distanceToSqr(explosion.center().x, explosion.center().y, explosion.center().z) < 4096.0D) {
                     serverPlayer.connection.send(new ClientboundExplodePacket(
-                            explosion.center().x,
-                            explosion.center().y,
-                            explosion.center().z,
+                            explosion.center(),
                             explosionRadius,
-                            explosion.getToBlow(),
-                            explosion.getHitPlayers().get(serverPlayer),
-                            explosion.getBlockInteraction(),
+                            blockCount,
+                            Optional.ofNullable(explosion.getHitPlayers().get(serverPlayer)),
                             ParticleTypes.EXPLOSION,
-                            ParticleTypes.EXPLOSION_EMITTER,
-                            SoundEvents.GENERIC_EXPLODE
+                            SoundEvents.GENERIC_EXPLODE,
+                            WeightedList.of()
                     ));
                 }
             }
@@ -262,7 +260,7 @@ public class UltimateWitherSkullEntity extends AbstractHurtingProjectile {
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel serverLevel, DamageSource source, float amount) {
         return false;
     }
 

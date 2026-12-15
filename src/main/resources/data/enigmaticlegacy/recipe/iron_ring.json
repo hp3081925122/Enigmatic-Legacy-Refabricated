@@ -12,12 +12,8 @@
     "nXn"
   ],
   "key": {
-    "X": {
-      "item": "minecraft:iron_ingot"
-    },
-    "n": {
-      "item": "minecraft:iron_nugget"
-    }
+    "X": "minecraft:iron_ingot",
+    "n": "minecraft:iron_nugget"
   },
   "result": {
     "id": "enigmaticlegacy:iron_ring"

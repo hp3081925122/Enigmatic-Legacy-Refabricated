@@ -12,18 +12,10 @@
     " I "
   ],
   "key": {
-    "P": {
-      "item": "minecraft:glass_pane"
-    },
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "R": {
-      "item": "enigmaticlegacy:recall_potion"
-    },
-    "X": {
-      "item": "enigmaticlegacy:twisted_heart"
-    }
+    "P": "minecraft:glass_pane",
+    "I": "minecraft:iron_ingot",
+    "R": "enigmaticlegacy:recall_potion",
+    "X": "enigmaticlegacy:twisted_heart"
   },
   "result": {
     "id": "enigmaticlegacy:twisted_mirror"

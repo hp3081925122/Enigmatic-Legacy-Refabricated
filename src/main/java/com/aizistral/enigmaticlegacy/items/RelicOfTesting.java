@@ -9,13 +9,13 @@ import com.aizistral.enigmaticlegacy.objects.TransientPlayerData;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
@@ -28,6 +28,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 import java.util.Random;
+import net.minecraft.client.Minecraft;
 
 /**
  * 隐藏调试遗物：开发者调试道具，重置法术石冷却/启示录点数/语音状态，并令苦力怕主动回避佩戴神秘护符的玩家。
@@ -47,7 +48,7 @@ public class RelicOfTesting extends ItemBase implements IHidden {
     @Override
     @Environment(EnvType.CLIENT)
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.relicOfTesting1");
         } else {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.holdShift");
@@ -57,19 +58,19 @@ public class RelicOfTesting extends ItemBase implements IHidden {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level worldIn, Player playerIn, InteractionHand handIn) {
+    public InteractionResult use(Level worldIn, Player playerIn, InteractionHand handIn) {
         ItemStack itemstack = playerIn.getItemInHand(handIn);
         playerIn.startUsingItem(handIn);
 
         SuperpositionHandler.setSpellstoneCooldown(playerIn, 0);
         SuperpositionHandler.setPersistentInteger(playerIn, EnigmaticItems.TATTERED_TOME.persistantPointsTag, 0);
 
-        ItemStack checkTag = playerIn.getInventory().offhand.get(0);
+        ItemStack checkTag = playerIn.getOffhandItem();
         if (!checkTag.isEmpty()) {
-            playerIn.sendSystemMessage(Component.literal(ItemNBTHelper.getNBT(checkTag).getAsString()));
+            playerIn.sendSystemMessage(Component.literal(ItemNBTHelper.getNBT(checkTag).toString()));
         }
 
-        if (!worldIn.isClientSide) {
+        if (!worldIn.isClientSide()) {
             TransientPlayerData.get(playerIn).setUnlockedNarrator(false);
             worldIn.broadcastEntityEvent(playerIn, (byte) 60);
         } else {
@@ -77,11 +78,11 @@ public class RelicOfTesting extends ItemBase implements IHidden {
         }
 
         playerIn.swing(handIn);
-        return new InteractionResultHolder<>(InteractionResult.SUCCESS, itemstack);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level world, Entity entity, int itemSlot, boolean isSelected) {
+    public void inventoryTick(ItemStack stack, ServerLevel world, Entity entity, EquipmentSlot slot) {
         List<Creeper> list = world.getEntitiesOfClass(Creeper.class, SuperpositionHandler.getBoundingBoxAroundEntity(entity, 24D));
 
         for (Creeper creeper : list) {

@@ -12,10 +12,10 @@ import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
@@ -38,7 +38,7 @@ import java.util.Optional;
 public class EndAnchor extends GenericBlockItem {
     public static Omniconfig.BooleanParameter endExclusiveMode;
     public static Omniconfig.PerhapsParameter chargeSaveChance;
-    public static final List<ResourceLocation> DIMENSION_BLACKLIST = new ArrayList<>();
+    public static final List<Identifier> DIMENSION_BLACKLIST = new ArrayList<>();
 
     @SubscribeConfig
     public static void onConfig(OmniconfigWrapper builder) {
@@ -63,7 +63,7 @@ public class EndAnchor extends GenericBlockItem {
                         + " Examples: minecraft:overworld, minecraft:the_nether");
 
         Arrays.stream(blacklist).forEach(entry -> {
-            ResourceLocation parsed = ResourceLocation.tryParse(entry);
+            Identifier parsed = Identifier.tryParse(entry);
             if (parsed != null) {
                 DIMENSION_BLACKLIST.add(parsed);
             }
@@ -77,7 +77,7 @@ public class EndAnchor extends GenericBlockItem {
     @Override
     @Environment(EnvType.CLIENT)
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             if (endExclusiveMode.getValue()) {
                 ItemLoreHelper.addLocalizedString(tooltip, "tooltip.enigmaticlegacy.endAnchor1_alt");
             } else if (!DIMENSION_BLACKLIST.isEmpty()) {

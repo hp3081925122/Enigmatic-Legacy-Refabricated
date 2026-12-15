@@ -11,13 +11,11 @@ import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -26,11 +24,13 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 
 import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.InteractionResult;
 
 /**
  * 禁忌果实：一次性食用遗物，永久免除饥饿烦恼并施加食用副作用。
@@ -74,7 +74,7 @@ public class ForbiddenFruit extends ItemBase {
     @Override
     @Environment(EnvType.CLIENT)
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.forbiddenFruit1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.forbiddenFruit2");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.forbiddenFruit3", ChatFormatting.GOLD, regenerationSubtraction + "%");
@@ -119,9 +119,9 @@ public class ForbiddenFruit extends ItemBase {
             double multiplier = debuffDurationMultiplier.getValue();
 
             player.addEffect(new MobEffectInstance(MobEffects.WITHER, (int) (300 * multiplier), 3, false, true));
-            player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, (int) (300 * multiplier), 2, false, true));
+            player.addEffect(new MobEffectInstance(MobEffects.NAUSEA, (int) (300 * multiplier), 2, false, true));
             player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, (int) (400 * multiplier), 3, false, true));
-            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, (int) (500 * multiplier), 2, false, true));
+            player.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, (int) (500 * multiplier), 2, false, true));
         }
     }
 
@@ -130,12 +130,12 @@ public class ForbiddenFruit extends ItemBase {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level worldIn, Player playerIn, InteractionHand handIn) {
+    public InteractionResult use(Level worldIn, Player playerIn, InteractionHand handIn) {
         if (this.canEat(worldIn, playerIn, playerIn.getItemInHand(handIn))) {
             playerIn.startUsingItem(handIn);
-            return InteractionResultHolder.consume(playerIn.getItemInHand(handIn));
+            return InteractionResult.CONSUME;
         } else {
-            return InteractionResultHolder.pass(playerIn.getItemInHand(handIn));
+            return InteractionResult.PASS;
         }
     }
 
@@ -145,7 +145,7 @@ public class ForbiddenFruit extends ItemBase {
     }
 
     @Override
-    public UseAnim getUseAnimation(ItemStack stack) {
-        return UseAnim.EAT;
+    public ItemUseAnimation getUseAnimation(ItemStack stack) {
+        return ItemUseAnimation.EAT;
     }
 }

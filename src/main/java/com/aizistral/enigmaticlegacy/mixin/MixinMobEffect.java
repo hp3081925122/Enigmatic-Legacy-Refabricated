@@ -1,6 +1,7 @@
 package com.aizistral.enigmaticlegacy.mixin;
 
 import com.aizistral.enigmaticlegacy.handlers.EnigmaticEventHandler;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,13 +18,13 @@ public class MixinMobEffect {
             method = "applyEffectTick",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/entity/LivingEntity;hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z"
+                    target = "Lnet/minecraft/world/entity/LivingEntity;hurtServer(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)Z"
             )
     )
-    private boolean onHurt(LivingEntity entity, DamageSource source, float amount) {
+    private boolean onHurt(LivingEntity entity, ServerLevel level, DamageSource source, float amount) {
         EnigmaticEventHandler.isPoisonHurt = true;
         try {
-            return entity.hurt(source, amount);
+            return entity.hurtServer(level, source, amount);
         } finally {
             EnigmaticEventHandler.isPoisonHurt = false;
         }

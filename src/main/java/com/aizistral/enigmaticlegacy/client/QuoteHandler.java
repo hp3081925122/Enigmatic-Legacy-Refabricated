@@ -3,20 +3,20 @@ package com.aizistral.enigmaticlegacy.client;
 import com.aizistral.enigmaticlegacy.config.OmniconfigHandler;
 import com.aizistral.enigmaticlegacy.gui.GUIUtils;
 import com.mojang.blaze3d.platform.Window;
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
-import net.minecraft.client.gui.screens.ReceivingLevelScreen;
+import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
+import org.joml.Matrix3x2fStack;
 
 /**
  * 客户端旁白台词音频播放与顶部/底部字幕渲染处理器。
@@ -47,12 +47,12 @@ public class QuoteHandler {
     public void onPlayerTick(Player player) {
         if (player != null && player == Minecraft.getInstance().player) {
             if (this.delayTicks > 0 && !(Minecraft.getInstance().screen instanceof LevelLoadingScreen)
-                    && !(Minecraft.getInstance().screen instanceof ReceivingLevelScreen)) {
+                    && !(Minecraft.getInstance().screen instanceof LevelLoadingScreen)) {
                 this.delayTicks--;
 
                 if (this.delayTicks == 0 && this.currentQuote != null) {
                     SimpleSoundInstance instance = new SimpleSoundInstance(
-                            this.currentQuote.getSound().getLocation(),
+                            this.currentQuote.getSound().location(),
                             SoundSource.VOICE,
                             0.7F,
                             1.0F,
@@ -73,21 +73,21 @@ public class QuoteHandler {
         }
     }
 
-    public void onOverlayRender(GuiGraphics graphics) {
+    public void onOverlayRender(GuiGraphicsExtractor graphics) {
         if (Minecraft.getInstance().screen != null || this.currentQuote == null || this.delayTicks > 0) {
             return;
         }
         this.drawQuote(graphics, Minecraft.getInstance().getWindow());
     }
 
-    public void onScreenRender(GuiGraphics graphics) {
+    public void onScreenRender(GuiGraphicsExtractor graphics) {
         if (this.currentQuote != null && this.delayTicks <= 0) {
             this.drawQuote(graphics, Minecraft.getInstance().getWindow());
             Minecraft.getInstance().getSoundManager().resume();
         }
     }
 
-    private void drawQuote(GuiGraphics graphics, Window window) {
+    private void drawQuote(GuiGraphicsExtractor graphics, Window window) {
         if (this.currentQuote.getSubtitles().getDuration() - this.getPlayTime() <= 0.1) {
             this.currentQuote = null;
             this.startedPlaying = this.delayTicks = -1;
@@ -120,13 +120,12 @@ public class QuoteHandler {
             alphaMod = 0xFF;
         }
 
-        PoseStack stack = graphics.pose();
+        Matrix3x2fStack stack = graphics.pose();
         int maxW = EnigmaticClientHelper.greatestWidth(font, text);
         int width = window.getGuiScaledWidth() / 2 - maxW / 2;
         int height = window.getGuiScaledHeight() - 70 - ((font.lineHeight + 2) * (text.length - 1));
 
-        stack.pushPose();
-        stack.scale(1F, 1F, 1F);
+        stack.pushMatrix();
 
         int fromX = width;
         int fromY = height;
@@ -136,17 +135,17 @@ public class QuoteHandler {
         int yellowRgb = ChatFormatting.YELLOW.getColor() != null ? ChatFormatting.YELLOW.getColor() : 0xFFFF55;
         int color2 = yellowRgb | (alphaMod << 24);
 
-        GUIUtils.drawGradientRect(stack.last().pose(), 0, fromX - 4, fromY - 4, toX + 4, toY + 4, color1, color1);
-        GUIUtils.drawGradientRect(stack.last().pose(), 0, fromX - 6, fromY - 6, toX + 6, toY + 6, color1, color1);
-        GUIUtils.drawGradientRect(stack.last().pose(), 0, fromX - 8, fromY - 8, toX + 8, toY + 8, color1, color1);
+        GUIUtils.drawGradientRect(graphics, fromX - 4, fromY - 4, toX + 4, toY + 4, color1, color1);
+        GUIUtils.drawGradientRect(graphics, fromX - 6, fromY - 6, toX + 6, toY + 6, color1, color1);
+        GUIUtils.drawGradientRect(graphics, fromX - 8, fromY - 8, toX + 8, toY + 8, color1, color1);
 
         int counter = 0;
         for (String line : text) {
-            graphics.drawString(font, line, window.getGuiScaledWidth() / 2 - font.width(line) / 2,
+            graphics.text(font, line, window.getGuiScaledWidth() / 2 - font.width(line) / 2,
                     height + (counter * (font.lineHeight + 2)), color2, true);
             counter++;
         }
 
-        stack.popPose();
+        stack.popMatrix();
     }
 }

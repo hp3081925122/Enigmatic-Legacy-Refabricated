@@ -4,7 +4,6 @@ import com.aizistral.enigmaticlegacy.helpers.ItemLoreHelper;
 import com.aizistral.enigmaticlegacy.items.generic.ItemBase;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -14,6 +13,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemLore;
 
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /**
  * 传说碎片：用于铭文篆刻台编写并转移自定义名称与描述行至工具装备。
@@ -31,7 +31,7 @@ public class LoreFragment extends ItemBase {
             return;
         }
 
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.loreFragment1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.loreFragment2");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");

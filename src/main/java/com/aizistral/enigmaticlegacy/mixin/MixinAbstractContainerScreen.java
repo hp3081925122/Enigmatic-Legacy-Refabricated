@@ -1,7 +1,7 @@
 package com.aizistral.enigmaticlegacy.mixin;
 
 import com.aizistral.enigmaticlegacy.client.EnigmaticClientHelper;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
@@ -28,15 +28,15 @@ public abstract class MixinAbstractContainerScreen {
     @Nullable
     protected Slot hoveredSlot;
 
-    @Inject(method = "renderTooltip(Lnet/minecraft/client/gui/GuiGraphics;II)V", at = @At("HEAD"))
-    private void onRenderContainerTooltipHead(GuiGraphics graphics, int x, int y, CallbackInfo info) {
+    @Inject(method = "extractTooltip(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V", at = @At("HEAD"))
+    private void onExtractContainerTooltipHead(GuiGraphicsExtractor graphics, int x, int y, CallbackInfo info) {
         ItemStack stack = (this.menu.getCarried().isEmpty() && this.hoveredSlot != null && this.hoveredSlot.hasItem())
                 ? this.hoveredSlot.getItem() : ItemStack.EMPTY;
-        EnigmaticClientHelper.pushTooltipStack(stack);
+        EnigmaticClientHelper.setPendingTooltipStack(stack);
     }
 
-    @Inject(method = "renderTooltip(Lnet/minecraft/client/gui/GuiGraphics;II)V", at = @At("RETURN"))
-    private void onRenderContainerTooltipReturn(GuiGraphics graphics, int x, int y, CallbackInfo info) {
-        EnigmaticClientHelper.popTooltipStack();
+    @Inject(method = "extractTooltip(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V", at = @At("RETURN"))
+    private void onExtractContainerTooltipReturn(GuiGraphicsExtractor graphics, int x, int y, CallbackInfo info) {
+        EnigmaticClientHelper.setPendingTooltipStack(ItemStack.EMPTY);
     }
 }

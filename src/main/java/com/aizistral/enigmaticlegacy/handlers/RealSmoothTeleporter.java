@@ -6,7 +6,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -18,23 +18,23 @@ public class RealSmoothTeleporter {
     }
 
     public RealSmoothTeleporter(ServerPlayer serverPlayer, double x, double y, double z) {
-        serverPlayer.moveTo(x, y, z);
+        serverPlayer.snapTo(x, y, z);
     }
 
     /**
-     * 使用 1.21.1 原版 DimensionTransition 将实体迁移到目标维度，不生成地狱/末地门结构。
+     * 使用 26.1.2 原版 TeleportTransition 将实体迁移到目标维度，不生成地狱/末地门结构。
      */
     public static Entity teleport(Entity entity, ServerLevel destWorld, Vec3 targetPos) {
         ResourceKey<Level> fromDim = entity.level().dimension();
-        DimensionTransition transition = new DimensionTransition(
+        TeleportTransition transition = new TeleportTransition(
                 destWorld,
                 targetPos,
                 Vec3.ZERO,
                 entity.getYRot(),
                 entity.getXRot(),
-                DimensionTransition.DO_NOTHING
+                TeleportTransition.DO_NOTHING
         );
-        Entity moved = entity.changeDimension(transition);
+        Entity moved = entity.teleport(transition);
         if (moved instanceof ServerPlayer serverPlayer && fromDim != destWorld.dimension()) {
             CriteriaTriggers.CHANGED_DIMENSION.trigger(serverPlayer, fromDim, destWorld.dimension());
         }

@@ -12,17 +12,16 @@ import com.aizistral.enigmaticlegacy.packets.clients.PacketRecallParticles;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Multimap;
-import dev.emi.trinkets.api.SlotReference;
+import eu.pb4.trinkets.api.TrinketSlotAccess;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -50,6 +49,7 @@ import java.util.WeakHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import net.minecraft.client.Minecraft;
 
 /**
  * 非欧几里得立方（魔方）：全环境灾害免疫、单次伤害上限压制、攻速/疾跑/水下机动（第 6 阶段 Mixin 接入）、随机增益/减益转移与跨维度随机传送。
@@ -65,11 +65,11 @@ public class TheCube extends ItemSpellstoneCurio implements ISpellstone {
         super(getDefaultProperties().rarity(Rarity.EPIC).fireResistant());
 
         this.worlds = ImmutableList.of(Level.OVERWORLD, Level.NETHER, Level.END);
-        this.randomBuffs = ImmutableList.of(MobEffects.ABSORPTION, MobEffects.DAMAGE_BOOST, MobEffects.REGENERATION,
-                MobEffects.DIG_SPEED, MobEffects.JUMP, MobEffects.MOVEMENT_SPEED, MobEffects.DAMAGE_RESISTANCE,
+        this.randomBuffs = ImmutableList.of(MobEffects.ABSORPTION, MobEffects.STRENGTH, MobEffects.REGENERATION,
+                MobEffects.HASTE, MobEffects.JUMP_BOOST, MobEffects.SPEED, MobEffects.RESISTANCE,
                 MobEffects.SLOW_FALLING);
-        this.randomDebuffs = ImmutableList.of(MobEffects.BLINDNESS, MobEffects.CONFUSION, MobEffects.DIG_SLOWDOWN,
-                MobEffects.HUNGER, MobEffects.LEVITATION, MobEffects.MOVEMENT_SLOWDOWN, MobEffects.WEAKNESS,
+        this.randomDebuffs = ImmutableList.of(MobEffects.BLINDNESS, MobEffects.NAUSEA, MobEffects.MINING_FATIGUE,
+                MobEffects.HUNGER, MobEffects.LEVITATION, MobEffects.SLOWNESS, MobEffects.WEAKNESS,
                 MobEffects.POISON, MobEffects.WITHER);
 
         this.immunityList.add(DamageTypes.ON_FIRE);
@@ -100,7 +100,7 @@ public class TheCube extends ItemSpellstoneCurio implements ISpellstone {
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             Player clientPlayer = EnigmaticRuntimeHooks.getClientPlayer.get();
             boolean cursed = clientPlayer != null && SuperpositionHandler.isTheCursedOne(clientPlayer);
 
@@ -175,7 +175,7 @@ public class TheCube extends ItemSpellstoneCurio implements ISpellstone {
     }
 
     @Override
-    public Multimap<Holder<Attribute>, AttributeModifier> getModifiers(ItemStack stack, SlotReference slot, LivingEntity entity, ResourceLocation slotIdentifier) {
+    public Multimap<Holder<Attribute>, AttributeModifier> getModifiers(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity, Identifier slotIdentifier) {
         Multimap<Holder<Attribute>, AttributeModifier> attributes = HashMultimap.create();
 
         attributes.put(Attributes.ATTACK_SPEED, new AttributeModifier(
@@ -197,13 +197,13 @@ public class TheCube extends ItemSpellstoneCurio implements ISpellstone {
     }
 
     @Override
-    public void onUnequip(ItemStack stack, SlotReference slot, LivingEntity entity) {
+    public void onUnequip(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
         AttributeMap map = entity.getAttributes();
         map.removeAttributeModifiers(this.getCurrentModifiers(entity));
     }
 
     @Override
-    public void tick(ItemStack stack, SlotReference slot, LivingEntity entity) {
+    public void tick(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
         if (entity.getAirSupply() < 300) {
             entity.setAirSupply(300);
         }
@@ -261,7 +261,7 @@ public class TheCube extends ItemSpellstoneCurio implements ISpellstone {
         }
 
         if (location == null) {
-            EnigmaticLegacy.LOGGER.getInternal().info("No cached location found for {}, generating new one synchronously.", player.getGameProfile().getName());
+            EnigmaticLegacy.LOGGER.getInternal().info("No cached location found for {}, generating new one synchronously.", player.getScoreboardName());
             location = this.findRandomLocation(player);
         }
 
@@ -288,7 +288,7 @@ public class TheCube extends ItemSpellstoneCurio implements ISpellstone {
         SuperpositionHandler.setSpellstoneCooldown(player, this.getCooldown(player));
 
         EnigmaticLegacy.LOGGER.getInternal().info("Player {} triggered active ability of Non-Euclidean Cube. Teleported to D: {}, X: {}, Y: {}, Z: {}.",
-                player.getGameProfile().getName(), player.level().dimension(), player.getX(), player.getY(), player.getZ());
+                player.getScoreboardName(), player.level().dimension(), player.getX(), player.getY(), player.getZ());
     }
 
     private void generateCachedLocation(ServerPlayer player) {
@@ -298,7 +298,7 @@ public class TheCube extends ItemSpellstoneCurio implements ISpellstone {
                 EnigmaticLegacy.LOGGER.debug("Found random location: " + location);
                 return location;
             } catch (Exception ex) {
-                EnigmaticLegacy.LOGGER.error("Could not find random location for:" + player.getGameProfile().getName());
+                EnigmaticLegacy.LOGGER.error("Could not find random location for:" + player.getScoreboardName());
                 ex.printStackTrace();
                 throw ex;
             }
@@ -352,7 +352,7 @@ public class TheCube extends ItemSpellstoneCurio implements ISpellstone {
             BlockPos feet = new BlockPos(x, y - counter, z);
             BlockPos head = new BlockPos(x, y - counter + 1, z);
 
-            if (world.getMinBuildHeight() >= below.getY()) {
+            if (world.getMinY() >= below.getY()) {
                 return Optional.empty();
             }
 

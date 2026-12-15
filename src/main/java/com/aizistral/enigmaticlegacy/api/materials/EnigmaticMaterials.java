@@ -1,38 +1,35 @@
 package com.aizistral.enigmaticlegacy.api.materials;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
-import com.aizistral.enigmaticlegacy.fabric.EnigmaticRuntimeHooks;
 import com.aizistral.etherium.core.IEtheriumConfig;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.Tier;
-import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 
 import java.util.Objects;
-import java.util.function.Supplier;
 
 /**
- * 自定义工具材质定义，1.21.1 使用不兼容方块标签替代原挖掘等级整型。
+ * 26.1.2 自定义工具材质定义，映射到原版 ToolMaterial 记录与修复物品标签。
  */
-public enum EnigmaticMaterials implements Tier {
+public enum EnigmaticMaterials {
     ELDRITCH_PAN(0, 4000, 6.0F, 3.0F, 24,
             BlockTags.INCORRECT_FOR_WOODEN_TOOL,
-            () -> EnigmaticRuntimeHooks.getEldritchPanRepairMaterial.get()),
+            TagKey.create(Registries.ITEM, EnigmaticLegacy.id("repairs_eldritch_pan"))),
     FORBIDDEN_AXE(0, 2000, 6.0F, 3.0F, 16,
             BlockTags.INCORRECT_FOR_WOODEN_TOOL,
-            () -> Ingredient.EMPTY),
+            TagKey.create(Registries.ITEM, EnigmaticLegacy.id("repairs_none"))),
     ENDER_SLAYER(0, 2000, 6.0F, 3.0F, 16,
             BlockTags.INCORRECT_FOR_WOODEN_TOOL,
-            () -> Ingredient.of(Blocks.OBSIDIAN)),
+            TagKey.create(Registries.ITEM, EnigmaticLegacy.id("repairs_ender_slayer"))),
     ETHERIUM(5, 3000, 8.0F, 5.0F, 32,
             TagKey.create(Registries.BLOCK, EnigmaticLegacy.id("incorrect_for_etherium_tool")),
-            () -> getEtheriumConfig().getRepairMaterial()),
+            TagKey.create(Registries.ITEM, EnigmaticLegacy.id("repairs_etherium"))),
     CREATION(6, 10000, 32.0F, 0.0F, 40,
             TagKey.create(Registries.BLOCK, EnigmaticLegacy.id("incorrect_for_creation_tool")),
-            () -> Ingredient.EMPTY);
+            TagKey.create(Registries.ITEM, EnigmaticLegacy.id("repairs_none")));
 
     private static IEtheriumConfig etheriumConfig;
 
@@ -42,7 +39,8 @@ public enum EnigmaticMaterials implements Tier {
     private final float attackDamage;
     private final int enchantability;
     private final TagKey<Block> incorrectBlocksForDrops;
-    private final Supplier<Ingredient> repairMaterial;
+    private final TagKey<Item> repairItems;
+    private final ToolMaterial toolMaterial;
 
     EnigmaticMaterials(
             int harvestLevelIn,
@@ -51,7 +49,7 @@ public enum EnigmaticMaterials implements Tier {
             float attackDamageIn,
             int enchantabilityIn,
             TagKey<Block> incorrectBlocksForDrops,
-            Supplier<Ingredient> repairMaterialIn
+            TagKey<Item> repairItems
     ) {
         this.harvestLevel = harvestLevelIn;
         this.maxUses = maxUsesIn;
@@ -59,41 +57,47 @@ public enum EnigmaticMaterials implements Tier {
         this.attackDamage = attackDamageIn;
         this.enchantability = enchantabilityIn;
         this.incorrectBlocksForDrops = incorrectBlocksForDrops;
-        this.repairMaterial = repairMaterialIn;
+        this.repairItems = repairItems;
+        this.toolMaterial = new ToolMaterial(
+                incorrectBlocksForDrops,
+                maxUsesIn,
+                efficiencyIn,
+                attackDamageIn,
+                enchantabilityIn,
+                repairItems
+        );
     }
 
-    @Override
+    public ToolMaterial toToolMaterial() {
+        return this.toolMaterial;
+    }
+
     public int getUses() {
         return this.maxUses;
     }
 
-    @Override
     public float getSpeed() {
         return this.efficiency;
     }
 
-    @Override
     public float getAttackDamageBonus() {
         return this.attackDamage;
     }
 
-    @Override
     public TagKey<Block> getIncorrectBlocksForDrops() {
         return this.incorrectBlocksForDrops;
+    }
+
+    public TagKey<Item> getRepairItems() {
+        return this.repairItems;
     }
 
     public int getLevel() {
         return this.harvestLevel;
     }
 
-    @Override
     public int getEnchantmentValue() {
         return this.enchantability;
-    }
-
-    @Override
-    public Ingredient getRepairIngredient() {
-        return this.repairMaterial.get();
     }
 
     public static IEtheriumConfig getEtheriumConfig() {

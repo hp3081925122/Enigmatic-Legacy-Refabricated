@@ -7,9 +7,7 @@
     }
   ],
   "ingredients": [
-    {
-      "item": "enigmaticlegacy:astral_block"
-    }
+    "enigmaticlegacy:astral_block"
   ],
   "result": {
     "id": "enigmaticlegacy:astral_dust",

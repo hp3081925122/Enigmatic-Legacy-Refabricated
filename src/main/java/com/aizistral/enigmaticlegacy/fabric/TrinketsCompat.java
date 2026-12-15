@@ -1,11 +1,11 @@
 package com.aizistral.enigmaticlegacy.fabric;
 
-import dev.emi.trinkets.api.SlotAttributes;
-import dev.emi.trinkets.api.SlotReference;
-import dev.emi.trinkets.api.TrinketComponent;
-import dev.emi.trinkets.api.TrinketInventory;
-import dev.emi.trinkets.api.TrinketsApi;
-import net.minecraft.resources.ResourceLocation;
+import eu.pb4.trinkets.api.SlotAttributes;
+import eu.pb4.trinkets.api.TrinketSlotAccess;
+import eu.pb4.trinkets.api.TrinketAttachment;
+import eu.pb4.trinkets.api.TrinketInventory;
+import eu.pb4.trinkets.api.TrinketsApi;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Tuple;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -19,7 +19,7 @@ import java.util.Optional;
 import java.util.function.Predicate;
 
 /**
- * Trinkets 3.10.0 统一饰品兼容层，完整承接原版 Curios 槽位查询、装卸与动态解锁槽位语义。
+ * Trinkets Updated 4.0.1 统一饰品兼容层，完整承接原版 Curios 槽位查询、装卸与动态解锁槽位语义。
  */
 public final class TrinketsCompat {
     public static final String GROUP_CHEST = "chest";
@@ -35,8 +35,8 @@ public final class TrinketsCompat {
     private TrinketsCompat() {
     }
 
-    public static Optional<TrinketComponent> getComponent(LivingEntity entity) {
-        return entity == null ? Optional.empty() : TrinketsApi.getTrinketComponent(entity);
+    public static Optional<TrinketAttachment> getComponent(LivingEntity entity) {
+        return entity == null ? Optional.empty() : Optional.ofNullable(TrinketsApi.getAttachment(entity));
     }
 
     public static boolean hasTrinket(LivingEntity entity, Item item) {
@@ -63,11 +63,11 @@ public final class TrinketsCompat {
                 .orElse(ItemStack.EMPTY);
     }
 
-    public static List<Tuple<SlotReference, ItemStack>> getAllEquipped(LivingEntity entity) {
-        return getComponent(entity).map(TrinketComponent::getAllEquipped).orElseGet(List::of);
+    public static List<Tuple<TrinketSlotAccess, ItemStack>> getAllEquipped(LivingEntity entity) {
+        return getComponent(entity).map(TrinketAttachment::getAllEquipped).orElseGet(List::of);
     }
 
-    public static List<Tuple<SlotReference, ItemStack>> getEquipped(LivingEntity entity, Predicate<ItemStack> predicate) {
+    public static List<Tuple<TrinketSlotAccess, ItemStack>> getEquipped(LivingEntity entity, Predicate<ItemStack> predicate) {
         return getComponent(entity).map(comp -> comp.getEquipped(predicate)).orElseGet(List::of);
     }
 
@@ -110,21 +110,21 @@ public final class TrinketsCompat {
     /**
      * 向指定 Trinkets 槽位添加持久化槽位数量修饰符（用于动态解锁 spellstone / scroll 等槽位）。
      */
-    public static void addSlotModifier(LivingEntity entity, String group, String slot, ResourceLocation id, double amount) {
+    public static void addSlotModifier(LivingEntity entity, String group, String slot, Identifier id, double amount) {
         unlockSlot(entity, group, slot, id, amount);
     }
 
     /**
      * 若指定槽位尚未存在该解锁修饰符则添加之；返回是否实际新解锁。
      */
-    public static boolean unlockSlot(LivingEntity entity, String group, String slot, ResourceLocation id, double amount) {
+    public static boolean unlockSlot(LivingEntity entity, String group, String slot, Identifier id, double amount) {
         final boolean[] unlocked = {false};
         getComponent(entity).ifPresent(comp -> {
             Map<String, TrinketInventory> groupMap = comp.getInventory().get(group);
             if (groupMap != null) {
                 TrinketInventory inv = groupMap.get(slot);
-                if (inv != null && !inv.getModifiers().containsKey(id)) {
-                    inv.addPersistentModifier(new AttributeModifier(id, amount, AttributeModifier.Operation.ADD_VALUE));
+                if (inv != null && inv.getSlotCountModifier(id) == null) {
+                    inv.addSlotCountModifier(new AttributeModifier(id, amount, AttributeModifier.Operation.ADD_VALUE));
                     unlocked[0] = true;
                 }
             }
@@ -135,13 +135,13 @@ public final class TrinketsCompat {
     /**
      * 移除指定 Trinkets 槽位的动态数量修饰符。
      */
-    public static void removeSlotModifier(LivingEntity entity, String group, String slot, ResourceLocation id) {
+    public static void removeSlotModifier(LivingEntity entity, String group, String slot, Identifier id) {
         getComponent(entity).ifPresent(comp -> {
             Map<String, TrinketInventory> groupMap = comp.getInventory().get(group);
             if (groupMap != null) {
                 TrinketInventory inv = groupMap.get(slot);
                 if (inv != null) {
-                    inv.removeModifier(id);
+                    inv.removeSlotCountModifier(id);
                 }
             }
         });
@@ -153,9 +153,9 @@ public final class TrinketsCompat {
     public static void putTransientSlotBonus(
             com.google.common.collect.Multimap<net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute>, AttributeModifier> map,
             String groupAndSlot,
-            ResourceLocation id,
+            Identifier id,
             double amount
     ) {
-        SlotAttributes.addSlotModifier(map, groupAndSlot, id, amount, AttributeModifier.Operation.ADD_VALUE);
+        map.put(SlotAttributes.createAttributeForSlot(groupAndSlot), new AttributeModifier(id, amount, AttributeModifier.Operation.ADD_VALUE));
     }
 }

@@ -10,19 +10,17 @@ import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticSounds;
 import com.aizistral.omniconfig.wrappers.Omniconfig;
 import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
-import dev.emi.trinkets.api.SlotReference;
+import eu.pb4.trinkets.api.TrinketSlotAccess;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -33,6 +31,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /**
  * 经验卷轴（永恒智慧卷轴）：无上限收纳与返还经验值，开启期间大范围瞬吸周围经验球。
@@ -73,7 +72,7 @@ public class XPScroll extends ItemBaseCurio {
 
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.xpTome1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.xpTome2");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.xpTome3");
@@ -109,10 +108,10 @@ public class XPScroll extends ItemBaseCurio {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand handIn) {
+    public InteractionResult use(Level world, Player player, InteractionHand handIn) {
         ItemStack stack = player.getItemInHand(handIn);
         this.trigger(world, stack, player, handIn, true);
-        return new InteractionResultHolder<>(InteractionResult.SUCCESS, stack);
+        return InteractionResult.SUCCESS;
     }
 
     public void trigger(Level world, ItemStack stack, Player player, InteractionHand hand, boolean swing) {
@@ -148,10 +147,10 @@ public class XPScroll extends ItemBaseCurio {
     }
 
     @Override
-    public void tick(ItemStack stack, SlotReference slot, LivingEntity entity) {
+    public void tick(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
         ItemStack itemstack = SuperpositionHandler.getCurioStack(entity, EnigmaticItems.XP_SCROLL);
 
-        if (itemstack == null || !(entity instanceof Player player) || entity.level().isClientSide
+        if (itemstack == null || !(entity instanceof Player player) || entity.level().isClientSide()
                 || !ItemNBTHelper.getBoolean(itemstack, "IsActive", false)) {
             return;
         }

@@ -12,27 +12,28 @@ import com.aizistral.omniconfig.wrappers.Omniconfig;
 import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
 import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.Multimap;
-import dev.emi.trinkets.api.SlotReference;
-import dev.emi.trinkets.api.TrinketEnums;
+import eu.pb4.trinkets.api.TrinketSlotAccess;
+import eu.pb4.trinkets.api.TrinketDropRule;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.animal.Bee;
-import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.animal.bee.Bee;
+import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.piglin.Piglin;
 import net.minecraft.world.entity.monster.piglin.PiglinAi;
@@ -49,6 +50,7 @@ import net.minecraft.world.level.Level;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /**
  * 七宗罪之戒：核心系统饰品，戴上后永久绑定至死，提供七大严苛诅咒以及高额经验/时运/抢夺/附魔/特殊战利品回馈。
@@ -75,7 +77,7 @@ public class CursedRing extends ItemBaseCurio {
 
     public static Omniconfig.BooleanParameter ultraHardcore;
     public static Omniconfig.BooleanParameter autoEquip;
-    public static final List<ResourceLocation> neutralAngerBlacklist = new ArrayList<>();
+    public static final List<Identifier> neutralAngerBlacklist = new ArrayList<>();
 
     public static Omniconfig.DoubleParameter superCursedTime;
 
@@ -183,13 +185,13 @@ public class CursedRing extends ItemBaseCurio {
                     .getBoolean("DontTouchMyBees", false);
 
             neutralAngerBlacklist.clear();
-            neutralAngerBlacklist.add(ResourceLocation.fromNamespaceAndPath("the_bumblezone", "bee_queen"));
+            neutralAngerBlacklist.add(Identifier.fromNamespaceAndPath("the_bumblezone", "bee_queen"));
 
             String[] blacklist = builder.config.getStringList("CursedRingNeutralAngerBlacklist", "The Seven Curses", new String[0],
                     "List of entities that should never be affected by the Second Curse of Ring of the Seven Curses. Examples: minecraft:iron_golem, minecraft:zombified_piglin. Changing this option required game restart to take effect.");
 
             Arrays.stream(blacklist).forEach(entry -> {
-                ResourceLocation parsed = ResourceLocation.tryParse(entry);
+                Identifier parsed = Identifier.tryParse(entry);
                 if (parsed != null) {
                     neutralAngerBlacklist.add(parsed);
                 }
@@ -210,7 +212,7 @@ public class CursedRing extends ItemBaseCurio {
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.cursedRing3");
             if (painMultiplier.getValue().asMultiplier() == 2.0) {
                 ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.cursedRing4");
@@ -258,7 +260,7 @@ public class CursedRing extends ItemBaseCurio {
     }
 
     @Override
-    public Multimap<Holder<Attribute>, AttributeModifier> getModifiers(ItemStack stack, SlotReference slot, LivingEntity entity, ResourceLocation slotIdentifier) {
+    public Multimap<Holder<Attribute>, AttributeModifier> getModifiers(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity, Identifier slotIdentifier) {
         Multimap<Holder<Attribute>, AttributeModifier> atrributeMap = ArrayListMultimap.create();
 
         atrributeMap.put(Attributes.ARMOR, new AttributeModifier(
@@ -276,7 +278,7 @@ public class CursedRing extends ItemBaseCurio {
     }
 
     @Override
-    public boolean canUnequip(ItemStack stack, SlotReference slot, LivingEntity entity) {
+    public boolean canUnequip(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
         if (entity instanceof Player player && SuperpositionHandler.canUnequipBoundRelics(player)) {
             return super.canUnequip(stack, slot, entity);
         } else {
@@ -290,12 +292,12 @@ public class CursedRing extends ItemBaseCurio {
     }
 
     @Override
-    public void onUnequip(ItemStack stack, SlotReference slot, LivingEntity entity) {
+    public void onUnequip(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
         SuperpositionHandler.setCurrentWorldCursed(false);
     }
 
     @Override
-    public void onEquip(ItemStack stack, SlotReference slot, LivingEntity entity) {
+    public void onEquip(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
         if (entity instanceof ServerPlayer player) {
             CursedRingEquippedTrigger.INSTANCE.trigger(player);
         }
@@ -304,8 +306,8 @@ public class CursedRing extends ItemBaseCurio {
     }
 
     @Override
-    public TrinketEnums.DropRule getDropRule(ItemStack stack, SlotReference slot, LivingEntity entity) {
-        return TrinketEnums.DropRule.KEEP;
+    public TrinketDropRule getDropRule(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
+        return TrinketDropRule.KEEP;
     }
 
     public boolean isItemDeathPersistent(ItemStack stack) {
@@ -313,13 +315,13 @@ public class CursedRing extends ItemBaseCurio {
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level worldIn, Entity entityIn, int itemSlot, boolean isSelected) {
+    public void inventoryTick(ItemStack stack, ServerLevel worldIn, Entity entityIn, EquipmentSlot slot) {
         // 留空保持与上游一致（自装备逻辑若由配置启用，在第 6 阶段事件回调处理）
     }
 
     @Override
-    public void tick(ItemStack stack, SlotReference slot, LivingEntity entity) {
-        if (entity.level().isClientSide || !(entity instanceof Player player)) {
+    public void tick(ItemStack stack, TrinketSlotAccess slot, LivingEntity entity) {
+        if (entity.level().isClientSide() || !(entity instanceof Player player)) {
             return;
         }
 
@@ -351,7 +353,7 @@ public class CursedRing extends ItemBaseCurio {
             if (checkedEntity instanceof Piglin piglin && !SuperpositionHandler.hasCurio(player, EnigmaticItems.AVARICE_SCROLL)) {
                 if (piglin.getTarget() == null || !piglin.getTarget().isAlive()) {
                     if (player.hasLineOfSight(checkedEntity) || player.distanceTo(checkedEntity) <= neutralXRayRange.getValue()) {
-                        PiglinAi.wasHurtBy(piglin, player);
+                        if (player.level() instanceof ServerLevel sl) { PiglinAi.wasHurtBy(sl, piglin, player); }
                     } else {
                         continue;
                     }

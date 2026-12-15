@@ -10,16 +10,14 @@ import com.aizistral.etherium.core.IEtheriumConfig;
 import com.aizistral.omniconfig.wrappers.Omniconfig;
 import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
 import com.google.common.base.Preconditions;
-import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.equipment.ArmorMaterial;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -126,12 +124,12 @@ public class EtheriumConfigHandler implements IEtheriumConfig {
     @Override
     public Ingredient getRepairMaterial() {
         Item ingot = EnigmaticRuntimeHooks.getEtheriumIngot.get();
-        return ingot == null ? Ingredient.EMPTY : Ingredient.of(ingot);
+        return ingot == null ? null : Ingredient.of(ingot);
     }
 
     @Override
     public void knockBack(LivingEntity entityIn, float strength, double xRatio, double zRatio) {
-        entityIn.hasImpulse = true;
+        entityIn.needsSync = true;
         Vec3 vec3d = Vec3.ZERO;
         Vec3 vec3d1 = (new Vec3(xRatio, 0.0D, zRatio)).normalize().scale(strength);
 
@@ -156,7 +154,7 @@ public class EtheriumConfigHandler implements IEtheriumConfig {
     }
 
     @Override
-    public Holder<ArmorMaterial> getArmorMaterial() {
+    public ArmorMaterial getArmorMaterial() {
         return EnigmaticArmorMaterials.ETHERIUM;
     }
 
@@ -230,7 +228,7 @@ public class EtheriumConfigHandler implements IEtheriumConfig {
     }
 
     @Override
-    public Tier getToolMaterial() {
+    public EnigmaticMaterials getToolMaterial() {
         return EnigmaticMaterials.ETHERIUM;
     }
 

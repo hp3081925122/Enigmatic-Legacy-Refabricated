@@ -1,5 +1,6 @@
 package com.aizistral.enigmaticlegacy.blocks;
 
+import com.aizistral.enigmaticlegacy.registries.EnigmaticBlocks;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -16,12 +17,12 @@ import java.util.List;
 public class BlockStarFabric extends Block {
 
     public BlockStarFabric() {
-        super(BlockBehaviour.Properties.of()
+        super(EnigmaticBlocks.attachPendingId(BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_PURPLE)
                 .strength(1F, 10F)
                 .lightLevel(arg -> 10)
                 .noOcclusion()
-                .sound(SoundType.WOOL));
+                .sound(SoundType.WOOL)));
     }
 
     @Override

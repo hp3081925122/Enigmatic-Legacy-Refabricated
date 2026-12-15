@@ -1,5 +1,6 @@
 package com.aizistral.enigmaticlegacy.blocks;
 
+import com.aizistral.enigmaticlegacy.registries.EnigmaticBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -24,7 +25,7 @@ public class BlockBigLamp extends LanternBlock {
     protected final VoxelShape hangingLantern = Shapes.or(Block.box(1.0D, 1.0D, 1.0D, 15.0D, 15.0D, 15.0D));
 
     public BlockBigLamp() {
-        super(BlockBehaviour.Properties.ofFullCopy(Blocks.LANTERN));
+        super(EnigmaticBlocks.attachPendingId(BlockBehaviour.Properties.ofFullCopy(Blocks.LANTERN)));
     }
 
     @Override

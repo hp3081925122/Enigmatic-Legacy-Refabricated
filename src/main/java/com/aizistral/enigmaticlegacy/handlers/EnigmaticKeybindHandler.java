@@ -1,5 +1,6 @@
 package com.aizistral.enigmaticlegacy.handlers;
 
+import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.config.OmniconfigHandler;
 import com.aizistral.enigmaticlegacy.fabric.EnigmaticNetwork;
 import com.aizistral.enigmaticlegacy.packets.server.PacketEnderRingKey;
@@ -8,7 +9,7 @@ import com.aizistral.enigmaticlegacy.packets.server.PacketXPScrollKey;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -20,6 +21,8 @@ import org.lwjgl.glfw.GLFW;
 @Environment(EnvType.CLIENT)
 public class EnigmaticKeybindHandler {
     public static boolean checkVariable;
+    public static final KeyMapping.Category CATEGORY =
+            KeyMapping.Category.register(EnigmaticLegacy.id("enigmatic_legacy"));
 
     public KeyMapping enderRingKey;
     public KeyMapping spellstoneAbilityKey;
@@ -28,12 +31,12 @@ public class EnigmaticKeybindHandler {
     private boolean spaceDown = false;
 
     public void registerKeys() {
-        this.enderRingKey = KeyBindingHelper.registerKeyBinding(
-                new KeyMapping("key.enderRing", GLFW.GLFW_KEY_I, "key.categories.enigmaticLegacy"));
-        this.spellstoneAbilityKey = KeyBindingHelper.registerKeyBinding(
-                new KeyMapping("key.spellstoneAbility", GLFW.GLFW_KEY_K, "key.categories.enigmaticLegacy"));
-        this.xpScrollKey = KeyBindingHelper.registerKeyBinding(
-                new KeyMapping("key.xpScroll", GLFW.GLFW_KEY_J, "key.categories.enigmaticLegacy"));
+        this.enderRingKey = KeyMappingHelper.registerKeyMapping(
+                new KeyMapping("key.enderRing", GLFW.GLFW_KEY_I, CATEGORY));
+        this.spellstoneAbilityKey = KeyMappingHelper.registerKeyMapping(
+                new KeyMapping("key.spellstoneAbility", GLFW.GLFW_KEY_K, CATEGORY));
+        this.xpScrollKey = KeyMappingHelper.registerKeyMapping(
+                new KeyMapping("key.xpScroll", GLFW.GLFW_KEY_J, CATEGORY));
     }
 
     public void onClientTick(Minecraft mc) {

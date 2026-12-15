@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(targets = "vazkii.quark.content.management.client.screen.widgets.MiniInventoryButton")
 public class MixinMiniInventoryButton {
 
-    @Redirect(method = {"render", "method_25394", "m_6305_"}, remap = false, require = 0,
+    @Redirect(method = {"extractWidgetRenderState", "render", "method_25394", "m_6305_"}, remap = false, require = 0,
             at = @At(value = "INVOKE", remap = false,
                     target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;getGuiLeft()I"))
     private int onGetGuiLeft(AbstractContainerScreen<?> parent) {

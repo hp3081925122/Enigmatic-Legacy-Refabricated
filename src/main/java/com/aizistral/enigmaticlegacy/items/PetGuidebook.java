@@ -9,19 +9,20 @@ import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.TamableAnimal;
-import net.minecraft.world.entity.animal.Bee;
-import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.animal.bee.Bee;
+import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.monster.hoglin.Hoglin;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -33,12 +34,13 @@ import net.minecraft.world.level.Level;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /**
  * 动物伙伴指南：使可驯服动物免受佩戴七宗罪之戒玩家的无意伤害，并在潜行攻击时保持中立。
  */
 public class PetGuidebook extends ItemBase {
-    public static final List<ResourceLocation> animalExclusionList = new ArrayList<>();
+    public static final List<Identifier> animalExclusionList = new ArrayList<>();
 
     @SubscribeConfig
     public static void onConfig(OmniconfigWrapper builder) {
@@ -48,7 +50,7 @@ public class PetGuidebook extends ItemBase {
                         + " neutral to players bearing Ring of the Seven Curses if they posses such guide. Examples: minecraft:iron_golem, minecraft:zombified_piglin");
 
         Arrays.stream(blacklist).forEach(entry -> {
-            ResourceLocation parsed = ResourceLocation.tryParse(entry);
+            Identifier parsed = Identifier.tryParse(entry);
             if (parsed != null) {
                 animalExclusionList.add(parsed);
             }
@@ -63,7 +65,7 @@ public class PetGuidebook extends ItemBase {
     @Environment(EnvType.CLIENT)
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
         Player clientPlayer = EnigmaticRuntimeHooks.getClientPlayer.get();
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.animalGuidebook1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.animalGuidebook2");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.animalGuidebook3");
@@ -85,8 +87,8 @@ public class PetGuidebook extends ItemBase {
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level worldIn, Entity entityIn, int itemSlot, boolean isSelected) {
-        if (!(entityIn instanceof Player) || worldIn.isClientSide) {
+    public void inventoryTick(ItemStack stack, ServerLevel worldIn, Entity entityIn, EquipmentSlot slot) {
+        if (!(entityIn instanceof Player) || worldIn.isClientSide()) {
             return;
         }
     }
@@ -94,7 +96,7 @@ public class PetGuidebook extends ItemBase {
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         if (player.isCreative()) {
-            if (!player.level().isClientSide) {
+            if (!player.level().isClientSide()) {
                 boolean tamable = this.isTamableAnimal(target);
                 MutableComponent reply = Component.literal(tamable
                         ? "Yep, this animal seems tamable." : "Nope, this animal is not considered tamable.");

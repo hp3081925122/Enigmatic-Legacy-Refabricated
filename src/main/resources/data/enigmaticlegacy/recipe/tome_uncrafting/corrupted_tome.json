@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shapeless",
   "group": "enigmaticlegacy_tomeuncrafting",
   "ingredients": [
-    {
-      "item": "enigmaticlegacy:corrupted_tome"
-    }
+    "enigmaticlegacy:corrupted_tome"
   ],
   "result": {
     "id": "minecraft:paper",

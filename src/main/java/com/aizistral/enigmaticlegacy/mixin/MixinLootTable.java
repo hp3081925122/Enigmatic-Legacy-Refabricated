@@ -3,7 +3,7 @@ package com.aizistral.enigmaticlegacy.mixin;
 import com.aizistral.enigmaticlegacy.objects.SpecialLootModifier;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -27,8 +27,12 @@ public class MixinLootTable {
         if (generated == null || context == null || context.getLevel() == null || context.getLevel().getServer() == null) {
             return;
         }
-        ResourceLocation tableId = context.getLevel().getServer().reloadableRegistries().get()
-                .registryOrThrow(Registries.LOOT_TABLE).getKey((LootTable) (Object) this);
+        Identifier tableId = context.getLevel().getServer().reloadableRegistries().lookup()
+                .lookupOrThrow(Registries.LOOT_TABLE).listElements()
+                .filter(holder -> holder.value() == (Object) this)
+                .map(holder -> holder.key().identifier())
+                .findFirst()
+                .orElse(null);
         SpecialLootModifier.apply(tableId, generated, context);
     }
 }

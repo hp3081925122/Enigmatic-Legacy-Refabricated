@@ -2,7 +2,7 @@ package com.aizistral.enigmaticlegacy.registries;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.api.items.ICreativeTabMember;
-import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -23,13 +23,13 @@ public class EnigmaticTabs {
         }
         initialized = true;
 
-        MAIN = FabricItemGroup.builder()
+        MAIN = FabricCreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.enigmaticCreativeTab"))
                 .icon(() -> new ItemStack(EnigmaticItems.ENIGMATIC_ITEM))
                 .displayItems((params, output) -> collectTabItems(MAIN, output))
                 .build();
 
-        POTIONS = FabricItemGroup.builder()
+        POTIONS = FabricCreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.enigmaticPotionCreativeTab"))
                 .icon(() -> new ItemStack(EnigmaticItems.RECALL_POTION))
                 .displayItems((params, output) -> collectTabItems(POTIONS, output))

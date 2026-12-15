@@ -5,7 +5,6 @@ import com.aizistral.enigmaticlegacy.registries.EnigmaticEntities;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
@@ -13,6 +12,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerEntity;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.AreaEffectCloud;
@@ -20,11 +20,13 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ItemSupplier;
-import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -44,11 +46,11 @@ public class EnigmaticPotionEntity extends ThrowableItemProjectile implements It
     }
 
     public EnigmaticPotionEntity(Level world, LivingEntity entity) {
-        super(EnigmaticEntities.ENIGMATIC_POTION, entity, world);
+        super(EnigmaticEntities.ENIGMATIC_POTION, entity, world, new ItemStack(Items.SPLASH_POTION));
     }
 
     public EnigmaticPotionEntity(Level world, double x, double y, double z) {
-        super(EnigmaticEntities.ENIGMATIC_POTION, x, y, z, world);
+        super(EnigmaticEntities.ENIGMATIC_POTION, x, y, z, world, new ItemStack(Items.SPLASH_POTION));
     }
 
     @Override
@@ -79,7 +81,7 @@ public class EnigmaticPotionEntity extends ThrowableItemProjectile implements It
     @Override
     protected void onHit(HitResult result) {
         super.onHit(result);
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide() && this.level() instanceof ServerLevel serverLevel) {
             ItemStack itemstack = this.getItem();
             List<MobEffectInstance> list = PotionHelper.getEffects(itemstack);
 
@@ -88,7 +90,7 @@ public class EnigmaticPotionEntity extends ThrowableItemProjectile implements It
                 if (this.isLingering()) {
                     this.makeAreaOfEffectCloud(itemstack, list);
                 } else {
-                    this.triggerSplash(list, result.getType() == HitResult.Type.ENTITY ? ((EntityHitResult) result).getEntity() : null);
+                    this.triggerSplash(serverLevel, list, result.getType() == HitResult.Type.ENTITY ? ((EntityHitResult) result).getEntity() : null);
                 }
 
                 for (MobEffectInstance instance : list) {
@@ -103,7 +105,7 @@ public class EnigmaticPotionEntity extends ThrowableItemProjectile implements It
         }
     }
 
-    private void triggerSplash(List<MobEffectInstance> effects, @Nullable Entity directTarget) {
+    private void triggerSplash(ServerLevel serverLevel, List<MobEffectInstance> effects, @Nullable Entity directTarget) {
         AABB box = this.getBoundingBox().inflate(4.0D, 2.0D, 4.0D);
         List<LivingEntity> list = this.level().getEntitiesOfClass(LivingEntity.class, box);
         if (!list.isEmpty()) {
@@ -119,7 +121,7 @@ public class EnigmaticPotionEntity extends ThrowableItemProjectile implements It
                         for (MobEffectInstance effectInstance : effects) {
                             Holder<MobEffect> effect = effectInstance.getEffect();
                             if (effect.value().isInstantenous()) {
-                                effect.value().applyInstantenousEffect(this, this.getOwner(), livingentity,
+                                effect.value().applyInstantenousEffect(serverLevel, this, this.getOwner(), livingentity,
                                         effectInstance.getAmplifier(), scale);
                             } else {
                                 int duration = (int) (scale * effectInstance.getDuration() + 0.5D);
@@ -155,7 +157,8 @@ public class EnigmaticPotionEntity extends ThrowableItemProjectile implements It
         cloud.setPotionContents(new net.minecraft.world.item.alchemy.PotionContents(
                 java.util.Optional.empty(),
                 java.util.Optional.of(PotionHelper.getColor(stack)),
-                scaledEffects
+                scaledEffects,
+                java.util.Optional.empty()
         ));
         this.level().addFreshEntity(cloud);
     }
@@ -166,9 +169,9 @@ public class EnigmaticPotionEntity extends ThrowableItemProjectile implements It
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
-        super.readAdditionalSaveData(compound);
-        ItemStack itemstack = ItemStack.parseOptional(this.level().registryAccess(), compound.getCompound("Potion"));
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        ItemStack itemstack = input.read("Potion", ItemStack.CODEC).orElse(ItemStack.EMPTY);
         if (itemstack.isEmpty()) {
             this.discard();
         } else {
@@ -177,11 +180,11 @@ public class EnigmaticPotionEntity extends ThrowableItemProjectile implements It
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
-        super.addAdditionalSaveData(compound);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
         ItemStack itemstack = this.getItem();
         if (!itemstack.isEmpty()) {
-            compound.put("Potion", itemstack.save(this.level().registryAccess()));
+            output.store("Potion", ItemStack.CODEC, itemstack);
         }
     }
 

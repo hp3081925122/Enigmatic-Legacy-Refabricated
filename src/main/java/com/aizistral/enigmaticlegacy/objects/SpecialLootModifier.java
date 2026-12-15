@@ -10,7 +10,7 @@ import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
 import com.google.common.collect.ImmutableList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
@@ -29,13 +29,13 @@ import java.util.List;
  * 4. 可疑方块考古战利品按配置概率替换为大地之心。
  */
 public class SpecialLootModifier {
-    public static final List<ResourceLocation> SUSPICIOUS_TABLES = ImmutableList.of(
-            ResourceLocation.withDefaultNamespace("archaeology/desert_pyramid"),
-            ResourceLocation.withDefaultNamespace("archaeology/desert_well"),
-            ResourceLocation.withDefaultNamespace("archaeology/ocean_ruin_cold"),
-            ResourceLocation.withDefaultNamespace("archaeology/ocean_ruin_warm"),
-            ResourceLocation.withDefaultNamespace("archaeology/trail_ruins_common"),
-            ResourceLocation.withDefaultNamespace("archaeology/trail_ruins_rare")
+    public static final List<Identifier> SUSPICIOUS_TABLES = ImmutableList.of(
+            Identifier.withDefaultNamespace("archaeology/desert_pyramid"),
+            Identifier.withDefaultNamespace("archaeology/desert_well"),
+            Identifier.withDefaultNamespace("archaeology/ocean_ruin_cold"),
+            Identifier.withDefaultNamespace("archaeology/ocean_ruin_warm"),
+            Identifier.withDefaultNamespace("archaeology/trail_ruins_common"),
+            Identifier.withDefaultNamespace("archaeology/trail_ruins_rare")
     );
 
     public static Omniconfig.DoubleParameter earthHeartChance;
@@ -53,12 +53,12 @@ public class SpecialLootModifier {
         builder.popPrefix();
     }
 
-    public static ObjectArrayList<ItemStack> apply(@Nullable ResourceLocation lootTableId, ObjectArrayList<ItemStack> generatedLoot, LootContext context) {
+    public static ObjectArrayList<ItemStack> apply(@Nullable Identifier lootTableId, ObjectArrayList<ItemStack> generatedLoot, LootContext context) {
         if (lootTableId == null || context == null) {
             return generatedLoot;
         }
 
-        Entity entity = context.getParamOrNull(LootContextParams.THIS_ENTITY);
+        Entity entity = context.getOptionalParameter(LootContextParams.THIS_ENTITY);
 
         if (entity instanceof ServerPlayer player) {
             if (isVanillaChest(lootTableId)) {
@@ -107,7 +107,7 @@ public class SpecialLootModifier {
         return generatedLoot;
     }
 
-    private static boolean isVanillaChest(ResourceLocation lootTableId) {
+    private static boolean isVanillaChest(Identifier lootTableId) {
         return lootTableId.toString().startsWith("minecraft:chests/");
     }
 }

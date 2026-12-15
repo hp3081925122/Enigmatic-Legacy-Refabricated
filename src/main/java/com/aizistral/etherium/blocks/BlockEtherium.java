@@ -1,5 +1,6 @@
 package com.aizistral.etherium.blocks;
 
+import com.aizistral.enigmaticlegacy.registries.EnigmaticBlocks;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -15,11 +16,11 @@ import java.util.List;
 public class BlockEtherium extends Block {
 
     public BlockEtherium() {
-        super(BlockBehaviour.Properties.of()
+        super(EnigmaticBlocks.attachPendingId(BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_LIGHT_BLUE)
                 .requiresCorrectToolForDrops()
                 .strength(5F, 1200F)
-                .lightLevel(state -> 10));
+                .lightLevel(state -> 10)));
     }
 
     @Override

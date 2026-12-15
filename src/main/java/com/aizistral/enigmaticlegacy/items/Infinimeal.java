@@ -6,7 +6,6 @@ import com.aizistral.enigmaticlegacy.items.generic.ItemBase;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.entity.FakePlayer;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.dispenser.BlockSource;
@@ -40,6 +39,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import net.minecraft.client.Minecraft;
 
 /**
  * 无尽骨粉：无限使用且支持催熟甘蔗、仙人掌、藤蔓、地狱疣及紫颂花植株。
@@ -68,7 +68,7 @@ public class Infinimeal extends ItemBase {
     @Override
     @Environment(EnvType.CLIENT)
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.infinimeal1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.infinimeal2");
@@ -87,7 +87,7 @@ public class Infinimeal extends ItemBase {
         boolean success = tryApply(stack, level, pos, Optional.ofNullable(context.getPlayer()), Optional.of(context.getClickedFace()));
 
         if (success) {
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.SUCCESS;
         } else {
             return InteractionResult.PASS;
         }
@@ -98,7 +98,7 @@ public class Infinimeal extends ItemBase {
         ItemStack stackCopy = new ItemStack(Items.BONE_MEAL);
 
         if (applyVanillaBonemeal(stackCopy, world, pos, optionalPlayer, clickedFace)) {
-            if (!world.isClientSide) {
+            if (!world.isClientSide()) {
                 world.levelEvent(1505, pos, 0);
             }
 
@@ -123,15 +123,15 @@ public class Infinimeal extends ItemBase {
                     return false;
                 }
 
-                if (!world.isClientSide) {
+                if (!world.isClientSide()) {
                     world.levelEvent(2005, pos, 0);
                 }
 
-                age += world.random.nextInt(20);
+                age += world.getRandom().nextInt(20);
                 world.setBlock(topMostPos, topMostState.setValue(BlockStateProperties.AGE_15, Math.min(age, 15)), 4);
 
                 if (world instanceof ServerLevel serverLevel) {
-                    world.getBlockState(topMostPos).randomTick(serverLevel, topMostPos, world.random);
+                    world.getBlockState(topMostPos).randomTick(serverLevel, topMostPos, world.getRandom());
                 }
 
                 return true;
@@ -141,15 +141,15 @@ public class Infinimeal extends ItemBase {
                 return false;
             }
 
-            if (world.isClientSide) {
+            if (world.isClientSide()) {
                 EnigmaticLegacy.PROXY.spawnBonemealParticles(world, pos, 0);
             }
 
-            int cycles = 7 + world.random.nextInt(7);
+            int cycles = 7 + world.getRandom().nextInt(7);
 
             if (world instanceof ServerLevel serverLevel) {
                 for (int i = 0; i <= cycles; i++) {
-                    state.randomTick(serverLevel, pos, world.random);
+                    state.randomTick(serverLevel, pos, world.getRandom());
                 }
 
                 state.updateNeighbourShapes(world, pos, 4);
@@ -161,22 +161,22 @@ public class Infinimeal extends ItemBase {
                 return false;
             }
 
-            if (!world.isClientSide) {
+            if (!world.isClientSide()) {
                 world.levelEvent(2005, pos, 0);
             }
 
-            int cycles = 1 + world.random.nextInt(1);
+            int cycles = 1 + world.getRandom().nextInt(1);
             cycles *= 11;
 
             if (world instanceof ServerLevel serverLevel) {
                 for (int i = 0; i <= cycles; i++) {
-                    state.randomTick(serverLevel, pos, world.random);
+                    state.randomTick(serverLevel, pos, world.getRandom());
                 }
             }
 
             return true;
         } else if (block instanceof ChorusPlantBlock || block instanceof ChorusFlowerBlock) {
-            if (!world.isClientSide) {
+            if (!world.isClientSide()) {
                 world.levelEvent(2005, pos, 0);
             }
 
@@ -184,12 +184,12 @@ public class Infinimeal extends ItemBase {
                 List<BlockPos> flowers = findChorusFlowers(world, pos);
 
                 flowers.forEach(flowerPos -> {
-                    int cycles = 1 + world.random.nextInt(2);
+                    int cycles = 1 + world.getRandom().nextInt(2);
                     cycles *= 11;
 
                     for (int i = 0; i <= cycles; i++) {
                         BlockState flowerState = world.getBlockState(flowerPos);
-                        flowerState.randomTick(serverWorld, flowerPos, world.random);
+                        flowerState.randomTick(serverWorld, flowerPos, world.getRandom());
                     }
                 });
             }

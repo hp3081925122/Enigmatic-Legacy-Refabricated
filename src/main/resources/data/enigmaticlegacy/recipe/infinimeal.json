@@ -12,33 +12,15 @@
     "PLN"
   ],
   "key": {
-    "X": {
-      "item": "enigmaticlegacy:earth_heart"
-    },
-    "C": {
-      "item": "minecraft:cocoa_beans"
-    },
-    "V": {
-      "item": "minecraft:weeping_vines"
-    },
-    "F": {
-      "item": "minecraft:warped_fungus"
-    },
-    "W": {
-      "item": "minecraft:wheat"
-    },
-    "N": {
-      "item": "minecraft:nether_wart"
-    },
-    "L": {
-      "item": "minecraft:lily_pad"
-    },
-    "P": {
-      "item": "minecraft:poppy"
-    },
-    "A": {
-      "item": "minecraft:apple"
-    }
+    "X": "enigmaticlegacy:earth_heart",
+    "C": "minecraft:cocoa_beans",
+    "V": "minecraft:weeping_vines",
+    "F": "minecraft:warped_fungus",
+    "W": "minecraft:wheat",
+    "N": "minecraft:nether_wart",
+    "L": "minecraft:lily_pad",
+    "P": "minecraft:poppy",
+    "A": "minecraft:apple"
   },
   "result": {
     "id": "enigmaticlegacy:infinimeal"

@@ -2,17 +2,17 @@ package com.aizistral.enigmaticlegacy.crafting;
 
 import com.aizistral.enigmaticlegacy.items.EnchantmentTransposer;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticRecipes;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.Tuple;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
@@ -24,18 +24,21 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 附魔转移宝典 / 诅咒转移宝典提取附魔配方（1.21.1 适配 ItemEnchantments）。
+ * 附魔转移宝典 / 诅咒转移宝典提取附魔配方（26.1.2 适配 CustomRecipe 与 RecipeSerializer）。
  */
 public class EnchantmentTransposingRecipe extends CustomRecipe {
-    public static final SimpleCraftingRecipeSerializer<EnchantmentTransposingRecipe> SERIALIZER =
-            new SimpleCraftingRecipeSerializer<>(EnchantmentTransposingRecipe::new);
+    public static final EnchantmentTransposingRecipe INSTANCE = new EnchantmentTransposingRecipe();
+    public static final RecipeSerializer<EnchantmentTransposingRecipe> SERIALIZER = new RecipeSerializer<>(
+            MapCodec.unit(INSTANCE),
+            StreamCodec.unit(INSTANCE)
+    );
 
-    public EnchantmentTransposingRecipe(CraftingBookCategory ctg) {
-        super(ctg);
+    public EnchantmentTransposingRecipe() {
+        super();
     }
 
     @Override
-    public ItemStack assemble(CraftingInput inv, HolderLookup.Provider access) {
+    public ItemStack assemble(CraftingInput inv) {
         List<ItemStack> stackList = new ArrayList<>();
         ItemStack transposer = null;
 
@@ -149,12 +152,7 @@ public class EnchantmentTransposingRecipe extends CustomRecipe {
     }
 
     @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return width * height >= 2;
-    }
-
-    @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<EnchantmentTransposingRecipe> getSerializer() {
         return EnigmaticRecipes.ENCHANTMENT_TRANSPOSING != null ? EnigmaticRecipes.ENCHANTMENT_TRANSPOSING : SERIALIZER;
     }
 }

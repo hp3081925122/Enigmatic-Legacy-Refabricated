@@ -14,7 +14,7 @@ import com.google.common.collect.Sets;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -22,15 +22,14 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -38,14 +37,16 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * 以太战镰：兼具高额挥砍与大范围耕地、收割作物及清理植被能力。
  */
-public class EtheriumScythe extends SwordItem implements IEtheriumTool, ICreativeTabMember {
+public class EtheriumScythe extends Item implements IEtheriumTool, ICreativeTabMember {
     protected static final Map<Block, BlockState> HOE_LOOKUP = Maps.newHashMap(ImmutableMap.of(
             Blocks.GRASS_BLOCK, Blocks.FARMLAND.defaultBlockState(),
             Blocks.DIRT_PATH, Blocks.FARMLAND.defaultBlockState(),
@@ -56,17 +57,14 @@ public class EtheriumScythe extends SwordItem implements IEtheriumTool, ICreativ
     public Set<Block> effectiveBlocks;
 
     public EtheriumScythe() {
-        super(
-                EnigmaticMaterials.ETHERIUM,
-                EtheriumUtil.defaultProperties(EtheriumScythe.class)
-                        .attributes(SwordItem.createAttributes(EnigmaticMaterials.ETHERIUM, 3, -2.0F))
-                        .fireResistant()
-        );
+        super(EtheriumUtil.defaultProperties(EtheriumScythe.class)
+                .sword(EnigmaticMaterials.ETHERIUM.toToolMaterial(), 3.0F, -2.0F)
+                .fireResistant());
         this.effectiveTags = Sets.newHashSet();
         this.effectiveTags.add(BlockTags.MINEABLE_WITH_HOE);
         this.effectiveTags.add(BlockTags.FLOWERS);
         this.effectiveTags.add(BlockTags.SMALL_FLOWERS);
-        this.effectiveTags.add(BlockTags.TALL_FLOWERS);
+        // 26.1.2 中高花已并入 BlockTags.FLOWERS
         this.effectiveTags.add(BlockTags.LEAVES);
         this.effectiveTags.add(BlockTags.CAVE_VINES);
         this.effectiveTags.add(BlockTags.CROPS);
@@ -75,7 +73,6 @@ public class EtheriumScythe extends SwordItem implements IEtheriumTool, ICreativ
         this.effectiveBlocks = Sets.newHashSet();
         this.effectiveBlocks.add(Blocks.BAMBOO);
         this.effectiveBlocks.add(Blocks.BAMBOO_SAPLING);
-        // 1.21.1 原版 Blocks.GRASS 已更名为 Blocks.SHORT_GRASS
         this.effectiveBlocks.add(Blocks.SHORT_GRASS);
         this.effectiveBlocks.add(Blocks.TALL_GRASS);
         this.effectiveBlocks.add(Blocks.SEAGRASS);
@@ -92,12 +89,13 @@ public class EtheriumScythe extends SwordItem implements IEtheriumTool, ICreativ
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltipAdder, TooltipFlag flagIn) {
         if (this.getConfig().getScytheMiningVolume() == -1) {
             return;
         }
 
-        if (Screen.hasShiftDown()) {
+        List<Component> list = new ArrayList<>();
+        if (Minecraft.getInstance().hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.etheriumScythe1", ChatFormatting.GOLD,
                     this.getConfig().getScytheMiningVolume() + this.getConfig().getAOEBoost(EnigmaticRuntimeHooks.getClientPlayer.get()));
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.etheriumScythe2", ChatFormatting.GOLD, this.getConfig().getScytheMiningVolume());
@@ -114,16 +112,17 @@ public class EtheriumScythe extends SwordItem implements IEtheriumTool, ICreativ
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.aoeDisabled");
         }
+        list.forEach(tooltipAdder);
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
+    public InteractionResult use(Level world, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         player.startUsingItem(hand);
 
         if (player.isCrouching()) {
             this.toggleAreaEffects(player, stack);
-            return new InteractionResultHolder<>(InteractionResult.SUCCESS, stack);
+            return InteractionResult.SUCCESS;
         } else {
             return super.use(world, player, hand);
         }
@@ -133,7 +132,7 @@ public class EtheriumScythe extends SwordItem implements IEtheriumTool, ICreativ
     public InteractionResult useOn(UseOnContext context) {
         Player player = context.getPlayer();
         if (player != null && player.isCrouching()) {
-            return this.use(context.getLevel(), player, context.getHand()).getResult();
+            return this.use(context.getLevel(), player, context.getHand());
         }
 
         InteractionResult type = Items.DIAMOND_HOE.useOn(context);
@@ -144,7 +143,7 @@ public class EtheriumScythe extends SwordItem implements IEtheriumTool, ICreativ
 
         int supRad = (this.getConfig().getScytheMiningVolume() - 1) / 2;
 
-        if (type == InteractionResult.CONSUME) {
+        if (type == InteractionResult.CONSUME || type.consumesAction()) {
             for (int x = -supRad; x <= supRad; x++) {
                 for (int z = -supRad; z <= supRad; z++) {
                     if (x == 0 && z == 0) {
@@ -170,7 +169,7 @@ public class EtheriumScythe extends SwordItem implements IEtheriumTool, ICreativ
     @Override
     public float getDestroySpeed(ItemStack stack, BlockState state) {
         return (!this.effectiveBlocks.contains(state.getBlock()) && !this.hasAnyTag(state, this.effectiveTags))
-                ? super.getDestroySpeed(stack, state) : this.getTier().getSpeed();
+                ? super.getDestroySpeed(stack, state) : EnigmaticMaterials.ETHERIUM.getSpeed();
     }
 
     protected boolean hasAnyTag(BlockState state, Set<TagKey<Block>> tags) {
@@ -184,7 +183,7 @@ public class EtheriumScythe extends SwordItem implements IEtheriumTool, ICreativ
     @Override
     public boolean mineBlock(ItemStack stack, Level world, BlockState state, BlockPos pos, LivingEntity entityLiving) {
         if (entityLiving instanceof Player player && this.areaEffectsEnabled(player, stack) && this.isCorrectToolForDrops(stack, state)
-                && !world.isClientSide && this.getConfig().getScytheMiningVolume() != -1) {
+                && !world.isClientSide() && this.getConfig().getScytheMiningVolume() != -1) {
             Direction face = Direction.UP;
             int volume = this.getConfig().getScytheMiningVolume() + this.getConfig().getAOEBoost(player);
 

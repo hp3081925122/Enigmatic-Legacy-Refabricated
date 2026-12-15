@@ -4,12 +4,11 @@ import com.aizistral.enigmaticlegacy.items.TheAcknowledgment;
 import com.aizistral.enigmaticlegacy.items.TheInfinitum;
 import com.aizistral.enigmaticlegacy.items.TheTwist;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import vazkii.patchouli.client.book.gui.GuiBook;
@@ -52,13 +51,12 @@ public class AcknowlegmentNameRenderer {
         this.name = customName;
     }
 
-    public void drawHeader(GuiGraphics graphics) {
-        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+    public void drawHeader(GuiGraphicsExtractor graphics) {
         GuiBook.drawFromTexture(graphics, this.gui.book, -8, 12, 0, 180, 140, 31);
 
-        int color = this.book.nameplateColor;
-        graphics.drawString(this.font.get(), this.name, 13, 16, color);
+        int color = 0xFF000000 | this.book.nameplateColor;
+        graphics.text(this.font.get(), this.name, 13, 16, color, false);
         Component toDraw = this.book.getSubtitle().withStyle(this.book.getFontStyle());
-        graphics.drawString(this.font.get(), toDraw, 24, 24, color);
+        graphics.text(this.font.get(), toDraw, 24, 24, color, false);
     }
 }

@@ -1,8 +1,8 @@
 package com.aizistral.enigmaticlegacy.api.capabilities;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.ladysnake.cca.api.v3.component.Component;
 
 /**
@@ -46,12 +46,12 @@ public interface IPlaytimeCounter extends Component {
         }
 
         @Override
-        public void readFromNbt(CompoundTag tag, HolderLookup.Provider registryLookup) {
+        public void readData(ValueInput input) {
             // 默认空实现
         }
 
         @Override
-        public void writeToNbt(CompoundTag tag, HolderLookup.Provider registryLookup) {
+        public void writeData(ValueOutput output) {
             // 默认空实现
         }
     };

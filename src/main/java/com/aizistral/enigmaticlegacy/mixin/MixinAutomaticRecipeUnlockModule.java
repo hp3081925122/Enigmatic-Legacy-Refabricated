@@ -1,7 +1,7 @@
 package com.aizistral.enigmaticlegacy.mixin;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.spongepowered.asm.mixin.Mixin;
@@ -31,7 +31,7 @@ public class MixinAutomaticRecipeUnlockModule {
     )
     private int onAwardRecipes(Player player, Collection<RecipeHolder<?>> collection) {
         return player.awardRecipes(collection.stream()
-                .filter(recipe -> !EnigmaticLegacy.MODID.equals(recipe.id().getNamespace()))
+                .filter(recipe -> !EnigmaticLegacy.MODID.equals(recipe.id().identifier().getNamespace()))
                 .collect(Collectors.toList()));
     }
 
@@ -42,10 +42,10 @@ public class MixinAutomaticRecipeUnlockModule {
             at = @At(
                     value = "INVOKE",
                     remap = true,
-                    target = "Lnet/minecraft/resources/ResourceLocation;getPath()Ljava/lang/String;"
+                    target = "Lnet/minecraft/resources/Identifier;getPath()Ljava/lang/String;"
             )
     )
-    private static String onGetPath(ResourceLocation location) {
+    private static String onGetPath(Identifier location) {
         if (EnigmaticLegacy.MODID.equals(location.getNamespace())) {
             return "OfF_YoU_fUcK_dAmNaBlE_pIeCe_Of_MoD";
         }

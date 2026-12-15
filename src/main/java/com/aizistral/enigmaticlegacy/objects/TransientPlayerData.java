@@ -21,7 +21,7 @@ public class TransientPlayerData {
     private static final String TAG_UNLOCKED_NARRATOR = "ELUnlockedNarrator";
 
     public static TransientPlayerData get(Player player) {
-        boolean clientOnly = player.level().isClientSide;
+        boolean clientOnly = player.level().isClientSide();
         Map<Player, TransientPlayerData> map = EnigmaticRuntimeHooks.getTransientDataMap.apply(clientOnly);
         if (map == null) {
             return new TransientPlayerData(player);
@@ -38,7 +38,7 @@ public class TransientPlayerData {
     }
 
     public static boolean set(Player player, TransientPlayerData data) {
-        boolean clientOnly = player.level().isClientSide;
+        boolean clientOnly = player.level().isClientSide();
         Map<Player, TransientPlayerData> map = EnigmaticRuntimeHooks.getTransientDataMap.apply(clientOnly);
 
         if (data != null && map != null) {
@@ -151,7 +151,7 @@ public class TransientPlayerData {
             Player owner = this.player.get();
             if (owner != null) {
                 for (Item spellstone : EnigmaticRuntimeHooks.getSpellstoneItems.get()) {
-                    owner.getCooldowns().addCooldown(spellstone, this.spellstoneCooldown);
+                    owner.getCooldowns().addCooldown(spellstone.getDefaultInstance(), this.spellstoneCooldown);
                 }
             }
         }
