@@ -5,14 +5,13 @@ import com.aizistral.enigmaticlegacy.items.generic.ItemBase;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.level.Level;
 
+import javax.annotation.Nullable;
 import java.util.List;
 
 /**
@@ -26,8 +25,8 @@ public class LoreFragment extends ItemBase {
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
-        if (stack.has(DataComponents.CUSTOM_NAME) || !stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines().isEmpty()) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flagIn) {
+        if (stack.hasCustomHoverName() || (stack.hasTag() && !stack.getTag().getCompound("display").getList("Lore", 8).isEmpty())) {
             return;
         }
 

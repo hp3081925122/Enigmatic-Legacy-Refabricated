@@ -4,7 +4,6 @@ import com.aizistral.enigmaticlegacy.helpers.PotionHelper;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticEntities;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -12,7 +11,6 @@ import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.level.ServerEntity;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.AreaEffectCloud;
@@ -52,9 +50,9 @@ public class EnigmaticPotionEntity extends ThrowableItemProjectile implements It
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(EnigmaticPotionEntity.ITEM, ItemStack.EMPTY);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.getEntityData().define(EnigmaticPotionEntity.ITEM, ItemStack.EMPTY);
     }
 
     @Override
@@ -72,8 +70,8 @@ public class EnigmaticPotionEntity extends ThrowableItemProjectile implements It
     }
 
     @Override
-    protected double getDefaultGravity() {
-        return 0.05D;
+    protected float getGravity() {
+        return 0.05F;
     }
 
     @Override
@@ -92,7 +90,7 @@ public class EnigmaticPotionEntity extends ThrowableItemProjectile implements It
                 }
 
                 for (MobEffectInstance instance : list) {
-                    if (instance.getEffect().value().isInstantenous()) {
+                    if (instance.getEffect().isInstantenous()) {
                         eventId = 2007;
                     }
                 }
@@ -117,9 +115,9 @@ public class EnigmaticPotionEntity extends ThrowableItemProjectile implements It
                         }
 
                         for (MobEffectInstance effectInstance : effects) {
-                            Holder<MobEffect> effect = effectInstance.getEffect();
-                            if (effect.value().isInstantenous()) {
-                                effect.value().applyInstantenousEffect(this, this.getOwner(), livingentity,
+                            MobEffect effect = effectInstance.getEffect();
+                            if (effect.isInstantenous()) {
+                                effect.applyInstantenousEffect(this, this.getOwner(), livingentity,
                                         effectInstance.getAmplifier(), scale);
                             } else {
                                 int duration = (int) (scale * effectInstance.getDuration() + 0.5D);
@@ -144,19 +142,14 @@ public class EnigmaticPotionEntity extends ThrowableItemProjectile implements It
         cloud.setRadiusOnUse(-0.5F);
         cloud.setWaitTime(10);
         cloud.setRadiusPerTick(-cloud.getRadius() / cloud.getDuration());
+        cloud.setFixedColor(PotionHelper.getColor(stack));
 
-        java.util.List<MobEffectInstance> scaledEffects = new java.util.ArrayList<>();
         for (MobEffectInstance effectInstance : list) {
-            scaledEffects.add(new MobEffectInstance(effectInstance.getEffect(),
+            cloud.addEffect(new MobEffectInstance(effectInstance.getEffect(),
                     effectInstance.getDuration() / 4, effectInstance.getAmplifier(),
                     effectInstance.isAmbient(), effectInstance.isVisible()));
         }
 
-        cloud.setPotionContents(new net.minecraft.world.item.alchemy.PotionContents(
-                java.util.Optional.empty(),
-                java.util.Optional.of(PotionHelper.getColor(stack)),
-                scaledEffects
-        ));
         this.level().addFreshEntity(cloud);
     }
 
@@ -168,7 +161,7 @@ public class EnigmaticPotionEntity extends ThrowableItemProjectile implements It
     @Override
     public void readAdditionalSaveData(CompoundTag compound) {
         super.readAdditionalSaveData(compound);
-        ItemStack itemstack = ItemStack.parseOptional(this.level().registryAccess(), compound.getCompound("Potion"));
+        ItemStack itemstack = ItemStack.of(compound.getCompound("Potion"));
         if (itemstack.isEmpty()) {
             this.discard();
         } else {
@@ -181,13 +174,13 @@ public class EnigmaticPotionEntity extends ThrowableItemProjectile implements It
         super.addAdditionalSaveData(compound);
         ItemStack itemstack = this.getItem();
         if (!itemstack.isEmpty()) {
-            compound.put("Potion", itemstack.save(this.level().registryAccess()));
+            compound.put("Potion", itemstack.save(new CompoundTag()));
         }
     }
 
     @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity entity) {
-        return new ClientboundAddEntityPacket(this, entity);
+    public Packet<ClientGamePacketListener> getAddEntityPacket() {
+        return new ClientboundAddEntityPacket(this);
     }
 
     @Override

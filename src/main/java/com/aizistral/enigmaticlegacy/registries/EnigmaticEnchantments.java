@@ -2,44 +2,70 @@ package com.aizistral.enigmaticlegacy.registries;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.api.generic.ConfigurableItem;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
+import com.aizistral.enigmaticlegacy.enchantments.CeaselessEnchantment;
+import com.aizistral.enigmaticlegacy.enchantments.EternalBindingCurse;
+import com.aizistral.enigmaticlegacy.enchantments.NemesisCurse;
+import com.aizistral.enigmaticlegacy.enchantments.SharpshooterEnchantment;
+import com.aizistral.enigmaticlegacy.enchantments.SlayerEnchantment;
+import com.aizistral.enigmaticlegacy.enchantments.SorrowCurse;
+import com.aizistral.enigmaticlegacy.enchantments.TorrentEnchantment;
+import com.aizistral.enigmaticlegacy.enchantments.WrathEnchantment;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.enchantment.Enchantment;
 
 /**
- * 1.21.1 数据驱动附魔资源键与配置开关映射表。
+ * 1.20.1 模组附魔注册表与配置开关映射。
  */
 public class EnigmaticEnchantments {
+    private static final EquipmentSlot[] ARMOR_SLOTS = new EquipmentSlot[]{
+            EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+    };
 
     @ConfigurableItem("Sharpshooter Enchantment")
-    public static final ResourceKey<Enchantment> SHARPSHOOTER = register("sharpshooter");
+    public static SharpshooterEnchantment SHARPSHOOTER;
 
     @ConfigurableItem("Ceaseless Enchantment")
-    public static final ResourceKey<Enchantment> CEASELESS = register("ceaseless");
+    public static CeaselessEnchantment CEASELESS;
 
     @ConfigurableItem("Torrent Enchantment")
-    public static final ResourceKey<Enchantment> TORRENT = register("torrent");
+    public static TorrentEnchantment TORRENT;
 
     @ConfigurableItem("Wrath Enchantment")
-    public static final ResourceKey<Enchantment> WRATH = register("wrath");
+    public static WrathEnchantment WRATH;
 
     @ConfigurableItem("Slayer Enchantment")
-    public static final ResourceKey<Enchantment> SLAYER = register("slayer");
+    public static SlayerEnchantment SLAYER;
 
     @ConfigurableItem("Curse of Nemesis")
-    public static final ResourceKey<Enchantment> NEMESIS = register("nemesis");
+    public static NemesisCurse NEMESIS;
 
     @ConfigurableItem("Curse of Eternal Binding")
-    public static final ResourceKey<Enchantment> ETERNAL_BINDING = register("eternal_binding");
+    public static EternalBindingCurse ETERNAL_BINDING;
 
     @ConfigurableItem("Curse of Sorrow")
-    public static final ResourceKey<Enchantment> SORROW = register("sorrow");
+    public static SorrowCurse SORROW;
 
-    private static ResourceKey<Enchantment> register(String name) {
-        return ResourceKey.create(Registries.ENCHANTMENT, EnigmaticLegacy.id(name));
-    }
+    private static boolean initialized = false;
 
     public static void initialize() {
-        // 触发静态字段初始化以便 @ConfigurableItem 扫描
+        if (initialized) {
+            return;
+        }
+        initialized = true;
+
+        SHARPSHOOTER = register("sharpshooter", new SharpshooterEnchantment(EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND));
+        CEASELESS = register("ceaseless", new CeaselessEnchantment(EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND));
+        TORRENT = register("torrent", new TorrentEnchantment(EquipmentSlot.MAINHAND));
+        WRATH = register("wrath", new WrathEnchantment(EquipmentSlot.MAINHAND));
+        SLAYER = register("slayer", new SlayerEnchantment(EquipmentSlot.MAINHAND));
+        NEMESIS = register("nemesis", new NemesisCurse(EquipmentSlot.MAINHAND));
+        ETERNAL_BINDING = register("eternal_binding", new EternalBindingCurse(ARMOR_SLOTS));
+        SORROW = register("sorrow", new SorrowCurse(ARMOR_SLOTS));
+    }
+
+    private static <T extends Enchantment> T register(String name, T enchantment) {
+        return Registry.register(BuiltInRegistries.ENCHANTMENT, EnigmaticLegacy.id(name), enchantment);
     }
 }

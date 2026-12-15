@@ -2,17 +2,15 @@ package com.aizistral.enigmaticlegacy.packets.clients;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.objects.Vector3;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.aizistral.enigmaticlegacy.fabric.EnigmaticNetwork;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * S2C：通用粒子特效数据包（目前用于远古守卫者诅咒效果）。
  */
-public class PacketGenericParticleEffect implements CustomPacketPayload {
-    public static final Type<PacketGenericParticleEffect> TYPE = new Type<>(EnigmaticLegacy.id("generic_particle_effect"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, PacketGenericParticleEffect> STREAM_CODEC =
-            CustomPacketPayload.codec(PacketGenericParticleEffect::encode, PacketGenericParticleEffect::decode);
+public class PacketGenericParticleEffect implements EnigmaticNetwork.EnigmaticPacket {
+    public static final ResourceLocation ID = EnigmaticLegacy.id("generic_particle_effect");
 
     public enum Effect {
         NONE, GUARDIAN_CURSE
@@ -30,7 +28,7 @@ public class PacketGenericParticleEffect implements CustomPacketPayload {
         this.effect = effect;
     }
 
-    public static void encode(PacketGenericParticleEffect msg, RegistryFriendlyByteBuf buf) {
+    public static void encode(PacketGenericParticleEffect msg, FriendlyByteBuf buf) {
         buf.writeDouble(msg.pos.x);
         buf.writeDouble(msg.pos.y);
         buf.writeDouble(msg.pos.z);
@@ -39,12 +37,12 @@ public class PacketGenericParticleEffect implements CustomPacketPayload {
         buf.writeUtf(msg.effect.toString(), 512);
     }
 
-    public static PacketGenericParticleEffect decode(RegistryFriendlyByteBuf buf) {
+    public static PacketGenericParticleEffect decode(FriendlyByteBuf buf) {
         return new PacketGenericParticleEffect(buf.readDouble(), buf.readDouble(), buf.readDouble(),
                 buf.readInt(), buf.readBoolean(), evaluateEffect(buf));
     }
 
-    private static Effect evaluateEffect(RegistryFriendlyByteBuf buf) {
+    private static Effect evaluateEffect(FriendlyByteBuf buf) {
         try {
             return Effect.valueOf(buf.readUtf(512));
         } catch (Exception ex) {
@@ -58,7 +56,12 @@ public class PacketGenericParticleEffect implements CustomPacketPayload {
     }
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public ResourceLocation getPacketId() {
+        return ID;
+    }
+
+    @Override
+    public void encode(FriendlyByteBuf buf) {
+        encode(this, buf);
     }
 }

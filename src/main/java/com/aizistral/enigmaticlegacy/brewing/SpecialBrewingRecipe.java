@@ -2,17 +2,15 @@ package com.aizistral.enigmaticlegacy.brewing;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.helpers.ItemNBTHelper;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.crafting.Ingredient;
 
 import javax.annotation.Nonnull;
-import java.util.Objects;
 
 /**
- * 对输入药水组件敏感的特殊酿造配方（如回城药水、扭曲药水）。
+ * 对输入药水类型敏感的特殊酿造配方（如回城药水、扭曲药水）。
  */
 public class SpecialBrewingRecipe extends AbstractBrewingRecipe {
     @Nonnull
@@ -36,11 +34,9 @@ public class SpecialBrewingRecipe extends AbstractBrewingRecipe {
     @Override
     public boolean isInput(@Nonnull ItemStack stack) {
         if (stack != null && !stack.isEmpty()) {
-            PotionContents stackContents = stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
             for (ItemStack testStack : this.getInput().getItems()) {
-                PotionContents testContents = testStack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
                 if (testStack.getItem() == stack.getItem()
-                        && Objects.equals(testContents.potion(), stackContents.potion())) {
+                        && PotionUtils.getPotion(testStack).equals(PotionUtils.getPotion(stack))) {
                     return true;
                 }
             }

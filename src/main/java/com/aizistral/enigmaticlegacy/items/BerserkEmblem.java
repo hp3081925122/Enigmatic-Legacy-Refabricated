@@ -16,19 +16,20 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 
+import javax.annotation.Nullable;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * 血腥勇气徽章（狂战士徽章）：损失的生命值比例越高，攻击伤害、攻击速度、移动速度与伤害减免越高。
@@ -66,20 +67,25 @@ public class BerserkEmblem extends ItemBaseCurio implements ICursed {
         super(ItemBaseCurio.getDefaultProperties().rarity(Rarity.EPIC));
     }
 
-    private Multimap<Holder<Attribute>, AttributeModifier> createAttributeMap(LivingEntity entity) {
-        Multimap<Holder<Attribute>, AttributeModifier> attributesDefault = HashMultimap.create();
+    private static final UUID ATTACK_SPEED_UUID = UUID.fromString("7c9e6679-7425-40de-944b-e07fc1f90ae7");
+    private static final UUID MOVEMENT_SPEED_UUID = UUID.fromString("8d0f778a-8536-41ef-a55c-f180d20a1bf8");
+
+    private Multimap<Attribute, AttributeModifier> createAttributeMap(LivingEntity entity) {
+        Multimap<Attribute, AttributeModifier> attributesDefault = HashMultimap.create();
 
         float missingHealthPool = SuperpositionHandler.getMissingHealthPool(entity);
 
         attributesDefault.put(Attributes.ATTACK_SPEED, new AttributeModifier(
-                EnigmaticLegacy.id("berserk_emblem_attack_speed"),
+                ATTACK_SPEED_UUID,
+                "enigmaticlegacy:berserk_emblem_attack_speed",
                 missingHealthPool * attackSpeed.getValue(),
-                AttributeModifier.Operation.ADD_MULTIPLIED_BASE
+                AttributeModifier.Operation.MULTIPLY_BASE
         ));
         attributesDefault.put(Attributes.MOVEMENT_SPEED, new AttributeModifier(
-                EnigmaticLegacy.id("berserk_emblem_movement_speed"),
+                MOVEMENT_SPEED_UUID,
+                "enigmaticlegacy:berserk_emblem_movement_speed",
                 missingHealthPool * movementSpeed.getValue(),
-                AttributeModifier.Operation.ADD_MULTIPLIED_BASE
+                AttributeModifier.Operation.MULTIPLY_BASE
         ));
 
         return attributesDefault;
@@ -87,7 +93,7 @@ public class BerserkEmblem extends ItemBaseCurio implements ICursed {
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flagIn) {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
         if (Screen.hasShiftDown()) {

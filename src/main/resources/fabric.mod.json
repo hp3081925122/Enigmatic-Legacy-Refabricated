@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "id": "enigmaticlegacy",
   "version": "${version}",
-  "name": "Enigmatic Legacy Fabric",
-  "description": "Unofficial Minecraft 1.21.1 Fabric port of Enigmatic Legacy. Original code and assets belong to Aizistral.",
+  "name": "Enigmatic Legacy Refabricated",
+  "description": "Unofficial Minecraft 1.20.1 Fabric port of Enigmatic Legacy. Original code and assets belong to Aizistral.",
   "authors": [
     "Aizistral (Original Author)",
-    "hp (1.21.1 Fabric Port)"
+    "hp (Fabric Port)"
   ],
   "contact": {
     "homepage": "https://github.com/Aizistral-Studios/Enigmatic-Legacy"
@@ -40,8 +40,8 @@
   "accessWidener": "enigmaticlegacy.accesswidener",
   "depends": {
     "fabricloader": ">=0.16.0",
-    "minecraft": "~1.21.1",
-    "java": ">=21",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
     "fabric-api": ">=0.0.1",
     "trinkets": ">=0.0.1",
     "patchouli": ">=0.0.1"

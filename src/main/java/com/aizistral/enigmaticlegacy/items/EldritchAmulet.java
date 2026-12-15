@@ -14,9 +14,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -30,16 +28,18 @@ import net.minecraft.world.entity.ai.attributes.AttributeMap;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.Level;
 
+import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * 邪神护符（深渊护符）：唯有值得之人可佩戴，死亡时原位保留全部背包道具并在注视时对周围敌对或玩家施加诅咒减益。
@@ -57,7 +57,7 @@ public class EldritchAmulet extends AscensionAmulet implements IEldritch {
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flagIn) {
         String name = ItemNBTHelper.getString(stack, "Inscription", null);
 
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
@@ -94,12 +94,15 @@ public class EldritchAmulet extends AscensionAmulet implements IEldritch {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.eldritchAmuletStat2");
     }
 
-    private Multimap<Holder<Attribute>, AttributeModifier> getEldritchModifiers() {
-        Multimap<Holder<Attribute>, AttributeModifier> multimap = HashMultimap.create();
+    private static final UUID ATTACK_BONUS_UUID = UUID.fromString("9e10889b-9647-42f0-b66d-0291e31b2c09");
+
+    private Multimap<Attribute, AttributeModifier> getEldritchModifiers() {
+        Multimap<Attribute, AttributeModifier> multimap = HashMultimap.create();
         multimap.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(
-                EnigmaticLegacy.id("eldritch_amulet_attack_bonus"),
+                ATTACK_BONUS_UUID,
+                "enigmaticlegacy:eldritch_amulet_attack_bonus",
                 3.0,
-                AttributeModifier.Operation.ADD_VALUE
+                AttributeModifier.Operation.ADDITION
         ));
         return multimap;
     }
@@ -155,9 +158,6 @@ public class EldritchAmulet extends AscensionAmulet implements IEldritch {
 
     public void storeInventory(ServerPlayer player) {
         Map<String, NonNullList<ItemStack>> inventories = this.inventoryMap(player);
-        var enchantmentRegistry = player.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
-        var vanishingCurse = enchantmentRegistry.getOrThrow(Enchantments.VANISHING_CURSE);
-
         CompoundTag tag = new CompoundTag();
 
         inventories.forEach((key, items) -> {
@@ -166,14 +166,14 @@ public class EldritchAmulet extends AscensionAmulet implements IEldritch {
             for (int i = 0; i < items.size(); i++) {
                 ItemStack stack = items.get(i);
 
-                if (!stack.isEmpty() && EnchantmentHelper.getItemEnchantmentLevel(vanishingCurse, stack) > 0) {
+                if (!stack.isEmpty() && EnchantmentHelper.getItemEnchantmentLevel(Enchantments.VANISHING_CURSE, stack) > 0) {
                     stack = ItemStack.EMPTY;
                 }
 
                 if (stack.isEmpty()) {
                     list.add(new CompoundTag());
                 } else {
-                    list.add(stack.save(player.registryAccess()));
+                    list.add(stack.save(new CompoundTag()));
                 }
                 items.set(i, ItemStack.EMPTY);
             }
@@ -199,7 +199,7 @@ public class EldritchAmulet extends AscensionAmulet implements IEldritch {
                 if (maybeList instanceof ListTag list) {
                     for (int i = 0; i < Math.min(items.size(), list.size()); i++) {
                         CompoundTag stackTag = list.getCompound(i);
-                        ItemStack stack = stackTag.isEmpty() ? ItemStack.EMPTY : ItemStack.parseOptional(newPlayer.registryAccess(), stackTag);
+                        ItemStack stack = stackTag.isEmpty() ? ItemStack.EMPTY : ItemStack.of(stackTag);
                         items.set(i, stack);
                     }
                 }

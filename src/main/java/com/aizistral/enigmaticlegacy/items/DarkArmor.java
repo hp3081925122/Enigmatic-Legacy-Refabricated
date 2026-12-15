@@ -2,7 +2,6 @@ package com.aizistral.enigmaticlegacy.items;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.items.generic.ItemBaseArmor;
-import net.minecraft.core.Holder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
@@ -19,7 +18,7 @@ import javax.annotation.Nonnull;
 public class DarkArmor extends ItemBaseArmor {
     public final String TEXTURE = EnigmaticLegacy.MODID + ":textures/models/armor/dark_armor.png";
 
-    public DarkArmor(Holder<ArmorMaterial> materialIn, ArmorItem.Type slot) {
+    public DarkArmor(ArmorMaterial materialIn, ArmorItem.Type slot) {
         super(materialIn, slot, ItemBaseArmor.getDefaultProperties().rarity(Rarity.RARE).fireResistant());
     }
 

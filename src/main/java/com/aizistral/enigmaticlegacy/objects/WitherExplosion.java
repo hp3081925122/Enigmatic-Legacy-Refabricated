@@ -1,25 +1,21 @@
 package com.aizistral.enigmaticlegacy.objects;
 
-import com.mojang.datafixers.util.Pair;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.List;
 import java.util.Random;
 
 /**
- * 终极凋灵骷髅自定义爆炸逻辑（1.21.1 适配 onExplosionHit 与音效 Holder）。
+ * 终极凋灵骷髅自定义爆炸逻辑（1.20.1 适配）。
  */
 public class WitherExplosion extends Explosion {
     private final boolean causesFire;
@@ -32,8 +28,7 @@ public class WitherExplosion extends Explosion {
     private final float size;
 
     public WitherExplosion(Level worldIn, Entity exploderIn, double xIn, double yIn, double zIn, float sizeIn, boolean causesFireIn, BlockInteraction modeIn) {
-        super(worldIn, exploderIn, null, null, xIn, yIn, zIn, sizeIn, causesFireIn, modeIn,
-                ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION_EMITTER, SoundEvents.GENERIC_EXPLODE);
+        super(worldIn, exploderIn, null, null, xIn, yIn, zIn, sizeIn, causesFireIn, modeIn);
 
         this.world = worldIn;
         this.size = sizeIn;
@@ -48,7 +43,7 @@ public class WitherExplosion extends Explosion {
     @SuppressWarnings("deprecation")
     public void finalizeExplosion(boolean spawnParticles) {
         if (this.world.isClientSide) {
-            this.world.playLocalSound(this.x, this.y, this.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS,
+            this.world.playLocalSound(this.x, this.y, this.z, SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS,
                     4.0F, (1.0F + (this.world.random.nextFloat() - this.world.random.nextFloat()) * 0.2F) * 0.7F, false);
         }
 
@@ -62,20 +57,17 @@ public class WitherExplosion extends Explosion {
         }
 
         if (flag) {
-            List<Pair<ItemStack, BlockPos>> drops = new ArrayList<>();
             Collections.shuffle(super.getToBlow());
 
             for (BlockPos blockpos : super.getToBlow()) {
                 BlockState blockstate = this.world.getBlockState(blockpos);
                 if (!blockstate.isAir()) {
                     this.world.getProfiler().push("explosion_blocks");
-                    blockstate.onExplosionHit(this.world, blockpos, this, (stack, pos) -> addOrAppendDrop(drops, stack, pos));
+                    Block block = blockstate.getBlock();
+                    this.world.setBlock(blockpos, Blocks.AIR.defaultBlockState(), 3);
+                    block.wasExploded(this.world, blockpos, this);
                     this.world.getProfiler().pop();
                 }
-            }
-
-            for (Pair<ItemStack, BlockPos> pair : drops) {
-                Block.popResource(this.world, pair.getSecond(), pair.getFirst());
             }
         }
 
@@ -87,24 +79,5 @@ public class WitherExplosion extends Explosion {
                 }
             }
         }
-    }
-
-    private static void addOrAppendDrop(List<Pair<ItemStack, BlockPos>> drops, ItemStack stack, BlockPos pos) {
-        if (stack.isEmpty()) {
-            return;
-        }
-        for (int i = 0; i < drops.size(); i++) {
-            Pair<ItemStack, BlockPos> entry = drops.get(i);
-            ItemStack existing = entry.getFirst();
-            if (ItemStack.isSameItemSameComponents(existing, stack) && existing.getCount() < existing.getMaxStackSize()) {
-                int transferable = Math.min(stack.getCount(), existing.getMaxStackSize() - existing.getCount());
-                existing.grow(transferable);
-                stack.shrink(transferable);
-                if (stack.isEmpty()) {
-                    return;
-                }
-            }
-        }
-        drops.add(Pair.of(stack, pos.immutable()));
     }
 }

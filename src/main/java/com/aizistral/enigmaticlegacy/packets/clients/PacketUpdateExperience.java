@@ -2,18 +2,16 @@ package com.aizistral.enigmaticlegacy.packets.clients;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.helpers.ExperienceHelper;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.aizistral.enigmaticlegacy.fabric.EnigmaticNetwork;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 
 /**
  * S2C：同步玩家精确经验值。
  */
-public class PacketUpdateExperience implements CustomPacketPayload {
-    public static final Type<PacketUpdateExperience> TYPE = new Type<>(EnigmaticLegacy.id("update_experience"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, PacketUpdateExperience> STREAM_CODEC =
-            CustomPacketPayload.codec(PacketUpdateExperience::encode, PacketUpdateExperience::decode);
+public class PacketUpdateExperience implements EnigmaticNetwork.EnigmaticPacket {
+    public static final ResourceLocation ID = EnigmaticLegacy.id("update_experience");
 
     private final int experience;
 
@@ -21,11 +19,11 @@ public class PacketUpdateExperience implements CustomPacketPayload {
         this.experience = xp;
     }
 
-    public static void encode(PacketUpdateExperience msg, RegistryFriendlyByteBuf buf) {
+    public static void encode(PacketUpdateExperience msg, FriendlyByteBuf buf) {
         buf.writeInt(msg.experience);
     }
 
-    public static PacketUpdateExperience decode(RegistryFriendlyByteBuf buf) {
+    public static PacketUpdateExperience decode(FriendlyByteBuf buf) {
         return new PacketUpdateExperience(buf.readInt());
     }
 
@@ -38,7 +36,12 @@ public class PacketUpdateExperience implements CustomPacketPayload {
     }
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public ResourceLocation getPacketId() {
+        return ID;
+    }
+
+    @Override
+    public void encode(FriendlyByteBuf buf) {
+        encode(this, buf);
     }
 }

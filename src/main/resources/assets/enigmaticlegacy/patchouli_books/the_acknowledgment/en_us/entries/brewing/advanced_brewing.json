@@ -1,6 +1,6 @@
 {
     "name": "book.enigmaticlegacy.entry.advanced_brewing.name",
-    "icon": "enigmaticlegacy:ultimate_potion[enigmaticlegacy:legacy_data={EnigmaticPotion:\"ultimate_healing\"}]#1",
+    "icon": "enigmaticlegacy:ultimate_potion#1{EnigmaticPotion:'ultimate_healing'}",
     "category": "enigmaticlegacy:brewing",
 	"advancement": "enigmaticlegacy:book/brewing/advanced_brewing",
     "secret": false,

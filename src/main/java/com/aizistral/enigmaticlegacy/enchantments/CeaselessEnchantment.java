@@ -1,13 +1,19 @@
 package com.aizistral.enigmaticlegacy.enchantments;
 
 import com.aizistral.enigmaticlegacy.api.generic.SubscribeConfig;
+import com.aizistral.enigmaticlegacy.config.OmniconfigHandler;
 import com.aizistral.omniconfig.wrappers.Omniconfig;
 import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentCategory;
 
 /**
- * 永恒附魔（Ceaseless）配置与辅助逻辑；具体附魔定义由 1.21.1 数据驱动 JSON 与事件共同承接。
+ * 绵延不绝附魔（弩用）。
  */
-public final class CeaselessEnchantment {
+public class CeaselessEnchantment extends Enchantment {
     public static Omniconfig.BooleanParameter allowNoArrow;
 
     @SubscribeConfig
@@ -21,6 +27,47 @@ public final class CeaselessEnchantment {
         builder.popPrefix();
     }
 
-    private CeaselessEnchantment() {
+    public CeaselessEnchantment(final EquipmentSlot... slots) {
+        super(Enchantment.Rarity.RARE, EnchantmentCategory.CROSSBOW, slots);
+    }
+
+    @Override
+    public int getMinLevel() {
+        return 1;
+    }
+
+    @Override
+    public int getMaxLevel() {
+        return 1;
+    }
+
+    @Override
+    protected boolean checkCompatibility(final Enchantment ench) {
+        return super.checkCompatibility(ench);
+    }
+
+    @Override
+    public boolean isTreasureOnly() {
+        return false;
+    }
+
+    @Override
+    public boolean isCurse() {
+        return false;
+    }
+
+    @Override
+    public boolean isTradeable() {
+        return OmniconfigHandler.isItemEnabled(this);
+    }
+
+    @Override
+    public boolean isDiscoverable() {
+        return OmniconfigHandler.isItemEnabled(this);
+    }
+
+    @Override
+    public boolean canEnchant(ItemStack stack) {
+        return OmniconfigHandler.isItemEnabled(this) && stack.getItem() instanceof CrossbowItem;
     }
 }

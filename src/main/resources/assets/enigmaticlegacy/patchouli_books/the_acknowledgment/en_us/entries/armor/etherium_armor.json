@@ -15,10 +15,10 @@
 		{
             "type": "enigmaticlegacy:armor_showcase",
 			"heading": "book.enigmaticlegacy.entry.etherium_armor.heading.1",
-			"input1": "enigmaticlegacy:etherium_helmet[enigmaticlegacy:legacy_data={forceDisplaySetBonus:1b}]#1",
-			"input2": "enigmaticlegacy:etherium_chestplate[enigmaticlegacy:legacy_data={forceDisplaySetBonus:1b}]#1",
-			"input3": "enigmaticlegacy:etherium_leggings[enigmaticlegacy:legacy_data={forceDisplaySetBonus:1b}]#1",
-			"input4": "enigmaticlegacy:etherium_boots[enigmaticlegacy:legacy_data={forceDisplaySetBonus:1b}]#1",
+			"input1": "enigmaticlegacy:etherium_helmet#1{forceDisplaySetBonus:true}",
+			"input2": "enigmaticlegacy:etherium_chestplate#1{forceDisplaySetBonus:true}",
+			"input3": "enigmaticlegacy:etherium_leggings#1{forceDisplaySetBonus:true}",
+			"input4": "enigmaticlegacy:etherium_boots#1{forceDisplaySetBonus:true}",
 			"text": "book.enigmaticlegacy.entry.etherium_armor.page.2"
         },
 		{

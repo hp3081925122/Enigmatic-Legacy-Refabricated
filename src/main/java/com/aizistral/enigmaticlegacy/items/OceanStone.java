@@ -9,6 +9,7 @@ import com.aizistral.enigmaticlegacy.handlers.SuperpositionHandler;
 import com.aizistral.enigmaticlegacy.helpers.ExperienceHelper;
 import com.aizistral.enigmaticlegacy.helpers.ItemLoreHelper;
 import com.aizistral.enigmaticlegacy.items.generic.ItemSpellstoneCurio;
+import com.aizistral.enigmaticlegacy.registries.EnigmaticAttributes;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
 import com.aizistral.omniconfig.Configuration;
 import com.aizistral.omniconfig.wrappers.Omniconfig;
@@ -21,7 +22,6 @@ import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,15 +34,15 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
+import javax.annotation.Nullable;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * 海洋意志（深海圣石）：提供窒息免疫、火焰抗性、水下自由呼吸与夜视、水下零重力及游泳加速（游泳倍率由第 6 阶段 LivingEntity Mixin 挂载）。
@@ -110,21 +110,26 @@ public class OceanStone extends ItemSpellstoneCurio implements ISpellstone {
         }
     }
 
-    private Multimap<Holder<Attribute>, AttributeModifier> createAttributeMap(LivingEntity entity) {
-        Multimap<Holder<Attribute>, AttributeModifier> attributesDefault = HashMultimap.create();
+    private static final UUID GRAVITY_BONUS_UUID = UUID.fromString("27a91124-2fd0-4b89-4f56-9b2a7ca4b592");
 
-        attributesDefault.put(Attributes.GRAVITY, new AttributeModifier(
-                EnigmaticLegacy.id("ocean_stone_gravity_bonus"),
-                entity.isEyeInFluid(FluidTags.WATER) ? -1.0F : 0F,
-                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
-        ));
+    private Multimap<Attribute, AttributeModifier> createAttributeMap(LivingEntity entity) {
+        Multimap<Attribute, AttributeModifier> attributesDefault = HashMultimap.create();
+
+        if (EnigmaticAttributes.ENTITY_GRAVITY != null) {
+            attributesDefault.put(EnigmaticAttributes.ENTITY_GRAVITY, new AttributeModifier(
+                    GRAVITY_BONUS_UUID,
+                    "enigmaticlegacy:ocean_stone_gravity_bonus",
+                    entity.isEyeInFluid(FluidTags.WATER) ? -1.0F : 0F,
+                    AttributeModifier.Operation.MULTIPLY_TOTAL
+            ));
+        }
 
         return attributesDefault;
     }
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flagIn) {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
         if (Screen.hasShiftDown()) {

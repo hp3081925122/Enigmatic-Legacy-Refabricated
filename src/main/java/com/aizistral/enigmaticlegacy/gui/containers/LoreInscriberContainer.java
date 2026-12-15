@@ -4,7 +4,6 @@ import com.aizistral.enigmaticlegacy.helpers.ItemLoreHelper;
 import com.aizistral.enigmaticlegacy.items.LoreFragment;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticMenus;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticSounds;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -196,8 +195,8 @@ public class LoreInscriberContainer extends AbstractContainerMenu {
             ItemStack output = input.copy();
 
             if (StringUtils.isBlank(this.unparsedInputField)) {
-                if (input.has(DataComponents.CUSTOM_NAME)) {
-                    output.remove(DataComponents.CUSTOM_NAME);
+                if (input.hasCustomHoverName()) {
+                    output.resetHoverName();
                 } else {
                     output = ItemStack.EMPTY;
                 }

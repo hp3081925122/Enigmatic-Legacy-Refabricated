@@ -1,17 +1,15 @@
 package com.aizistral.enigmaticlegacy.packets.clients;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.aizistral.enigmaticlegacy.fabric.EnigmaticNetwork;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * S2C：播放永恒掉落物拾取动画与音效。
  */
-public class PacketHandleItemPickup implements CustomPacketPayload {
-    public static final Type<PacketHandleItemPickup> TYPE = new Type<>(EnigmaticLegacy.id("handle_item_pickup"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, PacketHandleItemPickup> STREAM_CODEC =
-            CustomPacketPayload.codec(PacketHandleItemPickup::encode, PacketHandleItemPickup::decode);
+public class PacketHandleItemPickup implements EnigmaticNetwork.EnigmaticPacket {
+    public static final ResourceLocation ID = EnigmaticLegacy.id("handle_item_pickup");
 
     private final int item_id;
     private final int pickuper_id;
@@ -21,12 +19,12 @@ public class PacketHandleItemPickup implements CustomPacketPayload {
         this.pickuper_id = pickuperID;
     }
 
-    public static void encode(PacketHandleItemPickup msg, RegistryFriendlyByteBuf buf) {
+    public static void encode(PacketHandleItemPickup msg, FriendlyByteBuf buf) {
         buf.writeInt(msg.item_id);
         buf.writeInt(msg.pickuper_id);
     }
 
-    public static PacketHandleItemPickup decode(RegistryFriendlyByteBuf buf) {
+    public static PacketHandleItemPickup decode(FriendlyByteBuf buf) {
         return new PacketHandleItemPickup(buf.readInt(), buf.readInt());
     }
 
@@ -35,7 +33,12 @@ public class PacketHandleItemPickup implements CustomPacketPayload {
     }
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public ResourceLocation getPacketId() {
+        return ID;
+    }
+
+    @Override
+    public void encode(FriendlyByteBuf buf) {
+        encode(this, buf);
     }
 }

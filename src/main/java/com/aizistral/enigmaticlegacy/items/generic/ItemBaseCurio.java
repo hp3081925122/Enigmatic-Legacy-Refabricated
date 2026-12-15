@@ -5,17 +5,17 @@ import com.aizistral.enigmaticlegacy.handlers.SuperpositionHandler;
 import dev.emi.trinkets.api.SlotReference;
 import dev.emi.trinkets.api.Trinket;
 import dev.emi.trinkets.api.TrinketEnums;
-import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
+
+import java.util.Map;
 
 /**
  * 模组 Trinkets 饰品统一基类，提供默认佩戴限制、掉落规则与绑定诅咒附魔兼容。
@@ -50,7 +50,6 @@ public abstract class ItemBaseCurio extends ItemBase implements Trinket, IBindab
         // 默认无合成后回调
     }
 
-    @Override
     public boolean canEquipFromUse(ItemStack stack, LivingEntity entity) {
         return true;
     }
@@ -81,14 +80,7 @@ public abstract class ItemBaseCurio extends ItemBase implements Trinket, IBindab
      * 供铁砧 Mixin 判定：允许纯绑定诅咒附魔书应用至饰品。
      */
     public boolean isBookEnchantable(ItemStack stack, ItemStack book) {
-        ItemEnchantments stored = book.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
-        if (stored.size() == 1) {
-            for (Holder<Enchantment> holder : stored.keySet()) {
-                if (holder.is(Enchantments.BINDING_CURSE)) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        Map<Enchantment, Integer> stored = EnchantmentHelper.getEnchantments(book);
+        return stored.size() == 1 && stored.containsKey(Enchantments.BINDING_CURSE);
     }
 }

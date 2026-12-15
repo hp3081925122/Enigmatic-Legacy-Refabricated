@@ -2,17 +2,15 @@ package com.aizistral.enigmaticlegacy.packets.clients;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.objects.TransientPlayerData;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.aizistral.enigmaticlegacy.fabric.EnigmaticNetwork;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * S2C：同步玩家瞬态能力状态数据（鞘翅推进、咒戒计数、磁铁开关等）。
  */
-public class PacketSyncTransientData implements CustomPacketPayload {
-    public static final Type<PacketSyncTransientData> TYPE = new Type<>(EnigmaticLegacy.id("sync_transient_data"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, PacketSyncTransientData> STREAM_CODEC =
-            CustomPacketPayload.codec(PacketSyncTransientData::encode, PacketSyncTransientData::decode);
+public class PacketSyncTransientData implements EnigmaticNetwork.EnigmaticPacket {
+    public static final ResourceLocation ID = EnigmaticLegacy.id("sync_transient_data");
 
     private final TransientPlayerData playerData;
 
@@ -20,11 +18,11 @@ public class PacketSyncTransientData implements CustomPacketPayload {
         this.playerData = data;
     }
 
-    public static void encode(PacketSyncTransientData msg, RegistryFriendlyByteBuf buf) {
+    public static void encode(PacketSyncTransientData msg, FriendlyByteBuf buf) {
         TransientPlayerData.encode(msg.playerData, buf);
     }
 
-    public static PacketSyncTransientData decode(RegistryFriendlyByteBuf buf) {
+    public static PacketSyncTransientData decode(FriendlyByteBuf buf) {
         return new PacketSyncTransientData(TransientPlayerData.decode(buf));
     }
 
@@ -35,7 +33,12 @@ public class PacketSyncTransientData implements CustomPacketPayload {
     }
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public ResourceLocation getPacketId() {
+        return ID;
+    }
+
+    @Override
+    public void encode(FriendlyByteBuf buf) {
+        encode(this, buf);
     }
 }

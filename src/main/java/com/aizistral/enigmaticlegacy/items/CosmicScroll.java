@@ -20,7 +20,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -36,13 +35,14 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
+import javax.annotation.Nullable;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * 建筑师的恩惠（宇宙卷轴）：忠实信徒专属隐藏终极卷轴，提供额外卷轴槽、幸运+1、免死重生及对非天选者双倍攻击与击飞（事件钩子于第 6/7 阶段挂载）。
@@ -89,7 +89,7 @@ public class CosmicScroll extends ItemBaseCurio implements IHidden {
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flagIn) {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
         if (Screen.hasShiftDown()) {
@@ -153,17 +153,18 @@ public class CosmicScroll extends ItemBaseCurio implements IHidden {
     }
 
     @Override
-    public Multimap<Holder<Attribute>, AttributeModifier> getModifiers(ItemStack stack, SlotReference slot, LivingEntity entity, ResourceLocation slotIdentifier) {
-        Multimap<Holder<Attribute>, AttributeModifier> attributes = HashMultimap.create();
+    public Multimap<Attribute, AttributeModifier> getModifiers(ItemStack stack, SlotReference slot, LivingEntity entity, UUID uuid) {
+        Multimap<Attribute, AttributeModifier> attributes = HashMultimap.create();
 
         attributes.put(Attributes.LUCK, new AttributeModifier(
-                slotIdentifier.withSuffix("_luck"),
+                uuid,
+                "enigmaticlegacy:cosmic_scroll_luck",
                 1,
-                AttributeModifier.Operation.ADD_VALUE
+                AttributeModifier.Operation.ADDITION
         ));
 
         TrinketsCompat.putTransientSlotBonus(attributes, TrinketsCompat.GROUP_CHEST + "/" + TrinketsCompat.SLOT_SCROLL,
-                slotIdentifier.withSuffix("_scroll"), 1);
+                uuid, 1);
 
         return attributes;
     }
@@ -236,7 +237,7 @@ public class CosmicScroll extends ItemBaseCurio implements IHidden {
             if (target instanceof Player victimPlayer && SuperpositionHandler.hasArchitectsFavor(player)) {
                 if (!SuperpositionHandler.isTheBlessedOne(victimPlayer)) {
                     bonusDamage += amount * unchosenDamageBonus.getValue().asModifier(false);
-                    target.igniteForSeconds(4);
+                    target.setSecondsOnFire(4);
                 }
             }
 

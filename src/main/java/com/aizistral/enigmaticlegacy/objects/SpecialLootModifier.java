@@ -30,12 +30,12 @@ import java.util.List;
  */
 public class SpecialLootModifier {
     public static final List<ResourceLocation> SUSPICIOUS_TABLES = ImmutableList.of(
-            ResourceLocation.withDefaultNamespace("archaeology/desert_pyramid"),
-            ResourceLocation.withDefaultNamespace("archaeology/desert_well"),
-            ResourceLocation.withDefaultNamespace("archaeology/ocean_ruin_cold"),
-            ResourceLocation.withDefaultNamespace("archaeology/ocean_ruin_warm"),
-            ResourceLocation.withDefaultNamespace("archaeology/trail_ruins_common"),
-            ResourceLocation.withDefaultNamespace("archaeology/trail_ruins_rare")
+            new ResourceLocation("minecraft", "archaeology/desert_pyramid"),
+            new ResourceLocation("minecraft", "archaeology/desert_well"),
+            new ResourceLocation("minecraft", "archaeology/ocean_ruin_cold"),
+            new ResourceLocation("minecraft", "archaeology/ocean_ruin_warm"),
+            new ResourceLocation("minecraft", "archaeology/trail_ruins_common"),
+            new ResourceLocation("minecraft", "archaeology/trail_ruins_rare")
     );
 
     public static Omniconfig.DoubleParameter earthHeartChance;

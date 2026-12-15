@@ -1,7 +1,7 @@
 package com.aizistral.enigmaticlegacy.mixin;
 
 import com.aizistral.enigmaticlegacy.handlers.EnigmaticEventHandler;
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.server.PlayerAdvancements;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,18 +21,18 @@ public abstract class MixinPlayerAdvancements {
     private ServerPlayer player;
 
     @Shadow
-    public abstract AdvancementProgress getOrStartProgress(AdvancementHolder advancement);
+    public abstract AdvancementProgress getOrStartProgress(Advancement advancement);
 
     @Unique
     private boolean enigmaticlegacy$wasDoneBefore;
 
     @Inject(method = "award", at = @At("HEAD"))
-    private void onAwardHead(AdvancementHolder advancement, String criterionKey, CallbackInfoReturnable<Boolean> info) {
+    private void onAwardHead(Advancement advancement, String criterionKey, CallbackInfoReturnable<Boolean> info) {
         this.enigmaticlegacy$wasDoneBefore = this.getOrStartProgress(advancement).isDone();
     }
 
     @Inject(method = "award", at = @At("RETURN"))
-    private void onAwardReturn(AdvancementHolder advancement, String criterionKey, CallbackInfoReturnable<Boolean> info) {
+    private void onAwardReturn(Advancement advancement, String criterionKey, CallbackInfoReturnable<Boolean> info) {
         if (!this.enigmaticlegacy$wasDoneBefore && info.getReturnValue() && this.getOrStartProgress(advancement).isDone()) {
             EnigmaticEventHandler.onAdvancement(this.player, advancement);
         }

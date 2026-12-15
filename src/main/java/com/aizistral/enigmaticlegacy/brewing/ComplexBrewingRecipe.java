@@ -3,18 +3,16 @@ package com.aizistral.enigmaticlegacy.brewing;
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.helpers.ItemNBTHelper;
 import com.aizistral.enigmaticlegacy.helpers.PotionHelper;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.crafting.Ingredient;
 
 import javax.annotation.Nonnull;
 import java.util.HashMap;
-import java.util.Objects;
 
 /**
- * 复合高级药水酿造配方（1.21.1 使用 PotionContents 与 LEGACY_DATA 组件进行精准匹配）。
+ * 复合高级药水酿造配方（1.20.1 使用 PotionUtils 与 NBT 精准匹配）。
  */
 public class ComplexBrewingRecipe extends AbstractBrewingRecipe {
     @Nonnull
@@ -43,11 +41,9 @@ public class ComplexBrewingRecipe extends AbstractBrewingRecipe {
     }
 
     public boolean isInput(@Nonnull ItemStack stack, Ingredient ingredient) {
-        PotionContents stackContents = stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
         for (ItemStack testStack : ingredient.getItems()) {
-            PotionContents testContents = testStack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
             if (testStack.getItem().equals(stack.getItem())
-                    && Objects.equals(testContents.potion(), stackContents.potion())
+                    && PotionUtils.getPotion(testStack).equals(PotionUtils.getPotion(stack))
                     && PotionHelper.getAdvancedPotion(testStack).equals(PotionHelper.getAdvancedPotion(stack))) {
                 return true;
             }

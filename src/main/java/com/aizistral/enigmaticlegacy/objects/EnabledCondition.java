@@ -29,8 +29,4 @@ public class EnabledCondition {
         Item found = BuiltInRegistries.ITEM.getOptional(this.item).orElse(null);
         return OmniconfigHandler.isItemEnabled(found);
     }
-
-    public EnigmaticResourceConditions.IsEnabledCondition toResourceCondition() {
-        return new EnigmaticResourceConditions.IsEnabledCondition(this.item);
-    }
 }

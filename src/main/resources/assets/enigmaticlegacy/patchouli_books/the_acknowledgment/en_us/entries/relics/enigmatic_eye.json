@@ -1,6 +1,6 @@
 {
     "name": "book.enigmaticlegacy.entry.enigmatic_eye.name",
-    "icon": "enigmaticlegacy:enigmatic_eye[enigmaticlegacy:legacy_data={IsDormant:0b}]#1",
+    "icon": "enigmaticlegacy:enigmatic_eye#1{IsDormant:0}",
     "category": "enigmaticlegacy:relics",
 	"advancement": "enigmaticlegacy:book/relics/enigmatic_eye",
     "secret": false,
@@ -14,7 +14,7 @@
         },
 		{
             "type": "spotlight",
-			"item": "enigmaticlegacy:enigmatic_eye[enigmaticlegacy:legacy_data={IsDormant:0b}]#1",
+			"item": "enigmaticlegacy:enigmatic_eye#1{IsDormant:0}",
 			"link_recipe": true,
 			"title": "book.enigmaticlegacy.entry.enigmatic_eye.heading.1",
             "text": "book.enigmaticlegacy.entry.enigmatic_eye.page.2"

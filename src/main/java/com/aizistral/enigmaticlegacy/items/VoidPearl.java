@@ -28,12 +28,13 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Phantom;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -103,7 +104,7 @@ public class VoidPearl extends ItemSpellstoneCurio implements ISpellstone {
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flagIn) {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
         if (Screen.hasShiftDown()) {
@@ -152,8 +153,8 @@ public class VoidPearl extends ItemSpellstoneCurio implements ISpellstone {
                     continue;
                 }
             } else {
-                ResourceLocation key = BuiltInRegistries.MOB_EFFECT.getKey(effect.getEffect().value());
-                if (ResourceLocation.fromNamespaceAndPath("mana-and-artifice", "chrono-exhaustion").equals(key)) {
+                ResourceLocation key = BuiltInRegistries.MOB_EFFECT.getKey(effect.getEffect());
+                if (new ResourceLocation("mana-and-artifice", "chrono-exhaustion").equals(key)) {
                     continue;
                 }
             }

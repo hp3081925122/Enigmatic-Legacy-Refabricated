@@ -6,6 +6,7 @@ import com.aizistral.enigmaticlegacy.handlers.SuperpositionHandler;
 import com.aizistral.enigmaticlegacy.helpers.ItemLoreHelper;
 import com.aizistral.enigmaticlegacy.helpers.ItemNBTHelper;
 import com.aizistral.enigmaticlegacy.items.generic.ItemBaseCurio;
+import com.aizistral.enigmaticlegacy.registries.EnigmaticAttributes;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticSounds;
 import com.aizistral.omniconfig.wrappers.Omniconfig;
@@ -17,9 +18,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
@@ -30,15 +29,15 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
+import javax.annotation.Nullable;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * 寻宝者徽章（采矿护符）：提升挖掘速度、方块交互距离与 +1 额外时运（第 6 阶段接入时运 Mixin），并在深层洞穴提供夜视能力。
@@ -77,7 +76,7 @@ public class MiningCharm extends ItemBaseCurio {
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flagIn) {
         Component mode = Component.translatable("tooltip.enigmaticlegacy.enabled");
 
         if (ItemNBTHelper.verifyExistance(stack, "nightVisionEnabled")) {
@@ -166,13 +165,16 @@ public class MiningCharm extends ItemBaseCurio {
     }
 
     @Override
-    public Multimap<Holder<Attribute>, AttributeModifier> getModifiers(ItemStack stack, SlotReference slot, LivingEntity entity, ResourceLocation slotIdentifier) {
-        Multimap<Holder<Attribute>, AttributeModifier> atts = HashMultimap.create();
-        atts.put(Attributes.BLOCK_INTERACTION_RANGE, new AttributeModifier(
-                slotIdentifier.withSuffix("_reach"),
-                reachDistanceBonus.getValue(),
-                AttributeModifier.Operation.ADD_VALUE
-        ));
+    public Multimap<Attribute, AttributeModifier> getModifiers(ItemStack stack, SlotReference slot, LivingEntity entity, UUID uuid) {
+        Multimap<Attribute, AttributeModifier> atts = HashMultimap.create();
+        if (EnigmaticAttributes.BLOCK_REACH != null) {
+            atts.put(EnigmaticAttributes.BLOCK_REACH, new AttributeModifier(
+                    uuid,
+                    "enigmaticlegacy:mining_charm_reach",
+                    reachDistanceBonus.getValue(),
+                    AttributeModifier.Operation.ADDITION
+            ));
+        }
         return atts;
     }
 

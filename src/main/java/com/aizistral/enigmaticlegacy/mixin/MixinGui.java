@@ -14,7 +14,6 @@ import net.minecraft.client.resources.language.I18n;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.food.FoodData;
 import net.minecraft.world.level.material.Fluid;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -22,6 +21,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
@@ -36,9 +36,6 @@ public class MixinGui {
     @Final
     private Minecraft minecraft;
 
-    @Shadow
-    private int tickCount;
-
     @Inject(method = "renderExperienceBar", at = @At("HEAD"), cancellable = true)
     private void onRenderExperienceBar(GuiGraphics graphics, int x, CallbackInfo info) {
         Player player = this.minecraft.player;
@@ -50,7 +47,7 @@ public class MixinGui {
             return;
         }
 
-        float partialTick = this.minecraft.getTimer().getGameTimeDeltaPartialTick(false);
+        float partialTick = this.minecraft.getFrameTime();
         float barFiller = data.getFireImmunityFraction(partialTick);
         info.cancel();
 
@@ -106,40 +103,39 @@ public class MixinGui {
                 || SuperpositionHandler.hasCurio(player, EnigmaticItems.THE_CUBE));
     }
 
-    @Inject(method = "renderFood", at = @At("HEAD"), cancellable = true)
-    private void onRenderFood(GuiGraphics graphics, Player player, int y, int x, CallbackInfo info) {
-        if (!EnigmaticItems.FORBIDDEN_FRUIT.haveConsumedFruit(player)) {
+    @Redirect(
+            method = "renderPlayerHealth",
+            slice = @Slice(
+                    from = @At(value = "CONSTANT", args = "stringValue=food"),
+                    to = @At(value = "CONSTANT", args = "stringValue=air")
+            ),
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/GuiGraphics;blit(Lnet/minecraft/resources/ResourceLocation;IIIIII)V"
+            )
+    )
+    private void onRenderFoodBlit(GuiGraphics graphics, ResourceLocation texture, int x, int y,
+                                  int uOffset, int vOffset, int width, int height) {
+        Player player = this.minecraft.player;
+        if (player == null || !EnigmaticItems.FORBIDDEN_FRUIT.haveConsumedFruit(player)) {
+            graphics.blit(texture, x, y, uOffset, vOffset, width, height);
             return;
         }
 
         if (!ForbiddenFruit.renderHungerBar.getValue()) {
-            info.cancel();
             return;
         }
 
         if (player.isCreative() || player.isSpectator() || !ForbiddenFruit.replaceHungerBar.getValue()) {
+            graphics.blit(texture, x, y, uOffset, vOffset, width, height);
             return;
         }
 
-        info.cancel();
-        RenderSystem.enableBlend();
-        RenderSystem.setShaderTexture(0, EnigmaticEventHandler.ICONS_LOCATION);
-
-        FoodData stats = player.getFoodData();
-        int foodLevel = stats.getFoodLevel();
-
-        for (int i = 0; i < 10; ++i) {
-            int iconX = x - i * 8 - 9;
-            int iconY = y;
-
-            if (stats.getSaturationLevel() <= 0.0F && this.tickCount % (foodLevel * 3 + 1) == 0) {
-                iconY = y + (EnigmaticEventHandler.THEY_SEE_ME_ROLLIN.nextInt(3) - 1);
-            }
-
-            graphics.blit(EnigmaticEventHandler.ICONS_LOCATION, iconX, iconY, 0, 0, 9, 9);
+        // 原版每次循环先绘制背景空槽（uOffset 为 16 或 133），替换为禁忌果实黄金空槽图标并跳过满/半饱食度图标
+        if (vOffset == 27 && (uOffset == 16 || uOffset == 133)) {
+            RenderSystem.enableBlend();
+            graphics.blit(EnigmaticEventHandler.ICONS_LOCATION, x, y, 0, 0, 9, 9);
+            RenderSystem.disableBlend();
         }
-
-        RenderSystem.disableBlend();
-        RenderSystem.setShaderTexture(0, ResourceLocation.withDefaultNamespace("textures/gui/icons.png"));
     }
 }

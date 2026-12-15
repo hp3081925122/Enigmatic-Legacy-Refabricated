@@ -30,6 +30,7 @@ import com.aizistral.enigmaticlegacy.objects.RegisteredMeleeAttack;
 import com.aizistral.enigmaticlegacy.packets.clients.PacketPlayerMotion;
 import com.aizistral.enigmaticlegacy.packets.clients.PacketSyncTransientData;
 import com.aizistral.enigmaticlegacy.proxy.CommonProxy;
+import com.aizistral.enigmaticlegacy.registries.EnigmaticAttributes;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticBlocks;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticEffects;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticEnchantments;
@@ -75,7 +76,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * Enigmatic Legacy 1.21.1 Fabric 非官方移植主入口。
+ * Enigmatic Legacy 1.20.1 Fabric 非官方移植主入口。
  * 原始代码与美术资源版权归 Aizistral 所有，遵循 Enigmatic Legacy License, II Edition。
  */
 public class EnigmaticLegacy implements ModInitializer {
@@ -97,7 +98,7 @@ public class EnigmaticLegacy implements ModInitializer {
     private static volatile MinecraftServer currentServer;
 
     public static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MODID, path);
+        return new ResourceLocation(MODID, path);
     }
 
     public static MinecraftServer getCurrentServer() {
@@ -127,7 +128,7 @@ public class EnigmaticLegacy implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        LOGGER.info("Initializing Enigmatic Legacy Fabric (1.21.1)...");
+        LOGGER.info("Initializing Enigmatic Legacy Fabric (1.20.1)...");
         enigmaticLegacy = this;
 
         // 先加载配置体系并绑定材料/运行期钩子
@@ -144,6 +145,7 @@ public class EnigmaticLegacy implements ModInitializer {
         EnigmaticSounds.initialize();
         EnigmaticEffects.initialize();
         EnigmaticPotions.initialize();
+        EnigmaticAttributes.initialize();
         EnigmaticBlocks.initialize();
         EnigmaticTiles.initialize();
         EnigmaticEntities.initialize();

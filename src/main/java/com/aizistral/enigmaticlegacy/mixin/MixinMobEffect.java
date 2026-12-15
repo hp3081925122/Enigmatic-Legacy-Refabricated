@@ -2,6 +2,8 @@ package com.aizistral.enigmaticlegacy.mixin;
 
 import com.aizistral.enigmaticlegacy.handlers.EnigmaticEventHandler;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -10,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 /**
  * 在剧毒效果触发持续扣血前标记 EnigmaticEventHandler.isPoisonHurt，防止虚空珍珠等机制误杀。
  */
-@Mixin(targets = "net.minecraft.world.effect.PoisonMobEffect")
+@Mixin(MobEffect.class)
 public class MixinMobEffect {
 
     @Redirect(
@@ -21,11 +23,16 @@ public class MixinMobEffect {
             )
     )
     private boolean onHurt(LivingEntity entity, DamageSource source, float amount) {
-        EnigmaticEventHandler.isPoisonHurt = true;
+        boolean isPoison = (Object) this == MobEffects.POISON;
+        if (isPoison) {
+            EnigmaticEventHandler.isPoisonHurt = true;
+        }
         try {
             return entity.hurt(source, amount);
         } finally {
-            EnigmaticEventHandler.isPoisonHurt = false;
+            if (isPoison) {
+                EnigmaticEventHandler.isPoisonHurt = false;
+            }
         }
     }
 }

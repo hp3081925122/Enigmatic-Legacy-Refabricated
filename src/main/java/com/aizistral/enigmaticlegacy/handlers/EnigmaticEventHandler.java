@@ -19,7 +19,6 @@ import com.aizistral.enigmaticlegacy.enchantments.SorrowCurse;
 import com.aizistral.enigmaticlegacy.enchantments.TorrentEnchantment;
 import com.aizistral.enigmaticlegacy.enchantments.WrathEnchantment;
 import com.aizistral.enigmaticlegacy.entities.PermanentItemEntity;
-import com.aizistral.enigmaticlegacy.fabric.EnigmaticComponents;
 import com.aizistral.enigmaticlegacy.fabric.EnigmaticNetwork;
 import com.aizistral.enigmaticlegacy.handlers.SoulArchive;
 import com.aizistral.enigmaticlegacy.helpers.BlueSkiesHelper;
@@ -76,18 +75,17 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
-import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
+import net.fabricmc.fabric.api.loot.v2.LootTableEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -103,11 +101,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.ServerRecipeBook;
-import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -118,6 +116,7 @@ import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.Brain;
@@ -174,10 +173,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potions;
-import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -190,9 +187,9 @@ import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.functions.EnchantWithLevelsFunction;
-import net.minecraft.world.level.storage.loot.functions.SetComponentsFunction;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.functions.SetItemDamageFunction;
+import net.minecraft.world.level.storage.loot.functions.SetNbtFunction;
 import net.minecraft.world.level.storage.loot.functions.SetPotionFunction;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 import net.minecraft.world.phys.AABB;
@@ -268,10 +265,10 @@ public class EnigmaticEventHandler {
             return InteractionResult.PASS;
         });
 
-        LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
-            onLootTablesLoaded(key, tableBuilder, registries);
+        LootTableEvents.MODIFY.register((resourceManager, lootManager, id, tableBuilder, source) -> {
+            onLootTablesLoaded(id, tableBuilder);
             if (EnigmaticLegacy.etheriumHandler != null) {
-                EnigmaticLegacy.etheriumHandler.onLootTablesLoaded(key, tableBuilder);
+                EnigmaticLegacy.etheriumHandler.onLootTablesLoaded(id, tableBuilder);
             }
         });
 
@@ -362,10 +359,10 @@ public class EnigmaticEventHandler {
                         .suggests(AccessorAdvancementCommands.getAdvancementSuggestions())
                         .executes(source -> {
                             ServerPlayer player = source.getSource().getPlayerOrException();
-                            AdvancementHolder adv = ResourceLocationArgument.getAdvancement(source, "advancement");
+                            Advancement adv = ResourceLocationArgument.getAdvancement(source, "advancement");
 
                             if (adv != null) {
-                                boolean have = SuperpositionHandler.hasAdvancement(player, adv.id());
+                                boolean have = SuperpositionHandler.hasAdvancement(player, adv.getId());
                                 MutableComponent reply = Component.literal("Advancement exists, and you "
                                         + (have ? "do" : "don't") + " have it.");
                                 source.getSource().sendSuccess(() -> reply.withStyle(have ? ChatFormatting.GREEN : ChatFormatting.RED), true);
@@ -461,8 +458,8 @@ public class EnigmaticEventHandler {
             return false;
         }
 
-        ResourceLocation effectId = BuiltInRegistries.MOB_EFFECT.getKey(effect.getEffect().value());
-        if (ResourceLocation.fromNamespaceAndPath("mana-and-artifice", "chrono-exhaustion").equals(effectId)) {
+        ResourceLocation effectId = BuiltInRegistries.MOB_EFFECT.getKey(effect.getEffect());
+        if (new ResourceLocation("mana-and-artifice", "chrono-exhaustion").equals(effectId)) {
             return false;
         }
 
@@ -470,7 +467,7 @@ public class EnigmaticEventHandler {
             return true;
         } else if ((SuperpositionHandler.hasCurio(entity, EnigmaticItems.ENIGMATIC_ITEM)
                 || SuperpositionHandler.hasCurio(entity, EnigmaticItems.THE_CUBE))
-                && !effect.getEffect().value().isBeneficial()) {
+                && !effect.getEffect().isBeneficial()) {
             return true;
         }
         return false;
@@ -537,7 +534,7 @@ public class EnigmaticEventHandler {
             }
         }
 
-        if (player.isEyeInFluid(FluidTags.WATER) && player.getAttributeValue(Attributes.SUBMERGED_MINING_SPEED) < 1.0D) {
+        if (player.isEyeInFluid(FluidTags.WATER) && !EnchantmentHelper.hasAquaAffinity(player)) {
             if (SuperpositionHandler.hasCurio(player, EnigmaticItems.OCEAN_STONE)) {
                 correctedSpeed *= 5F;
             }
@@ -627,7 +624,7 @@ public class EnigmaticEventHandler {
             Collection<MobEffectInstance> effects = new ArrayList<>(living.getActiveEffects());
 
             for (MobEffectInstance effect : effects) {
-                if (effect.getEffect().value().equals(EnigmaticEffects.MOLTEN_HEART.value())) {
+                if (effect.getEffect().equals(EnigmaticEffects.MOLTEN_HEART)) {
                     if (living.tickCount % 2 == 0 && effect.duration > 0) {
                         effect.duration += 1;
                     }
@@ -923,7 +920,7 @@ public class EnigmaticEventHandler {
 
                         if (EnigmaticEnchantmentHelper.getEnchantmentLevel(EnigmaticEnchantments.ETERNAL_BINDING, armor) > 0) {
                             player.getInventory().armor.set(i, ItemStack.EMPTY);
-                            SuperpositionHandler.setPersistentTag(player, "EternallyBoundArmor" + i, armor.save(player.registryAccess()));
+                            SuperpositionHandler.setPersistentTag(player, "EternallyBoundArmor" + i, armor.save(new CompoundTag()));
                         }
                     }
                 }
@@ -1291,7 +1288,7 @@ public class EnigmaticEventHandler {
             if (immediateSource instanceof ThrownTrident || immediateSource instanceof LivingEntity) {
                 ItemStack mainhandStack = ItemStack.EMPTY;
                 if (immediateSource instanceof ThrownTrident trident) {
-                    ItemStack tridentItem = trident.getWeaponItem();
+                    ItemStack tridentItem = trident.tridentItem;
                     if (tridentItem != null) {
                         mainhandStack = tridentItem;
                     }
@@ -1417,12 +1414,12 @@ public class EnigmaticEventHandler {
                         && advancedCurio == EnigmaticItems.GOLEM_HEART && SuperpositionHandler.hasAnyArmor(entity)) {
                     continue;
                 } else if (advancedCurio == EnigmaticItems.BLAZING_CORE && trueSource != null
-                        && (trueSource.getType().is(EntityTypeTags.AQUATIC) || trueSource instanceof Drowned)) {
+                        && (trueSource.getMobType() == MobType.WATER || trueSource instanceof Drowned)) {
                     amount *= 2F;
                 } else if (advancedCurio == EnigmaticItems.EYE_OF_NEBULA && entity.isInWater()) {
                     amount *= 2F;
                 } else if (advancedCurio == EnigmaticItems.OCEAN_STONE && trueSource != null
-                        && (trueSource.getType().is(EntityTypeTags.AQUATIC) || trueSource instanceof Drowned)) {
+                        && (trueSource.getMobType() == MobType.WATER || trueSource instanceof Drowned)) {
                     amount *= OceanStone.underwaterCreaturesResistance.getValue().asModifierInverted();
                 }
 
@@ -1448,7 +1445,7 @@ public class EnigmaticEventHandler {
                 if (!attacker.fireImmune()) {
                     attacker.hurt(attacker.damageSources().source(DamageTypes.ON_FIRE, entity),
                             (float) BlazingCore.damageFeedback.getValue());
-                    attacker.igniteForSeconds(BlazingCore.ignitionFeedback.getValue());
+                    attacker.setSecondsOnFire(BlazingCore.ignitionFeedback.getValue());
                 }
             }
         }
@@ -1487,7 +1484,7 @@ public class EnigmaticEventHandler {
                         amount *= MonsterCharm.undeadDamageBonus.getValue().asModifier(true);
                     } else if (mob.isAggressive() || mob instanceof Creeper) {
                         if (!(mob instanceof EnderMan || mob instanceof ZombifiedPiglin || mob instanceof Blaze
-                                || mob instanceof Guardian || mob instanceof ElderGuardian || !mob.canChangeDimensions(mob.level(), mob.level()))) {
+                                || mob instanceof Guardian || mob instanceof ElderGuardian || !mob.canChangeDimensions())) {
                             amount *= MonsterCharm.hostileDamageBonus.getValue().asModifier(true);
                         }
                     }
@@ -1665,14 +1662,14 @@ public class EnigmaticEventHandler {
             var oldCounter = IPlaytimeCounter.get(oldPlayer);
             var newCounter = IPlaytimeCounter.get(newPlayer);
             CompoundTag nbt = new CompoundTag();
-            oldCounter.writeToNbt(nbt, oldPlayer.registryAccess());
-            newCounter.readFromNbt(nbt, newPlayer.registryAccess());
+            oldCounter.writeToNbt(nbt);
+            newCounter.readFromNbt(nbt);
 
             if (!EnigmaticItems.ELDRITCH_AMULET.reclaimInventory(oldPlayer, newPlayer)) {
                 for (int i = 0; i < 4; i++) {
                     Tag tag = SuperpositionHandler.getPersistentTag(oldPlayer, "EternallyBoundArmor" + i, null);
                     if (tag instanceof CompoundTag armor) {
-                        ItemStack stack = ItemStack.parseOptional(newPlayer.registryAccess(), armor);
+                        ItemStack stack = ItemStack.of(armor);
                         newPlayer.getInventory().armor.set(i, stack);
                     }
                     SuperpositionHandler.removePersistentTag(newPlayer, "EternallyBoundArmor" + i);
@@ -1701,7 +1698,7 @@ public class EnigmaticEventHandler {
             SCHEDULED_DATA_SYNC.add(joinedPlayer);
         }
 
-        if (entity instanceof PathfinderMob mob && mob.getType().is(EntityTypeTags.ARTHROPOD)) {
+        if (entity instanceof PathfinderMob mob && mob.getMobType() == MobType.ARTHROPOD) {
             mob.goalSelector.addGoal(3, new AvoidEntityGoal<>(mob, Player.class,
                     targetEntity -> targetEntity instanceof Player p
                             && SuperpositionHandler.hasAntiInsectAcknowledgement(p),
@@ -1760,7 +1757,7 @@ public class EnigmaticEventHandler {
             lootingLevel = SuperpositionHandler.getCurioLootingLevel(attacker);
             ItemStack main = attacker.getMainHandItem();
             if (!main.isEmpty()) {
-                lootingLevel += EnigmaticEnchantmentHelper.getEnchantmentLevel(Enchantments.LOOTING, main);
+                lootingLevel += EnigmaticEnchantmentHelper.getEnchantmentLevel(Enchantments.MOB_LOOTING, main);
             }
         }
 
@@ -1867,7 +1864,7 @@ public class EnigmaticEventHandler {
                         new ItemStack(Items.ENCHANTED_GOLDEN_APPLE, 1),
                         new ItemStack(Items.ENDER_EYE, 1),
                         EnchantmentHelper.enchantItem(killed.getRandom(), new ItemStack(Items.TRIDENT, 1),
-                                25 + THEY_SEE_ME_ROLLIN.nextInt(15), killed.level().registryAccess(), Optional.empty()));
+                                25 + THEY_SEE_ME_ROLLIN.nextInt(15), true));
             } else if (killed.getClass() == EnderMan.class) {
                 addDropWithChance(killed, drops, getRandomSizeStack(Items.ENDER_EYE, 1, 2), 40);
             } else if (killed.getClass() == Blaze.class) {
@@ -1928,11 +1925,11 @@ public class EnigmaticEventHandler {
                     || player.getOffhandItem().is(EnigmaticItems.ELDRITCH_PAN)) {
                 for (ItemEntity drop : new ArrayList<>(drops)) {
                     ItemStack stack = drop.getItem();
-                    Optional<RecipeHolder<SmeltingRecipe>> optional = level.getRecipeManager()
-                            .getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(stack), level);
+                    Optional<SmeltingRecipe> optional = level.getRecipeManager()
+                            .getRecipeFor(RecipeType.SMELTING, new SimpleContainer(stack), level);
 
                     optional.ifPresent(recipe -> {
-                        ItemStack result = recipe.value().getResultItem(level.registryAccess());
+                        ItemStack result = recipe.getResultItem(level.registryAccess());
                         if (!result.isEmpty()) {
                             ItemStack cooked = result.copyWithCount(stack.getCount() * result.getCount());
                             drops.remove(drop);
@@ -2067,7 +2064,7 @@ public class EnigmaticEventHandler {
         level.addFreshEntity(new ExperienceOrb(level, x, y, z, xp));
     }
 
-    private static void onLootTablesLoaded(ResourceKey<LootTable> id, LootTable.Builder tableBuilder, HolderLookup.Provider registries) {
+    private static void onLootTablesLoaded(ResourceLocation id, LootTable.Builder tableBuilder) {
         if (!OmniconfigHandler.customDungeonLootEnabled.getValue()) {
             return;
         }
@@ -2116,18 +2113,18 @@ public class EnigmaticEventHandler {
         }
 
         if (SuperpositionHandler.getOverworldDungeons().contains(id)) {
-            CustomData hastePotionData = PotionHelper.createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.HASTE)
-                    .getOrDefault(EnigmaticComponents.LEGACY_DATA, CustomData.EMPTY);
+            CompoundTag hastePotionTag = PotionHelper.createAdvancedPotion(EnigmaticItems.COMMON_POTION, EnigmaticPotions.HASTE)
+                    .getOrCreateTag().copy();
 
             LootPool epic = SuperpositionHandler.constructLootPool("epic", 1F, 2F,
-                    SuperpositionHandler.itemEntryBuilderED(Items.IRON_PICKAXE, 10, 20F, 30F, 1.0F, 0.8F, registries),
-                    SuperpositionHandler.itemEntryBuilderED(Items.IRON_AXE, 10, 20F, 30F, 1.0F, 0.8F, registries),
-                    SuperpositionHandler.itemEntryBuilderED(Items.IRON_SWORD, 10, 20F, 30F, 1.0F, 0.8F, registries),
-                    SuperpositionHandler.itemEntryBuilderED(Items.IRON_SHOVEL, 10, 20F, 30F, 1.0F, 0.8F, registries),
-                    SuperpositionHandler.itemEntryBuilderED(Items.BOW, 10, 20F, 30F, 1.0F, 0.8F, registries),
+                    SuperpositionHandler.itemEntryBuilderED(Items.IRON_PICKAXE, 10, 20F, 30F, 1.0F, 0.8F),
+                    SuperpositionHandler.itemEntryBuilderED(Items.IRON_AXE, 10, 20F, 30F, 1.0F, 0.8F),
+                    SuperpositionHandler.itemEntryBuilderED(Items.IRON_SWORD, 10, 20F, 30F, 1.0F, 0.8F),
+                    SuperpositionHandler.itemEntryBuilderED(Items.IRON_SHOVEL, 10, 20F, 30F, 1.0F, 0.8F),
+                    SuperpositionHandler.itemEntryBuilderED(Items.BOW, 10, 20F, 30F, 1.0F, 0.8F),
                     SuperpositionHandler.createOptionalLootEntry(EnigmaticItems.IRON_RING, 20),
                     LootItem.lootTableItem(EnigmaticItems.COMMON_POTION).setWeight(20)
-                            .apply(SetComponentsFunction.setComponent(EnigmaticComponents.LEGACY_DATA, hastePotionData)),
+                            .apply(SetNbtFunction.setTag(hastePotionTag)),
                     SuperpositionHandler.createOptionalLootEntry(EnigmaticItems.MAGNET_RING, 8),
                     SuperpositionHandler.createOptionalLootEntry(EnigmaticItems.UNHOLY_GRAIL, 1),
                     SuperpositionHandler.createOptionalLootEntry(EnigmaticItems.LORE_INSCRIBER, 5),
@@ -2147,10 +2144,10 @@ public class EnigmaticEventHandler {
             }
         } else if (SuperpositionHandler.getNetherDungeons().contains(id)) {
             LootPool epic = SuperpositionHandler.constructLootPool("epic", 1F, 2F,
-                    SuperpositionHandler.itemEntryBuilderED(Items.GOLDEN_PICKAXE, 10, 25F, 30F, 1.0F, 1.0F, registries),
-                    SuperpositionHandler.itemEntryBuilderED(Items.GOLDEN_AXE, 10, 25F, 30F, 1.0F, 1.0F, registries),
-                    SuperpositionHandler.itemEntryBuilderED(Items.GOLDEN_SWORD, 10, 25F, 30F, 1.0F, 1.0F, registries),
-                    SuperpositionHandler.itemEntryBuilderED(Items.GOLDEN_SHOVEL, 10, 25F, 30F, 1.0F, 1.0F, registries),
+                    SuperpositionHandler.itemEntryBuilderED(Items.GOLDEN_PICKAXE, 10, 25F, 30F, 1.0F, 1.0F),
+                    SuperpositionHandler.itemEntryBuilderED(Items.GOLDEN_AXE, 10, 25F, 30F, 1.0F, 1.0F),
+                    SuperpositionHandler.itemEntryBuilderED(Items.GOLDEN_SWORD, 10, 25F, 30F, 1.0F, 1.0F),
+                    SuperpositionHandler.itemEntryBuilderED(Items.GOLDEN_SHOVEL, 10, 25F, 30F, 1.0F, 1.0F),
                     SuperpositionHandler.createOptionalLootEntry(EnigmaticItems.VOID_STONE, 8),
                     LootItem.lootTableItem(Items.EMERALD).setWeight(30).apply(SetItemCountFunction.setCount(UniformGenerator.between(2.0F, 7F))),
                     LootItem.lootTableItem(Items.WITHER_ROSE).setWeight(25).apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0F, 4F))),
@@ -2217,7 +2214,7 @@ public class EnigmaticEventHandler {
             tableBuilder.pool(SuperpositionHandler.constructLootPool("el_special", -5F, 1F,
                     LootItem.lootTableItem(Items.TRIDENT)
                             .apply(SetItemDamageFunction.setDamage(UniformGenerator.between(0.5F, 1.0F)))
-                            .apply(EnchantWithLevelsFunction.enchantWithLevels(registries, UniformGenerator.between(15F, 40F)))));
+                            .apply(EnchantWithLevelsFunction.enchantWithLevels(UniformGenerator.between(15F, 40F)))));
         }
     }
 
@@ -2255,7 +2252,7 @@ public class EnigmaticEventHandler {
 
             ServerRecipeBook book = player.getRecipeBook();
             if (OmniconfigHandler.retriggerRecipeUnlocks.getValue()) {
-                for (RecipeHolder<?> theRecipe : player.level().getRecipeManager().getRecipes()) {
+                for (Recipe<?> theRecipe : player.level().getRecipeManager().getRecipes()) {
                     if (book.contains(theRecipe)) {
                         CriteriaTriggers.RECIPE_UNLOCKED.trigger(player, theRecipe);
                     }
@@ -2267,8 +2264,8 @@ public class EnigmaticEventHandler {
         }
     }
 
-    public static void onAdvancement(ServerPlayer player, AdvancementHolder advancement) {
-        String id = advancement.id().toString();
+    public static void onAdvancement(ServerPlayer player, Advancement advancement) {
+        String id = advancement.getId().toString();
 
         if (id.startsWith(EnigmaticLegacy.MODID + ":book/")) {
             EnigmaticNetwork.sendToPlayer(player, new PacketSetEntryState(false, id.replace("book/", "")));
@@ -2329,7 +2326,7 @@ public class EnigmaticEventHandler {
 
     public static boolean onAttackTargetSet(Mob mob, @Nullable LivingEntity newTarget) {
         if (newTarget instanceof Player player) {
-            if (mob.getType().is(EntityTypeTags.ARTHROPOD)) {
+            if (mob.getMobType() == MobType.ARTHROPOD) {
                 if (SuperpositionHandler.hasAntiInsectAcknowledgement(player)) {
                     return true;
                 }

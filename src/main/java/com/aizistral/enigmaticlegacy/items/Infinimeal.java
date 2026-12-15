@@ -9,7 +9,7 @@ import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.dispenser.BlockSource;
+import net.minecraft.core.BlockSource;
 import net.minecraft.core.dispenser.DispenseItemBehavior;
 import net.minecraft.core.dispenser.OptionalDispenseItemBehavior;
 import net.minecraft.network.chat.Component;
@@ -37,6 +37,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -49,8 +50,8 @@ public class Infinimeal extends ItemBase {
         @Override
         protected ItemStack execute(BlockSource source, ItemStack stack) {
             this.setSuccess(true);
-            Level level = source.level();
-            BlockPos pos = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
+            Level level = source.getLevel();
+            BlockPos pos = source.getPos().relative(source.getBlockState().getValue(DispenserBlock.FACING));
 
             if (!tryApply(stack, level, pos, Optional.empty(), Optional.empty())) {
                 this.setSuccess(false);
@@ -67,7 +68,7 @@ public class Infinimeal extends ItemBase {
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flagIn) {
         if (Screen.hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.infinimeal1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");

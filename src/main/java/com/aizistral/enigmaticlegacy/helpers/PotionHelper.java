@@ -6,14 +6,12 @@ import com.aizistral.enigmaticlegacy.fabric.EnigmaticRuntimeHooks;
 import com.aizistral.enigmaticlegacy.objects.AdvancedPotion;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticPotions;
-import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potion;
-import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.crafting.Ingredient;
 
@@ -22,7 +20,7 @@ import java.util.HashMap;
 import java.util.List;
 
 /**
- * 进阶药水系统辅助工具（1.21.1 使用 PotionContents 组件替代 PotionUtils，并完整注册 43 条高阶药水配方）。
+ * 进阶药水系统辅助工具（1.20.1 使用 PotionUtils，并完整注册 43 条高阶药水配方）。
  */
 public class PotionHelper {
 
@@ -30,10 +28,10 @@ public class PotionHelper {
         if (PotionHelper.isAdvancedPotion(stack)) {
             List<MobEffectInstance> effects = PotionHelper.getEffects(stack);
             if (effects != null && !effects.isEmpty()) {
-                return PotionContents.getColor(effects);
+                return PotionUtils.getColor(effects);
             }
         }
-        return stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).getColor();
+        return PotionUtils.getColor(stack);
     }
 
     public static boolean isAdvancedPotion(ItemStack stack) {
@@ -91,8 +89,8 @@ public class PotionHelper {
         return PotionHelper.setAdvancedPotion(new ItemStack(item), potion);
     }
 
-    public static ItemStack createVanillaPotion(Item item, Holder<Potion> potion) {
-        return PotionContents.createItemStack(item, potion);
+    public static ItemStack createVanillaPotion(Item item, Potion potion) {
+        return PotionUtils.setPotion(new ItemStack(item), potion);
     }
 
     public static void registerCommonPotions() {

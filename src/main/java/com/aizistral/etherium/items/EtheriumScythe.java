@@ -23,10 +23,10 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SwordItem;
@@ -38,6 +38,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
+import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -58,8 +59,9 @@ public class EtheriumScythe extends SwordItem implements IEtheriumTool, ICreativ
     public EtheriumScythe() {
         super(
                 EnigmaticMaterials.ETHERIUM,
+                3,
+                -2.0F,
                 EtheriumUtil.defaultProperties(EtheriumScythe.class)
-                        .attributes(SwordItem.createAttributes(EnigmaticMaterials.ETHERIUM, 3, -2.0F))
                         .fireResistant()
         );
         this.effectiveTags = Sets.newHashSet();
@@ -75,8 +77,7 @@ public class EtheriumScythe extends SwordItem implements IEtheriumTool, ICreativ
         this.effectiveBlocks = Sets.newHashSet();
         this.effectiveBlocks.add(Blocks.BAMBOO);
         this.effectiveBlocks.add(Blocks.BAMBOO_SAPLING);
-        // 1.21.1 原版 Blocks.GRASS 已更名为 Blocks.SHORT_GRASS
-        this.effectiveBlocks.add(Blocks.SHORT_GRASS);
+        this.effectiveBlocks.add(Blocks.GRASS);
         this.effectiveBlocks.add(Blocks.TALL_GRASS);
         this.effectiveBlocks.add(Blocks.SEAGRASS);
         this.effectiveBlocks.add(Blocks.TALL_SEAGRASS);
@@ -92,7 +93,7 @@ public class EtheriumScythe extends SwordItem implements IEtheriumTool, ICreativ
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flagIn) {
         if (this.getConfig().getScytheMiningVolume() == -1) {
             return;
         }
@@ -162,8 +163,8 @@ public class EtheriumScythe extends SwordItem implements IEtheriumTool, ICreativ
     }
 
     @Override
-    public boolean isCorrectToolForDrops(ItemStack stack, BlockState blockIn) {
-        return super.isCorrectToolForDrops(stack, blockIn) || this.effectiveBlocks.contains(blockIn.getBlock())
+    public boolean isCorrectToolForDrops(BlockState blockIn) {
+        return super.isCorrectToolForDrops(blockIn) || this.effectiveBlocks.contains(blockIn.getBlock())
                 || this.hasAnyTag(blockIn, this.effectiveTags);
     }
 
@@ -183,14 +184,14 @@ public class EtheriumScythe extends SwordItem implements IEtheriumTool, ICreativ
 
     @Override
     public boolean mineBlock(ItemStack stack, Level world, BlockState state, BlockPos pos, LivingEntity entityLiving) {
-        if (entityLiving instanceof Player player && this.areaEffectsEnabled(player, stack) && this.isCorrectToolForDrops(stack, state)
+        if (entityLiving instanceof Player player && this.areaEffectsEnabled(player, stack) && this.isCorrectToolForDrops(state)
                 && !world.isClientSide && this.getConfig().getScytheMiningVolume() != -1) {
             Direction face = Direction.UP;
             int volume = this.getConfig().getScytheMiningVolume() + this.getConfig().getAOEBoost(player);
 
             AOEMiningHelper.harvestCube(world, player, face, pos.offset(0, (volume - 1) / 2, 0),
-                    (s) -> this.isCorrectToolForDrops(stack, s), volume, volume, false, pos, stack,
-                    (objPos, objState) -> stack.hurtAndBreak(1, entityLiving, entityLiving.getEquipmentSlotForItem(stack)));
+                    this::isCorrectToolForDrops, volume, volume, false, pos, stack,
+                    (objPos, objState) -> stack.hurtAndBreak(1, entityLiving, e -> e.broadcastBreakEvent(EquipmentSlot.MAINHAND)));
         }
 
         return super.mineBlock(stack, world, state, pos, entityLiving);

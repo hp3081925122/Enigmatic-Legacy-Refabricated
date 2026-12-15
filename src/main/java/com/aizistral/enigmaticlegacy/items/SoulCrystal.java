@@ -14,7 +14,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -27,21 +26,23 @@ import net.minecraft.world.entity.ai.attributes.AttributeMap;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
+import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.WeakHashMap;
 
 /**
  * 灵魂水晶：死后剥离 10% 最大生命上限生成永久灵魂水晶，右键使用可找回损失的灵魂生命上限。
  */
 public class SoulCrystal extends ItemBase implements IPermanentCrystal {
-    public Map<Player, Multimap<Holder<Attribute>, AttributeModifier>> attributeDispatcher = new WeakHashMap<>();
+    private static final UUID LOST_SOUL_HEALTH_UUID = UUID.fromString("38ba2235-30e1-4c9a-5067-ac3b8db5c6a3");
+    public Map<Player, Multimap<Attribute, AttributeModifier>> attributeDispatcher = new WeakHashMap<>();
 
     public SoulCrystal() {
         super(ItemBase.getDefaultProperties().rarity(Rarity.EPIC).stacksTo(1).fireResistant());
@@ -49,7 +50,7 @@ public class SoulCrystal extends ItemBase implements IPermanentCrystal {
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flagIn) {
         if (Screen.hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.soulCrystal1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.soulCrystal2");
@@ -90,24 +91,24 @@ public class SoulCrystal extends ItemBase implements IPermanentCrystal {
         return SuperpositionHandler.getPersistentInteger(player, "enigmaticlegacy.lostsoulfragments", 0);
     }
 
-    public Multimap<Holder<Attribute>, AttributeModifier> getOrCreateSoulMap(Player player) {
+    public Multimap<Attribute, AttributeModifier> getOrCreateSoulMap(Player player) {
         if (this.attributeDispatcher.containsKey(player)) {
             return this.attributeDispatcher.get(player);
         } else {
-            Multimap<Holder<Attribute>, AttributeModifier> playerAttributes = HashMultimap.create();
+            Multimap<Attribute, AttributeModifier> playerAttributes = HashMultimap.create();
             this.attributeDispatcher.put(player, playerAttributes);
             return playerAttributes;
         }
     }
 
     public void applyPlayerSoulMap(Player player) {
-        Multimap<Holder<Attribute>, AttributeModifier> soulMap = this.getOrCreateSoulMap(player);
+        Multimap<Attribute, AttributeModifier> soulMap = this.getOrCreateSoulMap(player);
         AttributeMap attributeManager = player.getAttributes();
         attributeManager.addTransientAttributeModifiers(soulMap);
     }
 
     public void updatePlayerSoulMap(Player player) {
-        Multimap<Holder<Attribute>, AttributeModifier> soulMap = this.getOrCreateSoulMap(player);
+        Multimap<Attribute, AttributeModifier> soulMap = this.getOrCreateSoulMap(player);
         AttributeMap attributeManager = player.getAttributes();
 
         attributeManager.removeAttributeModifiers(soulMap);
@@ -116,9 +117,10 @@ public class SoulCrystal extends ItemBase implements IPermanentCrystal {
         int lostFragments = SuperpositionHandler.getPersistentInteger(player, "enigmaticlegacy.lostsoulfragments", 0);
         if (lostFragments > 0) {
             soulMap.put(Attributes.MAX_HEALTH, new AttributeModifier(
-                    EnigmaticLegacy.id("lost_soul_health_modifier"),
+                    LOST_SOUL_HEALTH_UUID,
+                    "enigmaticlegacy:lost_soul_health_modifier",
                     -0.1F * lostFragments,
-                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+                    AttributeModifier.Operation.MULTIPLY_TOTAL
             ));
         }
 

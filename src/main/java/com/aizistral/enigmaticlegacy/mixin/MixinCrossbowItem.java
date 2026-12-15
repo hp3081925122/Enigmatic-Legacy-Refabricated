@@ -4,7 +4,6 @@ import com.aizistral.enigmaticlegacy.helpers.EnigmaticEnchantmentHelper;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticEnchantments;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -19,11 +18,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(CrossbowItem.class)
 public class MixinCrossbowItem {
 
-    @Inject(method = "createProjectile", at = @At("RETURN"))
-    private void onCreateProjectile(Level level, LivingEntity shooter, ItemStack weapon, ItemStack ammo, boolean isCrit,
-                                    CallbackInfoReturnable<Projectile> info) {
-        Projectile projectile = info.getReturnValue();
-        if (projectile instanceof AbstractArrow arrow) {
+    @Inject(method = "getArrow", at = @At("RETURN"))
+    private static void onGetArrow(Level level, LivingEntity shooter, ItemStack weapon, ItemStack ammo,
+                                   CallbackInfoReturnable<AbstractArrow> info) {
+        AbstractArrow arrow = info.getReturnValue();
+        if (arrow != null) {
             int sharpshooter = EnigmaticEnchantmentHelper.getEnchantmentLevel(EnigmaticEnchantments.SHARPSHOOTER, weapon);
             if (sharpshooter > 0) {
                 arrow.setBaseDamage(arrow.getBaseDamage() + (0.8 * sharpshooter));

@@ -17,9 +17,9 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
@@ -31,6 +31,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
+import javax.annotation.Nullable;
 import java.util.List;
 
 /**
@@ -47,7 +48,7 @@ public class EtheriumShovel extends ItemEtheriumTool {
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flagIn) {
         if (this.getConfig().getShovelMiningRadius() == -1) {
             return;
         }
@@ -74,7 +75,7 @@ public class EtheriumShovel extends ItemEtheriumTool {
 
     @Override
     public boolean mineBlock(ItemStack stack, Level world, BlockState state, BlockPos pos, LivingEntity entityLiving) {
-        if (entityLiving instanceof Player player && this.areaEffectsEnabled(player, stack) && this.isCorrectToolForDrops(stack, state)
+        if (entityLiving instanceof Player player && this.areaEffectsEnabled(player, stack) && this.isCorrectToolForDrops(state)
                 && !world.isClientSide && this.getConfig().getShovelMiningRadius() != -1) {
             HitResult trace = AOEMiningHelper.calcRayTrace(world, player, ClipContext.Fluid.ANY);
 
@@ -82,10 +83,10 @@ public class EtheriumShovel extends ItemEtheriumTool {
                 BlockHitResult blockTrace = (BlockHitResult) trace;
                 Direction face = blockTrace.getDirection();
 
-                AOEMiningHelper.harvestCube(world, player, face, pos, (s) -> this.isCorrectToolForDrops(stack, s),
+                AOEMiningHelper.harvestCube(world, player, face, pos, this::isCorrectToolForDrops,
                         this.getConfig().getShovelMiningRadius() + this.getConfig().getAOEBoost(player),
                         this.getConfig().getShovelMiningDepth(), false, pos, stack,
-                        (objPos, objState) -> stack.hurtAndBreak(1, entityLiving, entityLiving.getEquipmentSlotForItem(stack)));
+                        (objPos, objState) -> stack.hurtAndBreak(1, entityLiving, e -> e.broadcastBreakEvent(EquipmentSlot.MAINHAND)));
             }
         }
 

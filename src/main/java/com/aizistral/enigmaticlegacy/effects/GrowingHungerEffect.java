@@ -1,6 +1,5 @@
 package com.aizistral.enigmaticlegacy.effects;
 
-import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.api.generic.SubscribeConfig;
 import com.aizistral.omniconfig.Configuration;
 import com.aizistral.omniconfig.wrappers.Omniconfig;
@@ -47,22 +46,21 @@ public class GrowingHungerEffect extends MobEffect {
         super(MobEffectCategory.BENEFICIAL, 0xBD1BE5);
         this.addAttributeModifier(
                 Attributes.ATTACK_DAMAGE,
-                EnigmaticLegacy.id("effect.growing_hunger"),
+                "c281d54f-3277-4e4c-899e-c27f4f697b24",
                 damageBoost.getValue(),
-                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+                AttributeModifier.Operation.MULTIPLY_TOTAL
         );
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity living, int amplifier) {
+    public void applyEffectTick(LivingEntity living, int amplifier) {
         if (living instanceof ServerPlayer player) {
             player.causeFoodExhaustion((float) (exhaustionGain.getValue() * (1 + amplifier)));
         }
-        return true;
     }
 
     @Override
-    public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
+    public boolean isDurationEffectTick(int duration, int amplifier) {
         return duration % 4 == 0;
     }
 }

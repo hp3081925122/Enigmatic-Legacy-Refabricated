@@ -28,12 +28,12 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -78,7 +78,7 @@ public class EnigmaticItem extends ItemSpellstoneCurio implements ISpellstone {
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flagIn) {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
         if (Screen.hasShiftDown()) {
@@ -110,12 +110,12 @@ public class EnigmaticItem extends ItemSpellstoneCurio implements ISpellstone {
         List<MobEffectInstance> effects = new ArrayList<>(entity.getActiveEffects());
 
         for (MobEffectInstance effect : effects) {
-            ResourceLocation key = BuiltInRegistries.MOB_EFFECT.getKey(effect.getEffect().value());
-            if (ResourceLocation.fromNamespaceAndPath("mana-and-artifice", "chrono-exhaustion").equals(key)) {
+            ResourceLocation key = BuiltInRegistries.MOB_EFFECT.getKey(effect.getEffect());
+            if (new ResourceLocation("mana-and-artifice", "chrono-exhaustion").equals(key)) {
                 continue;
             }
 
-            if (!effect.getEffect().value().isBeneficial()) {
+            if (!effect.getEffect().isBeneficial()) {
                 entity.removeEffect(effect.getEffect());
             }
         }

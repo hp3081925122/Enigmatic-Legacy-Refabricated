@@ -5,7 +5,8 @@ import com.aizistral.enigmaticlegacy.items.CursedRing;
 import com.aizistral.enigmaticlegacy.items.TheAcknowledgment;
 import com.aizistral.enigmaticlegacy.items.generic.ItemBaseCurio;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
@@ -14,8 +15,8 @@ import net.minecraft.world.inventory.ItemCombinerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -23,6 +24,8 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import java.util.Map;
 
 /**
  * 铁砧兼容钩子：
@@ -47,7 +50,10 @@ public abstract class MixinAnvilMenu extends ItemCombinerMenu {
         ItemStack right = this.inputSlots.getItem(1);
 
         if (!left.isEmpty() && left.getCount() == 1 && right.is(EnigmaticItems.LORE_FRAGMENT)) {
-            if (right.has(DataComponents.CUSTOM_NAME) || right.has(DataComponents.LORE)) {
+            CompoundTag displayTag = right.getTagElement("display");
+            boolean hasDisplayData = right.hasCustomHoverName()
+                    || (displayTag != null && displayTag.contains("Lore", Tag.TAG_LIST));
+            if (hasDisplayData) {
                 this.resultSlots.setItem(0, ItemLoreHelper.mergeDisplayData(right, left.copy()));
                 this.repairItemCountCost = 1;
                 this.cost.set(4);
@@ -77,8 +83,8 @@ public abstract class MixinAnvilMenu extends ItemCombinerMenu {
         }
 
         if (!allowed) {
-            ItemEnchantments before = EnchantmentHelper.getEnchantmentsForCrafting(left);
-            ItemEnchantments after = EnchantmentHelper.getEnchantmentsForCrafting(result);
+            Map<Enchantment, Integer> before = EnchantmentHelper.getEnchantments(left);
+            Map<Enchantment, Integer> after = EnchantmentHelper.getEnchantments(result);
             if (!before.equals(after)) {
                 this.resultSlots.setItem(0, ItemStack.EMPTY);
                 this.cost.set(0);

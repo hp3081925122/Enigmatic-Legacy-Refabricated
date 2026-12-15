@@ -1,18 +1,17 @@
 package com.aizistral.enigmaticlegacy.crafting;
 
 import com.aizistral.enigmaticlegacy.config.OmniconfigHandler;
-import com.aizistral.enigmaticlegacy.fabric.EnigmaticComponents;
 import com.aizistral.enigmaticlegacy.helpers.ItemNBTHelper;
 import com.aizistral.enigmaticlegacy.items.CosmicHeart;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticRecipes;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
-import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
@@ -24,7 +23,7 @@ import java.util.Map.Entry;
 import java.util.Optional;
 
 /**
- * 隐藏配方处理器（支持非欧几里得立方、升华护符、邪术护符、宇宙卷轴，并继承护符定制数据）。
+ * 隐藏配方处理器（支持非欧几里得立方、升华护符、邪术护符、宇宙卷轴，并继承护符定制 NBT 数据）。
  */
 public class HiddenRecipe extends CustomRecipe {
     public static final SimpleCraftingRecipeSerializer<HiddenRecipe> SERIALIZER = new SimpleCraftingRecipeSerializer<>(HiddenRecipe::new);
@@ -52,30 +51,29 @@ public class HiddenRecipe extends CustomRecipe {
         }
     };
 
-    public HiddenRecipe(CraftingBookCategory ctg) {
-        super(ctg);
+    public HiddenRecipe(ResourceLocation id, CraftingBookCategory ctg) {
+        super(id, ctg);
     }
 
     @Override
-    public ItemStack assemble(CraftingInput inv, HolderLookup.Provider access) {
-        if (inv.width() != 3 || inv.height() != 3) {
+    public ItemStack assemble(CraftingContainer inv, RegistryAccess access) {
+        if (inv.getWidth() != 3 || inv.getHeight() != 3) {
             return ItemStack.EMPTY;
         }
 
         ItemStack output = ItemStack.EMPTY;
-        Optional<CustomData> amuletNBT = Optional.empty();
+        Optional<CompoundTag> amuletNBT = Optional.empty();
 
         recipes: for (Map.Entry<ItemStack[][], ItemStack> entry : RECIPES.entrySet()) {
             for (int r = 0; r < 3; r++) {
                 for (int i = 0; i < 3; i++) {
-                    ItemStack slotStack = inv.getItem(i, r);
+                    ItemStack slotStack = inv.getItem(r * 3 + i);
 
                     if (slotStack.getItem() != entry.getKey()[r][i].getItem()) {
                         continue recipes;
                     } else if (slotStack.is(EnigmaticItems.ENIGMATIC_AMULET) || slotStack.is(EnigmaticItems.ASCENSION_AMULET)) {
-                        CustomData custom = slotStack.get(EnigmaticComponents.LEGACY_DATA);
-                        if (custom != null) {
-                            amuletNBT = Optional.of(custom);
+                        if (slotStack.hasTag()) {
+                            amuletNBT = Optional.of(slotStack.getTag().copy());
                         }
                     }
                 }
@@ -83,7 +81,7 @@ public class HiddenRecipe extends CustomRecipe {
 
             output = entry.getValue().copy();
             if (amuletNBT.isPresent()) {
-                output.set(EnigmaticComponents.LEGACY_DATA, amuletNBT.get());
+                output.setTag(amuletNBT.get());
             }
             break;
         }
@@ -96,15 +94,15 @@ public class HiddenRecipe extends CustomRecipe {
     }
 
     @Override
-    public boolean matches(CraftingInput inv, Level world) {
-        if (inv.width() != 3 || inv.height() != 3) {
+    public boolean matches(CraftingContainer inv, Level world) {
+        if (inv.getWidth() != 3 || inv.getHeight() != 3) {
             return false;
         }
 
         recipes: for (ItemStack[][] array : RECIPES.keySet()) {
             for (int r = 0; r < 3; r++) {
                 for (int i = 0; i < 3; i++) {
-                    ItemStack slotStack = inv.getItem(i, r);
+                    ItemStack slotStack = inv.getItem(r * 3 + i);
 
                     if (slotStack.getItem() != array[r][i].getItem()) {
                         continue recipes;
@@ -123,7 +121,7 @@ public class HiddenRecipe extends CustomRecipe {
     }
 
     @Override
-    public ItemStack getResultItem(HolderLookup.Provider access) {
+    public ItemStack getResultItem(RegistryAccess access) {
         return ItemStack.EMPTY;
     }
 

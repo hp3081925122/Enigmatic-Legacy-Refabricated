@@ -10,7 +10,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -24,8 +24,8 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
-import net.minecraft.world.level.storage.loot.LootTable;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -36,7 +36,7 @@ import java.util.Random;
  */
 public class LootGenerator extends ItemBase {
     public Random lootRandomizer = new Random();
-    public List<ResourceKey<LootTable>> lootList = new ArrayList<>();
+    public List<ResourceLocation> lootList = new ArrayList<>();
 
     public LootGenerator() {
         super(ItemBase.getDefaultProperties().rarity(Rarity.EPIC).stacksTo(1));
@@ -96,7 +96,7 @@ public class LootGenerator extends ItemBase {
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flagIn) {
         if (Screen.hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.lootGenerator1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.lootGenerator2");
@@ -115,7 +115,7 @@ public class LootGenerator extends ItemBase {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.lootGeneratorCurrent");
 
-        list.add(Component.literal("" + this.lootList.get(this.clampedIndex(stack)).location()).withStyle(ChatFormatting.GOLD));
+        list.add(Component.literal("" + this.lootList.get(this.clampedIndex(stack))).withStyle(ChatFormatting.GOLD));
     }
 
     @Override
@@ -142,7 +142,7 @@ public class LootGenerator extends ItemBase {
         }
 
         if (player instanceof ServerPlayer) {
-            player.displayClientMessage(Component.literal("Table: " + this.lootList.get(this.clampedIndex(itemstack)).location()), true);
+            player.displayClientMessage(Component.literal("Table: " + this.lootList.get(this.clampedIndex(itemstack))), true);
         }
 
         return new InteractionResultHolder<>(InteractionResult.SUCCESS, itemstack);
@@ -161,7 +161,7 @@ public class LootGenerator extends ItemBase {
         if (player != null && world.getBlockState(context.getClickedPos()).hasBlockEntity()) {
             if (world.getBlockEntity(context.getClickedPos()) instanceof ChestBlockEntity chest && player.isCrouching()) {
                 Direction dir = context.getClickedFace();
-                ResourceKey<LootTable> tableKey = this.lootList.get(this.clampedIndex(stack));
+                ResourceLocation tableKey = this.lootList.get(this.clampedIndex(stack));
 
                 if (dir == Direction.UP) {
                     chest.setLootTable(tableKey, this.lootRandomizer.nextLong());

@@ -1,17 +1,15 @@
 package com.aizistral.enigmaticlegacy.packets.clients;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.aizistral.enigmaticlegacy.fabric.EnigmaticNetwork;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * S2C：令客户端玩家视角面向空间中的指定坐标点。
  */
-public class PacketPlayerSetlook implements CustomPacketPayload {
-    public static final Type<PacketPlayerSetlook> TYPE = new Type<>(EnigmaticLegacy.id("player_setlook"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, PacketPlayerSetlook> STREAM_CODEC =
-            CustomPacketPayload.codec(PacketPlayerSetlook::encode, PacketPlayerSetlook::decode);
+public class PacketPlayerSetlook implements EnigmaticNetwork.EnigmaticPacket {
+    public static final ResourceLocation ID = EnigmaticLegacy.id("player_setlook");
 
     private final double x;
     private final double y;
@@ -23,13 +21,13 @@ public class PacketPlayerSetlook implements CustomPacketPayload {
         this.z = z;
     }
 
-    public static void encode(PacketPlayerSetlook msg, RegistryFriendlyByteBuf buf) {
+    public static void encode(PacketPlayerSetlook msg, FriendlyByteBuf buf) {
         buf.writeDouble(msg.x);
         buf.writeDouble(msg.y);
         buf.writeDouble(msg.z);
     }
 
-    public static PacketPlayerSetlook decode(RegistryFriendlyByteBuf buf) {
+    public static PacketPlayerSetlook decode(FriendlyByteBuf buf) {
         return new PacketPlayerSetlook(buf.readDouble(), buf.readDouble(), buf.readDouble());
     }
 
@@ -38,7 +36,12 @@ public class PacketPlayerSetlook implements CustomPacketPayload {
     }
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public ResourceLocation getPacketId() {
+        return ID;
+    }
+
+    @Override
+    public void encode(FriendlyByteBuf buf) {
+        encode(this, buf);
     }
 }

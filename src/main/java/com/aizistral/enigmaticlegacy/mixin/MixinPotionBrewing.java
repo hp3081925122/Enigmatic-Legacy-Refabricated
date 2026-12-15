@@ -15,21 +15,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class MixinPotionBrewing {
 
     @Inject(method = "isIngredient", at = @At("HEAD"), cancellable = true)
-    private void onIsIngredient(ItemStack stack, CallbackInfoReturnable<Boolean> info) {
+    private static void onIsIngredient(ItemStack stack, CallbackInfoReturnable<Boolean> info) {
         if (EnigmaticBrewingRegistry.isIngredient(stack)) {
             info.setReturnValue(true);
         }
     }
 
     @Inject(method = "hasMix", at = @At("HEAD"), cancellable = true)
-    private void onHasMix(ItemStack input, ItemStack ingredient, CallbackInfoReturnable<Boolean> info) {
+    private static void onHasMix(ItemStack input, ItemStack ingredient, CallbackInfoReturnable<Boolean> info) {
         if (EnigmaticBrewingRegistry.hasOutput(input, ingredient)) {
             info.setReturnValue(true);
         }
     }
 
     @Inject(method = "mix", at = @At("HEAD"), cancellable = true)
-    private void onMix(ItemStack ingredient, ItemStack input, CallbackInfoReturnable<ItemStack> info) {
+    private static void onMix(ItemStack ingredient, ItemStack input, CallbackInfoReturnable<ItemStack> info) {
         ItemStack out = EnigmaticBrewingRegistry.getOutput(input, ingredient);
         if (!out.isEmpty()) {
             info.setReturnValue(out);

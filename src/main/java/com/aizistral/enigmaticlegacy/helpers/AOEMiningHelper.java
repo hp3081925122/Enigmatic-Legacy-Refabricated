@@ -4,7 +4,6 @@ import com.aizistral.enigmaticlegacy.objects.Vector3;
 import com.google.common.collect.Sets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
@@ -45,9 +44,8 @@ public class AOEMiningHelper {
             BlockHitResult blockTrace = (BlockHitResult) trace;
             Direction face = blockTrace.getDirection();
 
-            var enchantmentRegistry = world.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
-            int fortuneLevel = EnchantmentHelper.getItemEnchantmentLevel(enchantmentRegistry.getOrThrow(Enchantments.FORTUNE), player.getMainHandItem());
-            int silkLevel = EnchantmentHelper.getItemEnchantmentLevel(enchantmentRegistry.getOrThrow(Enchantments.SILK_TOUCH), player.getMainHandItem());
+            int fortuneLevel = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.BLOCK_FORTUNE, player.getMainHandItem());
+            int silkLevel = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SILK_TOUCH, player.getMainHandItem());
 
             for (int a = -1; a <= 1; a++) {
                 for (int b = -1; b <= 1; b++) {
@@ -127,9 +125,8 @@ public class AOEMiningHelper {
     }
 
     public static void harvestPlane(Level world, Player player, Direction dir, BlockPos pos, Predicate<BlockState> predicate, int radius, boolean harvestLevelCheck, @Nullable BlockPos excludedBlock, ItemStack tool, BiConsumer<BlockPos, BlockState> toolDamageConsumer) {
-        var enchantmentRegistry = world.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
-        int fortuneLevel = EnchantmentHelper.getItemEnchantmentLevel(enchantmentRegistry.getOrThrow(Enchantments.FORTUNE), player.getMainHandItem());
-        int silkLevel = EnchantmentHelper.getItemEnchantmentLevel(enchantmentRegistry.getOrThrow(Enchantments.SILK_TOUCH), player.getMainHandItem());
+        int fortuneLevel = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.BLOCK_FORTUNE, player.getMainHandItem());
+        int silkLevel = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SILK_TOUCH, player.getMainHandItem());
         int supRad = (radius - 1) / 2;
 
         for (int a = -supRad; a <= supRad; a++) {

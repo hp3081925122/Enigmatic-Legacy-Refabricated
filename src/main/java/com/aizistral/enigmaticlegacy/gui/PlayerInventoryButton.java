@@ -6,7 +6,6 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ImageButton;
-import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -33,7 +32,7 @@ public abstract class PlayerInventoryButton extends ImageButton {
     public PlayerInventoryButton(AbstractContainerScreen<?> gui, int xIn, int yIn, int widthIn, int heightIn,
                                  int xTexStartIn, int yTexStartIn, int yDiffTextIn,
                                  ResourceLocation resourceLocationIn, Button.OnPress onPressIn) {
-        super(xIn, yIn, widthIn, heightIn, new WidgetSprites(resourceLocationIn, resourceLocationIn), onPressIn);
+        super(xIn, yIn, widthIn, heightIn, xTexStartIn, yTexStartIn, yDiffTextIn, resourceLocationIn, onPressIn);
         this.parentGui = gui;
         this.resourceLocation = resourceLocationIn;
         this.xTexStart = xTexStartIn;

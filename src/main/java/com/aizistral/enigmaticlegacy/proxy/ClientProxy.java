@@ -35,7 +35,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.gui.components.toasts.Toast;
 import net.minecraft.client.gui.components.toasts.ToastComponent;
-import net.minecraft.client.gui.screens.GenericMessageScreen;
+import net.minecraft.client.gui.screens.GenericDirtMessageScreen;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -48,20 +48,18 @@ import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.FastColor;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
-import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -76,7 +74,7 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 
 /**
- * 1.21.1 Fabric 客户端代理实现：承接全部渲染器、颜色处理器、粒子/语音/界面回调与客户端瞬态玩家状态。
+ * 1.20.1 Fabric 客户端代理实现：承接全部渲染器、颜色处理器、粒子/语音/界面回调与客户端瞬态玩家状态。
  */
 @Environment(EnvType.CLIENT)
 public class ClientProxy extends CommonProxy {
@@ -113,8 +111,8 @@ public class ClientProxy extends CommonProxy {
                     if (entityRenderer instanceof PlayerRenderer playerRenderer) {
                         registrationHelper.register(new EnigmaticElytraLayer<>(playerRenderer, context.getModelSet()));
                         registrationHelper.register(new ShieldAuraLayer(playerRenderer, context.getModelSet()));
-                    } else if (entityType == EntityType.ARMOR_STAND && entityRenderer instanceof LivingEntityRenderer livingRenderer) {
-                        registrationHelper.register(new EnigmaticElytraLayer(livingRenderer, context.getModelSet()));
+                    } else if (entityType == EntityType.ARMOR_STAND) {
+                        registrationHelper.register(new EnigmaticElytraLayer((LivingEntityRenderer) entityRenderer, context.getModelSet()));
                     }
                 });
     }
@@ -133,9 +131,9 @@ public class ClientProxy extends CommonProxy {
                 return -1;
             }
             if (com.aizistral.enigmaticlegacy.helpers.PotionHelper.isAdvancedPotion(stack)) {
-                return FastColor.ARGB32.opaque(com.aizistral.enigmaticlegacy.helpers.PotionHelper.getColor(stack));
+                return 0xFF000000 | com.aizistral.enigmaticlegacy.helpers.PotionHelper.getColor(stack);
             }
-            return FastColor.ARGB32.opaque(stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).getColor());
+            return 0xFF000000 | PotionUtils.getColor(stack);
         }, EnigmaticItems.ULTIMATE_POTION, EnigmaticItems.ULTIMATE_POTION_SPLASH,
                 EnigmaticItems.ULTIMATE_POTION_LINGERING, EnigmaticItems.COMMON_POTION,
                 EnigmaticItems.COMMON_POTION_SPLASH, EnigmaticItems.COMMON_POTION_LINGERING);
@@ -170,9 +168,9 @@ public class ClientProxy extends CommonProxy {
             mc.level.disconnect();
 
             if (local) {
-                mc.disconnect(new GenericMessageScreen(Component.translatable("menu.savingLevel")));
+                mc.clearLevel(new GenericDirtMessageScreen(Component.translatable("menu.savingLevel")));
             } else {
-                mc.disconnect();
+                mc.clearLevel();
             }
         }
 

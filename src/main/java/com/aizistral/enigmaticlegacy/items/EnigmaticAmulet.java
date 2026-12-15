@@ -6,6 +6,7 @@ import com.aizistral.enigmaticlegacy.handlers.SuperpositionHandler;
 import com.aizistral.enigmaticlegacy.helpers.ItemLoreHelper;
 import com.aizistral.enigmaticlegacy.helpers.ItemNBTHelper;
 import com.aizistral.enigmaticlegacy.items.generic.ItemBaseCurio;
+import com.aizistral.enigmaticlegacy.registries.EnigmaticAttributes;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
 import com.aizistral.omniconfig.wrappers.Omniconfig;
 import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
@@ -17,7 +18,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,8 +27,6 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeMap;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
@@ -37,6 +35,7 @@ import net.minecraft.world.level.Level;
 import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Random;
+import java.util.UUID;
 
 /**
  * 神秘护符：7 种颜色对应不同属性增益（红伤/青疾/紫低重力/粉拾取/绿爆破或经验/黑减伤/蓝游泳由第 6 阶段 Mixin 接入），死亡生成超维度容器。
@@ -212,7 +211,7 @@ public class EnigmaticAmulet extends ItemBaseCurio {
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flagIn) {
         String name = ItemNBTHelper.getString(stack, "Inscription", null);
 
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
@@ -267,52 +266,64 @@ public class EnigmaticAmulet extends ItemBaseCurio {
         }
     }
 
-    public Multimap<Holder<Attribute>, AttributeModifier> getCurrentModifiers(ItemStack amulet, LivingEntity entity) {
-        Multimap<Holder<Attribute>, AttributeModifier> atts = HashMultimap.create();
+    private static final UUID ATTACK_BONUS_UUID = UUID.fromString("af2199ac-a758-4301-c77e-13a2f42c3d1a");
+    private static final UUID SPRINT_BONUS_UUID = UUID.fromString("b032aabd-b869-4412-d88f-24b3053d4e2b");
+    private static final UUID GRAVITY_BONUS_UUID = UUID.fromString("c143bbce-c97a-4523-e990-35c4164e5f3c");
+
+    public Multimap<Attribute, AttributeModifier> getCurrentModifiers(ItemStack amulet, LivingEntity entity) {
+        Multimap<Attribute, AttributeModifier> atts = HashMultimap.create();
 
         AmuletColor color = this.getColor(amulet);
 
         if (color == AmuletColor.RED) {
             atts.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(
-                    EnigmaticLegacy.id("enigmatic_amulet_attack_bonus"),
+                    ATTACK_BONUS_UUID,
+                    "enigmaticlegacy:enigmatic_amulet_attack_bonus",
                     damageBonus.getValue(),
-                    AttributeModifier.Operation.ADD_VALUE
+                    AttributeModifier.Operation.ADDITION
             ));
         } else if (color == AmuletColor.AQUA) {
             atts.put(Attributes.MOVEMENT_SPEED, new AttributeModifier(
-                    EnigmaticLegacy.id("enigmatic_amulet_sprint_bonus"),
+                    SPRINT_BONUS_UUID,
+                    "enigmaticlegacy:enigmatic_amulet_sprint_bonus",
                     entity.isSprinting() ? 0.15F : 0F,
-                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+                    AttributeModifier.Operation.MULTIPLY_TOTAL
             ));
-        } else if (color == AmuletColor.MAGENTA) {
-            atts.put(Attributes.GRAVITY, new AttributeModifier(
-                    EnigmaticLegacy.id("enigmatic_amulet_gravity_bonus"),
+        } else if (color == AmuletColor.MAGENTA && EnigmaticAttributes.ENTITY_GRAVITY != null) {
+            atts.put(EnigmaticAttributes.ENTITY_GRAVITY, new AttributeModifier(
+                    GRAVITY_BONUS_UUID,
+                    "enigmaticlegacy:enigmatic_amulet_gravity_bonus",
                     -0.25F,
-                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+                    AttributeModifier.Operation.MULTIPLY_TOTAL
             ));
         }
 
         return atts;
     }
 
-    protected Multimap<Holder<Attribute>, AttributeModifier> getAllModifiers(@Nullable LivingEntity entity) {
-        Multimap<Holder<Attribute>, AttributeModifier> atts = HashMultimap.create();
+    protected Multimap<Attribute, AttributeModifier> getAllModifiers(@Nullable LivingEntity entity) {
+        Multimap<Attribute, AttributeModifier> atts = HashMultimap.create();
 
         atts.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(
-                EnigmaticLegacy.id("enigmatic_amulet_attack_bonus"),
+                ATTACK_BONUS_UUID,
+                "enigmaticlegacy:enigmatic_amulet_attack_bonus",
                 damageBonus.getValue(),
-                AttributeModifier.Operation.ADD_VALUE
+                AttributeModifier.Operation.ADDITION
         ));
         atts.put(Attributes.MOVEMENT_SPEED, new AttributeModifier(
-                EnigmaticLegacy.id("enigmatic_amulet_sprint_bonus"),
+                SPRINT_BONUS_UUID,
+                "enigmaticlegacy:enigmatic_amulet_sprint_bonus",
                 entity != null ? (entity.isSprinting() ? 0.15F : 0F) : 0.15F,
-                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+                AttributeModifier.Operation.MULTIPLY_TOTAL
         ));
-        atts.put(Attributes.GRAVITY, new AttributeModifier(
-                EnigmaticLegacy.id("enigmatic_amulet_gravity_bonus"),
-                -0.25F,
-                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
-        ));
+        if (EnigmaticAttributes.ENTITY_GRAVITY != null) {
+            atts.put(EnigmaticAttributes.ENTITY_GRAVITY, new AttributeModifier(
+                    GRAVITY_BONUS_UUID,
+                    "enigmaticlegacy:enigmatic_amulet_gravity_bonus",
+                    -0.25F,
+                    AttributeModifier.Operation.MULTIPLY_TOTAL
+            ));
+        }
 
         return atts;
     }

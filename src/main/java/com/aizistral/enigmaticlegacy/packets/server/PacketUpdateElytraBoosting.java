@@ -2,9 +2,9 @@ package com.aizistral.enigmaticlegacy.packets.server;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.objects.TransientPlayerData;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.aizistral.enigmaticlegacy.fabric.EnigmaticNetwork;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -12,10 +12,8 @@ import net.minecraft.sounds.SoundSource;
 /**
  * C2S：同步玩家诡异鞘翅加速飞行状态。
  */
-public class PacketUpdateElytraBoosting implements CustomPacketPayload {
-    public static final Type<PacketUpdateElytraBoosting> TYPE = new Type<>(EnigmaticLegacy.id("update_elytra_boosting"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, PacketUpdateElytraBoosting> STREAM_CODEC =
-            CustomPacketPayload.codec(PacketUpdateElytraBoosting::encode, PacketUpdateElytraBoosting::decode);
+public class PacketUpdateElytraBoosting implements EnigmaticNetwork.EnigmaticPacket {
+    public static final ResourceLocation ID = EnigmaticLegacy.id("update_elytra_boosting");
 
     private final boolean boosting;
 
@@ -23,11 +21,11 @@ public class PacketUpdateElytraBoosting implements CustomPacketPayload {
         this.boosting = boosting;
     }
 
-    public static void encode(PacketUpdateElytraBoosting msg, RegistryFriendlyByteBuf buf) {
+    public static void encode(PacketUpdateElytraBoosting msg, FriendlyByteBuf buf) {
         buf.writeBoolean(msg.boosting);
     }
 
-    public static PacketUpdateElytraBoosting decode(RegistryFriendlyByteBuf buf) {
+    public static PacketUpdateElytraBoosting decode(FriendlyByteBuf buf) {
         return new PacketUpdateElytraBoosting(buf.readBoolean());
     }
 
@@ -47,7 +45,12 @@ public class PacketUpdateElytraBoosting implements CustomPacketPayload {
     }
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public ResourceLocation getPacketId() {
+        return ID;
+    }
+
+    @Override
+    public void encode(FriendlyByteBuf buf) {
+        encode(this, buf);
     }
 }

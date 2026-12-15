@@ -3,19 +3,17 @@ package com.aizistral.enigmaticlegacy.packets.server;
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.api.items.ISpellstone;
 import com.aizistral.enigmaticlegacy.handlers.SuperpositionHandler;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.aizistral.enigmaticlegacy.fabric.EnigmaticNetwork;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 /**
  * C2S：触发已装备魂石主动技能。
  */
-public class PacketSpellstoneKey implements CustomPacketPayload {
-    public static final Type<PacketSpellstoneKey> TYPE = new Type<>(EnigmaticLegacy.id("spellstone_key"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, PacketSpellstoneKey> STREAM_CODEC =
-            CustomPacketPayload.codec(PacketSpellstoneKey::encode, PacketSpellstoneKey::decode);
+public class PacketSpellstoneKey implements EnigmaticNetwork.EnigmaticPacket {
+    public static final ResourceLocation ID = EnigmaticLegacy.id("spellstone_key");
 
     private final boolean pressed;
 
@@ -23,11 +21,11 @@ public class PacketSpellstoneKey implements CustomPacketPayload {
         this.pressed = pressed;
     }
 
-    public static void encode(PacketSpellstoneKey msg, RegistryFriendlyByteBuf buf) {
+    public static void encode(PacketSpellstoneKey msg, FriendlyByteBuf buf) {
         buf.writeBoolean(msg.pressed);
     }
 
-    public static PacketSpellstoneKey decode(RegistryFriendlyByteBuf buf) {
+    public static PacketSpellstoneKey decode(FriendlyByteBuf buf) {
         return new PacketSpellstoneKey(buf.readBoolean());
     }
 
@@ -41,7 +39,12 @@ public class PacketSpellstoneKey implements CustomPacketPayload {
     }
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public ResourceLocation getPacketId() {
+        return ID;
+    }
+
+    @Override
+    public void encode(FriendlyByteBuf buf) {
+        encode(this, buf);
     }
 }

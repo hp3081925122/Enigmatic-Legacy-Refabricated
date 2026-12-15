@@ -28,6 +28,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -41,6 +42,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
+import javax.annotation.Nullable;
 import java.util.List;
 
 /**
@@ -97,7 +99,7 @@ public class AstralBreaker extends ItemBaseTool implements IMultiblockMiningTool
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flagIn) {
         if (Screen.hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.astralBreaker1", ChatFormatting.GOLD,
                     miningRadius.getValue() + EtheriumConfigHandler.instance().getAOEBoost(EnigmaticRuntimeHooks.getClientPlayer.get()),
@@ -130,7 +132,7 @@ public class AstralBreaker extends ItemBaseTool implements IMultiblockMiningTool
             this.spawnFlameParticles(world, pos);
         }
 
-        if (entityLiving instanceof Player player && this.areaEffectsEnabled(player, stack) && this.isCorrectToolForDrops(stack, state)
+        if (entityLiving instanceof Player player && this.areaEffectsEnabled(player, stack) && this.isCorrectToolForDrops(state)
                 && !world.isClientSide && miningRadius.getValue() != -1) {
             HitResult trace = AOEMiningHelper.calcRayTrace(world, player, ClipContext.Fluid.ANY);
 
@@ -138,10 +140,10 @@ public class AstralBreaker extends ItemBaseTool implements IMultiblockMiningTool
                 BlockHitResult blockTrace = (BlockHitResult) trace;
                 Direction face = blockTrace.getDirection();
 
-                AOEMiningHelper.harvestCube(world, player, face, pos, (s) -> this.isCorrectToolForDrops(stack, s),
+                AOEMiningHelper.harvestCube(world, player, face, pos, this::isCorrectToolForDrops,
                         miningRadius.getValue() + EtheriumConfigHandler.instance().getAOEBoost(player), miningDepth.getValue(), true, pos, stack,
                         (objPos, objState) -> {
-                            stack.hurtAndBreak(1, entityLiving, entityLiving.getEquipmentSlotForItem(stack));
+                            stack.hurtAndBreak(1, entityLiving, e -> e.broadcastBreakEvent(EquipmentSlot.MAINHAND));
                             this.spawnFlameParticles(world, objPos);
                         });
             }

@@ -20,7 +20,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TooltipFlag;
@@ -28,6 +27,7 @@ import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
+import javax.annotation.Nullable;
 import java.util.List;
 
 /**
@@ -39,8 +39,9 @@ public class EtheriumSword extends SwordItem implements IEtheriumTool, ICreative
     public EtheriumSword() {
         super(
                 EnigmaticMaterials.ETHERIUM,
+                6,
+                -2.6F,
                 EtheriumUtil.defaultProperties(EtheriumSword.class)
-                        .attributes(SwordItem.createAttributes(EnigmaticMaterials.ETHERIUM, 6, -2.6F))
                         .fireResistant()
         );
     }
@@ -52,7 +53,7 @@ public class EtheriumSword extends SwordItem implements IEtheriumTool, ICreative
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flagIn) {
         if (Screen.hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.etheriumSword1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.etheriumSword2");

@@ -10,7 +10,6 @@ import com.aizistral.etherium.core.IEtheriumConfig;
 import com.aizistral.omniconfig.wrappers.Omniconfig;
 import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
 import com.google.common.base.Preconditions;
-import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.LivingEntity;
@@ -156,7 +155,7 @@ public class EtheriumConfigHandler implements IEtheriumConfig {
     }
 
     @Override
-    public Holder<ArmorMaterial> getArmorMaterial() {
+    public ArmorMaterial getArmorMaterial() {
         return EnigmaticArmorMaterials.ETHERIUM;
     }
 

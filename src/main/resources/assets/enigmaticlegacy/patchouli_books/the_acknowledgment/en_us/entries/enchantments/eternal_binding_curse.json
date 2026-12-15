@@ -14,7 +14,7 @@
         },
 		{
             "type": "spotlight",
-			"item": "minecraft:diamond_chestplate[minecraft:enchantments={levels:{\"enigmaticlegacy:eternal_binding\":1}}]#1",
+			"item": "minecraft:diamond_chestplate#1{Enchantments:[{lvl:1s,id:'enigmaticlegacy:eternal_binding'}]}",
 			"link_recipe": false,
 			"title": "book.enigmaticlegacy.entry.eternal_binding_curse.heading.1",
             "text": "book.enigmaticlegacy.entry.eternal_binding_curse.page.2"

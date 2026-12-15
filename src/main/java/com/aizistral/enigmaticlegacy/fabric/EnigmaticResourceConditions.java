@@ -1,27 +1,19 @@
 package com.aizistral.enigmaticlegacy.fabric;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
-import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
-import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditionType;
+import com.google.gson.JsonObject;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditions;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.util.GsonHelper;
 
 import java.util.function.Predicate;
 
 /**
- * 注册 Fabric 资源加载条件 enigmaticlegacy:is_enabled，对应原版 81 个配方的开关条件。
+ * 注册 1.20.1 Fabric 资源加载条件 enigmaticlegacy:is_enabled，对应原版 81 个配方的开关条件。
  */
 public final class EnigmaticResourceConditions {
+    public static final ResourceLocation IS_ENABLED_ID = EnigmaticLegacy.id("is_enabled");
     private static volatile Predicate<ResourceLocation> itemEnabledPredicate = id -> true;
-
-    public static final ResourceConditionType<IsEnabledCondition> IS_ENABLED = ResourceConditionType.create(
-            EnigmaticLegacy.id("is_enabled"),
-            IsEnabledCondition.CODEC
-    );
 
     private EnigmaticResourceConditions() {
     }
@@ -31,24 +23,15 @@ public final class EnigmaticResourceConditions {
     }
 
     public static void init() {
-        ResourceConditions.register(IS_ENABLED);
+        ResourceConditions.register(IS_ENABLED_ID, EnigmaticResourceConditions::testIsEnabled);
     }
 
-    public record IsEnabledCondition(ResourceLocation item) implements ResourceCondition {
-        public static final MapCodec<IsEnabledCondition> CODEC = RecordCodecBuilder.mapCodec(instance ->
-                instance.group(
-                        ResourceLocation.CODEC.fieldOf("item").forGetter(IsEnabledCondition::item)
-                ).apply(instance, IsEnabledCondition::new)
-        );
-
-        @Override
-        public ResourceConditionType<?> getType() {
-            return IS_ENABLED;
+    private static boolean testIsEnabled(JsonObject object) {
+        String itemStr = GsonHelper.getAsString(object, "item", "");
+        if (itemStr.isEmpty()) {
+            return false;
         }
-
-        @Override
-        public boolean test(@Nullable HolderLookup.Provider registryLookup) {
-            return itemEnabledPredicate.test(this.item);
-        }
+        ResourceLocation itemId = ResourceLocation.tryParse(itemStr);
+        return itemId != null && itemEnabledPredicate.test(itemId);
     }
 }

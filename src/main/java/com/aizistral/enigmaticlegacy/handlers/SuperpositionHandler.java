@@ -36,14 +36,11 @@ import dev.emi.trinkets.api.TrinketInventory;
 import dev.emi.trinkets.api.TrinketsApi;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
@@ -59,7 +56,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.util.Tuple;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
@@ -82,11 +78,10 @@ import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
@@ -96,6 +91,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer;
@@ -129,7 +125,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
- * 模组核心静态工具与状态查询总线（1.21.1 Fabric 全量实现，客户端仅限工具分离至客户端类）。
+ * 模组核心静态工具与状态查询总线（1.20.1 Fabric 全量实现，客户端仅限工具分离至客户端类）。
  */
 public class SuperpositionHandler {
     public static final Random RANDOM = new Random();
@@ -157,8 +153,14 @@ public class SuperpositionHandler {
             case "ring" -> TrinketsCompat.GROUP_HAND;
             default -> throw new IllegalArgumentException("Slot type '" + slot + "' is not supported!");
         };
-        ResourceLocation modifierId = EnigmaticLegacy.id("slot_unlock_" + slot);
-        return TrinketsCompat.unlockSlot(player, group, slot, modifierId, 1.0D);
+        UUID uuid = switch (slot) {
+            case "scroll" -> SCROLL_SLOT_UUID;
+            case "spellstone" -> SPELLSTONE_SLOT_UUID;
+            case "ring" -> RING_SLOT_UUID;
+            case "charm" -> CHARM_SLOT_UUID;
+            default -> throw new IllegalArgumentException("Slot type '" + slot + "' is not supported!");
+        };
+        return TrinketsCompat.unlockSlot(player, group, slot, uuid, "enigmaticlegacy:slot_unlock_" + slot, 1.0D);
     }
 
     public static List<ItemStack> getAdvancedCurios(final LivingEntity entity) {
@@ -252,9 +254,11 @@ public class SuperpositionHandler {
                     if (present.isEmpty() && validatorOk && trinket.canEquip(curio, ref, entity)) {
                         inv.setItem(i, curio);
                         trinket.onEquip(curio, ref, entity);
-                        var soundHolder = trinket.getEquipSound(curio, ref, entity);
-                        if (soundHolder != null) {
-                            entity.level().playSound(null, entity.blockPosition(), soundHolder.value(),
+                        SoundEvent equipSound = curio.getItem() instanceof net.minecraft.world.item.Equipable equipable
+                                ? equipable.getEquipSound()
+                                : SoundEvents.ARMOR_EQUIP_GENERIC;
+                        if (equipSound != null) {
+                            entity.level().playSound(null, entity.blockPosition(), equipSound,
                                     entity.getSoundSource(), 1.0F, 1.0F);
                         }
                         return true;
@@ -460,115 +464,115 @@ public class SuperpositionHandler {
         return LootItem.lootTableItem(item).setWeight(weight);
     }
 
-    public static LootPoolSingletonContainer.Builder<?> itemEntryBuilderED(Item item, int weight, float enchantLevelMin, float enchantLevelMax, float damageMin, float damageMax, net.minecraft.core.HolderLookup.Provider registries) {
+    public static LootPoolSingletonContainer.Builder<?> itemEntryBuilderED(Item item, int weight, float enchantLevelMin, float enchantLevelMax, float damageMin, float damageMax) {
         LootPoolSingletonContainer.Builder<?> builder = LootItem.lootTableItem(item);
         builder.setWeight(weight);
         builder.apply(SetItemDamageFunction.setDamage(UniformGenerator.between(damageMax, damageMin)));
-        builder.apply(EnchantWithLevelsFunction.enchantWithLevels(registries, UniformGenerator.between(enchantLevelMin, enchantLevelMax)));
+        builder.apply(EnchantWithLevelsFunction.enchantWithLevels(UniformGenerator.between(enchantLevelMin, enchantLevelMax)));
         return builder;
     }
 
-    public static List<ResourceKey<net.minecraft.world.level.storage.loot.LootTable>> getEarthenDungeons() {
+    public static List<ResourceLocation> getEarthenDungeons() {
         return List.of(
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.SIMPLE_DUNGEON,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.ABANDONED_MINESHAFT,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.VILLAGE_ARMORER
+                BuiltInLootTables.SIMPLE_DUNGEON,
+                BuiltInLootTables.ABANDONED_MINESHAFT,
+                BuiltInLootTables.VILLAGE_ARMORER
         );
     }
 
-    public static List<ResourceKey<net.minecraft.world.level.storage.loot.LootTable>> getWaterDungeons() {
+    public static List<ResourceLocation> getWaterDungeons() {
         return List.of(
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.UNDERWATER_RUIN_BIG,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.UNDERWATER_RUIN_SMALL,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.SHIPWRECK_TREASURE,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.BURIED_TREASURE
+                BuiltInLootTables.UNDERWATER_RUIN_BIG,
+                BuiltInLootTables.UNDERWATER_RUIN_SMALL,
+                BuiltInLootTables.SHIPWRECK_TREASURE,
+                BuiltInLootTables.BURIED_TREASURE
         );
     }
 
-    public static List<ResourceKey<net.minecraft.world.level.storage.loot.LootTable>> getLibraries() {
+    public static List<ResourceLocation> getLibraries() {
         return List.of(
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.STRONGHOLD_LIBRARY,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.SHIPWRECK_MAP
+                BuiltInLootTables.STRONGHOLD_LIBRARY,
+                BuiltInLootTables.SHIPWRECK_MAP
         );
     }
 
-    public static List<ResourceKey<net.minecraft.world.level.storage.loot.LootTable>> getBastionChests() {
+    public static List<ResourceLocation> getBastionChests() {
         return List.of(
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.BASTION_TREASURE,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.BASTION_OTHER,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.BASTION_BRIDGE,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.BASTION_HOGLIN_STABLE
+                BuiltInLootTables.BASTION_TREASURE,
+                BuiltInLootTables.BASTION_OTHER,
+                BuiltInLootTables.BASTION_BRIDGE,
+                BuiltInLootTables.BASTION_HOGLIN_STABLE
         );
     }
 
-    public static List<ResourceKey<net.minecraft.world.level.storage.loot.LootTable>> getNetherDungeons() {
+    public static List<ResourceLocation> getNetherDungeons() {
         return List.of(
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.NETHER_BRIDGE,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.BASTION_TREASURE,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.BASTION_OTHER,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.BASTION_BRIDGE,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.BASTION_HOGLIN_STABLE,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.RUINED_PORTAL
+                BuiltInLootTables.NETHER_BRIDGE,
+                BuiltInLootTables.BASTION_TREASURE,
+                BuiltInLootTables.BASTION_OTHER,
+                BuiltInLootTables.BASTION_BRIDGE,
+                BuiltInLootTables.BASTION_HOGLIN_STABLE,
+                BuiltInLootTables.RUINED_PORTAL
         );
     }
 
-    public static List<ResourceKey<net.minecraft.world.level.storage.loot.LootTable>> getAirDungeons() {
-        return List.of(net.minecraft.world.level.storage.loot.BuiltInLootTables.VILLAGE_TEMPLE);
+    public static List<ResourceLocation> getAirDungeons() {
+        return List.of(BuiltInLootTables.VILLAGE_TEMPLE);
     }
 
-    public static List<ResourceKey<net.minecraft.world.level.storage.loot.LootTable>> getEnderDungeons() {
-        return List.of(net.minecraft.world.level.storage.loot.BuiltInLootTables.END_CITY_TREASURE);
+    public static List<ResourceLocation> getEnderDungeons() {
+        return List.of(BuiltInLootTables.END_CITY_TREASURE);
     }
 
-    public static List<ResourceKey<net.minecraft.world.level.storage.loot.LootTable>> getMergedAir$EarthenDungeons() {
+    public static List<ResourceLocation> getMergedAir$EarthenDungeons() {
         return List.of(
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.DESERT_PYRAMID,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.JUNGLE_TEMPLE
+                BuiltInLootTables.DESERT_PYRAMID,
+                BuiltInLootTables.JUNGLE_TEMPLE
         );
     }
 
-    public static List<ResourceKey<net.minecraft.world.level.storage.loot.LootTable>> getMergedEnder$EarthenDungeons() {
+    public static List<ResourceLocation> getMergedEnder$EarthenDungeons() {
         return List.of(
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.STRONGHOLD_CORRIDOR,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.STRONGHOLD_CROSSING
+                BuiltInLootTables.STRONGHOLD_CORRIDOR,
+                BuiltInLootTables.STRONGHOLD_CROSSING
         );
     }
 
-    public static List<ResourceKey<net.minecraft.world.level.storage.loot.LootTable>> getOverworldDungeons() {
+    public static List<ResourceLocation> getOverworldDungeons() {
         return List.of(
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.SIMPLE_DUNGEON,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.ABANDONED_MINESHAFT,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.STRONGHOLD_CROSSING,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.STRONGHOLD_CORRIDOR,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.DESERT_PYRAMID,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.JUNGLE_TEMPLE,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.IGLOO_CHEST,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.WOODLAND_MANSION,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.UNDERWATER_RUIN_SMALL,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.UNDERWATER_RUIN_BIG,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.SHIPWRECK_SUPPLY,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.PILLAGER_OUTPOST
+                BuiltInLootTables.SIMPLE_DUNGEON,
+                BuiltInLootTables.ABANDONED_MINESHAFT,
+                BuiltInLootTables.STRONGHOLD_CROSSING,
+                BuiltInLootTables.STRONGHOLD_CORRIDOR,
+                BuiltInLootTables.DESERT_PYRAMID,
+                BuiltInLootTables.JUNGLE_TEMPLE,
+                BuiltInLootTables.IGLOO_CHEST,
+                BuiltInLootTables.WOODLAND_MANSION,
+                BuiltInLootTables.UNDERWATER_RUIN_SMALL,
+                BuiltInLootTables.UNDERWATER_RUIN_BIG,
+                BuiltInLootTables.SHIPWRECK_SUPPLY,
+                BuiltInLootTables.PILLAGER_OUTPOST
         );
     }
 
-    public static List<ResourceKey<net.minecraft.world.level.storage.loot.LootTable>> getVillageChests() {
+    public static List<ResourceLocation> getVillageChests() {
         return List.of(
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.VILLAGE_WEAPONSMITH,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.VILLAGE_TOOLSMITH,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.VILLAGE_ARMORER,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.VILLAGE_CARTOGRAPHER,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.VILLAGE_MASON,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.VILLAGE_SHEPHERD,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.VILLAGE_BUTCHER,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.VILLAGE_FLETCHER,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.VILLAGE_FISHER,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.VILLAGE_TANNERY,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.VILLAGE_TEMPLE,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.VILLAGE_DESERT_HOUSE,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.VILLAGE_PLAINS_HOUSE,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.VILLAGE_TAIGA_HOUSE,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.VILLAGE_SNOWY_HOUSE,
-                net.minecraft.world.level.storage.loot.BuiltInLootTables.VILLAGE_SAVANNA_HOUSE
+                BuiltInLootTables.VILLAGE_WEAPONSMITH,
+                BuiltInLootTables.VILLAGE_TOOLSMITH,
+                BuiltInLootTables.VILLAGE_ARMORER,
+                BuiltInLootTables.VILLAGE_CARTOGRAPHER,
+                BuiltInLootTables.VILLAGE_MASON,
+                BuiltInLootTables.VILLAGE_SHEPHERD,
+                BuiltInLootTables.VILLAGE_BUTCHER,
+                BuiltInLootTables.VILLAGE_FLETCHER,
+                BuiltInLootTables.VILLAGE_FISHER,
+                BuiltInLootTables.VILLAGE_TANNERY,
+                BuiltInLootTables.VILLAGE_TEMPLE,
+                BuiltInLootTables.VILLAGE_DESERT_HOUSE,
+                BuiltInLootTables.VILLAGE_PLAINS_HOUSE,
+                BuiltInLootTables.VILLAGE_TAIGA_HOUSE,
+                BuiltInLootTables.VILLAGE_SNOWY_HOUSE,
+                BuiltInLootTables.VILLAGE_SAVANNA_HOUSE
         );
     }
 
@@ -612,7 +616,7 @@ public class SuperpositionHandler {
 
     public static boolean hasAdvancement(@Nonnull ServerPlayer player, @Nonnull ResourceLocation location) {
         try {
-            AdvancementHolder adv = player.server.getAdvancements().get(location);
+            Advancement adv = player.server.getAdvancements().getAdvancement(location);
             if (adv != null && player.getAdvancements().getOrStartProgress(adv).isDone()) {
                 return true;
             }
@@ -624,11 +628,11 @@ public class SuperpositionHandler {
 
     public static boolean doesAdvancementExist(@Nonnull ResourceLocation location) {
         MinecraftServer server = EnigmaticLegacy.getCurrentServer();
-        return server != null && server.getAdvancements().get(location) != null;
+        return server != null && server.getAdvancements().getAdvancement(location) != null;
     }
 
     public static void grantAdvancement(@Nonnull ServerPlayer player, @Nonnull ResourceLocation location) {
-        AdvancementHolder adv = player.server.getAdvancements().get(location);
+        Advancement adv = player.server.getAdvancements().getAdvancement(location);
         if (adv == null) {
             return;
         }
@@ -638,7 +642,7 @@ public class SuperpositionHandler {
     }
 
     public static void revokeAdvancement(@Nonnull ServerPlayer player, @Nonnull ResourceLocation location) {
-        AdvancementHolder adv = player.server.getAdvancements().get(location);
+        Advancement adv = player.server.getAdvancements().getAdvancement(location);
         if (adv == null) {
             return;
         }
@@ -673,7 +677,7 @@ public class SuperpositionHandler {
     }
 
     public static void addPotionTooltip(List<MobEffectInstance> list, ItemStack itemIn, List<Component> lores, float durationFactor) {
-        PotionContents.addPotionTooltip(list, lores::add, durationFactor, 20.0F);
+        PotionUtils.addPotionTooltip(list, lores, durationFactor);
     }
 
     public static boolean canPickStack(Player player, ItemStack stack) {
@@ -699,7 +703,7 @@ public class SuperpositionHandler {
     }
 
     public static boolean stackEqualExact(ItemStack stack1, ItemStack stack2) {
-        return ItemStack.isSameItemSameComponents(stack1, stack2);
+        return ItemStack.isSameItemSameTags(stack1, stack2);
     }
 
     public static boolean isPermanentlyDead(Player player) {
@@ -915,12 +919,12 @@ public class SuperpositionHandler {
         return new DimensionalPosition(trueVec.x, trueVec.y, trueVec.z, destinationWorld);
     }
 
-    public static void removeAttributeMap(Player player, Multimap<Holder<Attribute>, AttributeModifier> attributes) {
+    public static void removeAttributeMap(Player player, Multimap<Attribute, AttributeModifier> attributes) {
         AttributeMap map = player.getAttributes();
         map.removeAttributeModifiers(attributes);
     }
 
-    public static void applyAttributeMap(Player player, Multimap<Holder<Attribute>, AttributeModifier> attributes) {
+    public static void applyAttributeMap(Player player, Multimap<Attribute, AttributeModifier> attributes) {
         AttributeMap map = player.getAttributes();
         map.addTransientAttributeModifiers(attributes);
     }
@@ -1013,11 +1017,11 @@ public class SuperpositionHandler {
     }
 
     public static int getCurseAmount(ItemStack stack) {
-        ItemEnchantments enchantments = EnchantmentHelper.getEnchantmentsForCrafting(stack);
+        Map<Enchantment, Integer> enchantments = EnchantmentHelper.getEnchantments(stack);
         int totalCurses = 0;
 
-        for (var entry : enchantments.entrySet()) {
-            if (entry.getKey().is(EnchantmentTags.CURSE) && entry.getIntValue() > 0) {
+        for (Entry<Enchantment, Integer> entry : enchantments.entrySet()) {
+            if (entry.getKey().isCurse() && entry.getValue() > 0) {
                 totalCurses += 1;
             }
         }
@@ -1147,17 +1151,19 @@ public class SuperpositionHandler {
 
     public static ItemStack mergeEnchantments(ItemStack input, ItemStack mergeFrom, boolean overmerge, boolean onlyTreasure) {
         ItemStack returnedStack = input.copy();
-        ItemEnchantments inputEnchants = EnchantmentHelper.getEnchantmentsForCrafting(returnedStack);
-        ItemEnchantments mergedEnchants = EnchantmentHelper.getEnchantmentsForCrafting(mergeFrom);
-        ItemEnchantments.Mutable mutable = new ItemEnchantments.Mutable(inputEnchants);
+        Map<Enchantment, Integer> inputEnchants = EnchantmentHelper.getEnchantments(returnedStack);
+        Map<Enchantment, Integer> mergedEnchants = EnchantmentHelper.getEnchantments(mergeFrom);
 
-        for (var entry : mergedEnchants.entrySet()) {
-            Holder<Enchantment> mergedHolder = entry.getKey();
-            int mergedLevel = entry.getIntValue();
-            int inputLevel = mutable.getLevel(mergedHolder);
+        for (Entry<Enchantment, Integer> entry : mergedEnchants.entrySet()) {
+            Enchantment mergedEnchant = entry.getKey();
+            if (mergedEnchant == null) {
+                continue;
+            }
+            int mergedLevel = entry.getValue();
+            int inputLevel = inputEnchants.getOrDefault(mergedEnchant, 0);
 
             if (!overmerge) {
-                int maxLevel = mergedHolder.value().getMaxLevel();
+                int maxLevel = mergedEnchant.getMaxLevel();
                 mergedLevel = inputLevel == mergedLevel
                         ? (mergedLevel + 1 > maxLevel ? maxLevel : mergedLevel + 1)
                         : Math.max(mergedLevel, inputLevel);
@@ -1166,25 +1172,25 @@ public class SuperpositionHandler {
                 mergedLevel = Math.min(mergedLevel, 10);
             }
 
-            boolean compatible = mergedHolder.value().canEnchant(input);
+            boolean compatible = mergedEnchant.canEnchant(input);
             if (input.getItem() instanceof EnchantedBookItem || input.is(Items.ENCHANTED_BOOK)) {
                 compatible = true;
             }
 
-            for (Holder<Enchantment> originalHolder : mutable.keySet()) {
-                if (!originalHolder.equals(mergedHolder) && !Enchantment.areCompatible(mergedHolder, originalHolder)) {
+            for (Enchantment originalEnchant : inputEnchants.keySet()) {
+                if (originalEnchant != mergedEnchant && !mergedEnchant.isCompatibleWith(originalEnchant)) {
                     compatible = false;
                 }
             }
 
             if (compatible) {
-                if (!onlyTreasure || mergedHolder.is(EnchantmentTags.TREASURE) || mergedHolder.is(EnchantmentTags.CURSE)) {
-                    mutable.set(mergedHolder, mergedLevel);
+                if (!onlyTreasure || mergedEnchant.isTreasureOnly() || mergedEnchant.isCurse()) {
+                    inputEnchants.put(mergedEnchant, mergedLevel);
                 }
             }
         }
 
-        EnchantmentHelper.setEnchantments(returnedStack, mutable.toImmutable());
+        EnchantmentHelper.setEnchantments(inputEnchants, returnedStack);
         return returnedStack;
     }
 
@@ -1201,28 +1207,24 @@ public class SuperpositionHandler {
         return getCurioStack(living, EnigmaticItems.ENIGMATIC_ELYTRA);
     }
 
-    public static ItemStack maybeApplyEternalBinding(ItemStack stack, net.minecraft.core.HolderLookup.Provider registries) {
-        if (Math.random() < 0.5 && registries != null) {
-            if (EnigmaticEnchantmentHelper.getEnchantmentLevel(Enchantments.BINDING_CURSE, stack) > 0) {
-                ItemEnchantments current = EnchantmentHelper.getEnchantmentsForCrafting(stack);
-                ItemEnchantments.Mutable mutable = new ItemEnchantments.Mutable(current);
+    public static ItemStack maybeApplyEternalBinding(ItemStack stack) {
+        if (Math.random() < 0.5) {
+            if (EnchantmentHelper.getItemEnchantmentLevel(Enchantments.BINDING_CURSE, stack) > 0) {
+                Map<Enchantment, Integer> current = EnchantmentHelper.getEnchantments(stack);
+                int level = current.getOrDefault(Enchantments.BINDING_CURSE, 1);
 
-                var enchRegistry = registries.lookupOrThrow(Registries.ENCHANTMENT);
-                Holder<Enchantment> bindingHolder = enchRegistry.get(Enchantments.BINDING_CURSE).orElse(null);
-                int level = bindingHolder != null ? mutable.getLevel(bindingHolder) : 1;
+                current.remove(Enchantments.VANISHING_CURSE);
+                current.remove(Enchantments.BINDING_CURSE);
+                current.put(EnigmaticEnchantments.ETERNAL_BINDING, level);
 
-                mutable.removeIf(h -> h.is(Enchantments.VANISHING_CURSE) || h.is(Enchantments.BINDING_CURSE));
-                enchRegistry.get(EnigmaticEnchantments.ETERNAL_BINDING)
-                        .ifPresent(holder -> mutable.set(holder, level));
-
-                EnchantmentHelper.setEnchantments(stack, mutable.toImmutable());
+                EnchantmentHelper.setEnchantments(current, stack);
             }
         }
         return stack;
     }
 
-    public static ItemStack maybeApplyEternalBinding(ItemStack stack) {
-        return maybeApplyEternalBinding(stack, EnigmaticRuntimeHooks.getCurrentRegistryAccess.get());
+    public static ItemStack maybeApplyEternalBinding(ItemStack stack, net.minecraft.core.HolderLookup.Provider registries) {
+        return maybeApplyEternalBinding(stack);
     }
 
     public static boolean canUnequipBoundRelics(Player player) {
@@ -1265,7 +1267,7 @@ public class SuperpositionHandler {
                                             SuperpositionHandler.class.getName().equals(element.getClassName())).count() < 2) {
                                         living.invulnerableTime = 0;
                                         living.hurt(living.damageSources().source(DamageTypes.ON_FIRE, player), 4F);
-                                        living.igniteForSeconds(4.0F);
+                                        living.setSecondsOnFire(4);
                                         EnigmaticEventHandler.KNOCKBACK_THAT_BASTARD.remove(living);
                                     }
                                 }
@@ -1432,7 +1434,7 @@ public class SuperpositionHandler {
     }
 
     public static Item findItem(String namespace, String name) {
-        return BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(namespace, name));
+        return BuiltInRegistries.ITEM.get(new ResourceLocation(namespace, name));
     }
 
     public static Optional<MinecraftServer> getSingleplayerServer() {

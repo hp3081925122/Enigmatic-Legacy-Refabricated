@@ -32,6 +32,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import javax.annotation.Nullable;
 import java.util.List;
 
 /**
@@ -61,7 +62,7 @@ public class PetGuidebook extends ItemBase {
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flagIn) {
         Player clientPlayer = EnigmaticRuntimeHooks.getClientPlayer.get();
         if (Screen.hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.animalGuidebook1");

@@ -2,19 +2,19 @@ package com.aizistral.enigmaticlegacy.helpers;
 
 import com.aizistral.enigmaticlegacy.fabric.EnigmaticRuntimeHooks;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemLore;
 
 import javax.annotation.Nullable;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 物品提示（Tooltip）与 1.21.1 DataComponents.LORE / CUSTOM_NAME 操作辅助类。
+ * 物品提示（Tooltip）与 1.20.1 原生 display.Lore / display.Name 操作辅助类。
  */
 public class ItemLoreHelper {
 
@@ -85,70 +85,67 @@ public class ItemLoreHelper {
     }
 
     public static ItemStack mergeDisplayData(ItemStack from, ItemStack to) {
-        ItemLore fromLore = from.get(DataComponents.LORE);
-        if (fromLore != null && !fromLore.lines().isEmpty()) {
-            to.set(DataComponents.LORE, new ItemLore(new ArrayList<>(fromLore.lines())));
-        }
+        CompoundTag nbt = from.getOrCreateTagElement("display");
+        ListTag loreList = nbt.getList("Lore", 8).size() > 0 ? nbt.getList("Lore", 8) : to.getOrCreateTagElement("display").getList("Lore", 8);
+        StringTag displayName = nbt.getString("Name").length() > 0 ? StringTag.valueOf(nbt.getString("Name")) : StringTag.valueOf(to.getOrCreateTagElement("display").getString("Name"));
 
-        Component customName = from.get(DataComponents.CUSTOM_NAME);
-        if (customName != null) {
-            to.set(DataComponents.CUSTOM_NAME, customName.copy());
-        }
+        CompoundTag mergedData = new CompoundTag();
+        mergedData.put("Lore", loreList.copy());
+        mergedData.put("Name", displayName.copy());
 
+        to.getOrCreateTag().put("display", mergedData);
         return to;
     }
 
     public static ItemStack addLoreString(ItemStack stack, String string) {
-        List<Component> lines = new ArrayList<>(stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines());
-        lines.add(Component.literal(string));
-        stack.set(DataComponents.LORE, new ItemLore(lines));
+        CompoundTag nbt = stack.getOrCreateTagElement("display");
+        ListTag loreList = nbt.getList("Lore", 8);
+        loreList.add(StringTag.valueOf(Component.Serializer.toJson(Component.literal(string))));
+        nbt.put("Lore", loreList);
         return stack;
     }
 
     public static ItemStack setLoreString(ItemStack stack, String string, int index) {
-        List<Component> lines = new ArrayList<>(stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines());
-        Component line = Component.literal(string);
-        if (index >= 0 && index < lines.size()) {
-            lines.set(index, line);
+        CompoundTag nbt = stack.getOrCreateTagElement("display");
+        ListTag loreList = nbt.getList("Lore", 8);
+        if (index >= 0 && loreList.size() - 1 >= index) {
+            loreList.set(index, StringTag.valueOf(Component.Serializer.toJson(Component.literal(string))));
         } else {
-            lines.add(line);
+            loreList.add(StringTag.valueOf(Component.Serializer.toJson(Component.literal(string))));
         }
-        stack.set(DataComponents.LORE, new ItemLore(lines));
+        nbt.put("Lore", loreList);
         return stack;
     }
 
     public static ItemStack removeLoreString(ItemStack stack, int index) {
-        List<Component> lines = new ArrayList<>(stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines());
-        if (!lines.isEmpty()) {
+        CompoundTag nbt = stack.getOrCreateTagElement("display");
+        ListTag loreList = nbt.getList("Lore", 8);
+        if (!loreList.isEmpty()) {
             if (index == -1) {
-                lines.remove(lines.size() - 1);
-            } else if (index >= 0 && index < lines.size()) {
-                lines.remove(index);
+                loreList.remove(loreList.size() - 1);
+            } else if (index >= 0 && loreList.size() - 1 >= index) {
+                loreList.remove(index);
             }
         }
-
-        if (lines.isEmpty()) {
-            stack.remove(DataComponents.LORE);
-        } else {
-            stack.set(DataComponents.LORE, new ItemLore(lines));
-        }
+        nbt.put("Lore", loreList);
         return stack;
     }
 
     public static ItemStack setLastLoreString(ItemStack stack, String string) {
-        List<Component> lines = new ArrayList<>(stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines());
-        Component line = Component.literal(string);
-        if (!lines.isEmpty()) {
-            lines.set(lines.size() - 1, line);
+        CompoundTag nbt = stack.getOrCreateTagElement("display");
+        ListTag loreList = nbt.getList("Lore", 8);
+        if (!loreList.isEmpty()) {
+            loreList.set(loreList.size() - 1, StringTag.valueOf(Component.Serializer.toJson(Component.literal(string))));
         } else {
-            lines.add(line);
+            loreList.add(StringTag.valueOf(Component.Serializer.toJson(Component.literal(string))));
         }
-        stack.set(DataComponents.LORE, new ItemLore(lines));
+        nbt.put("Lore", loreList);
         return stack;
     }
 
     public static ItemStack setDisplayName(ItemStack stack, String name) {
-        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
+        CompoundTag nbt = stack.getOrCreateTagElement("display");
+        nbt.putString("Name", Component.Serializer.toJson(Component.literal(name)));
         return stack;
     }
 

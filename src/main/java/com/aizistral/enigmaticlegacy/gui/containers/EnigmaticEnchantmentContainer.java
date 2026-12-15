@@ -4,10 +4,8 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.core.IdMap;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -21,18 +19,18 @@ import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.EnchantmentMenu;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.EnchantingTableBlock;
+import net.minecraft.world.level.block.EnchantmentTableBlock;
 
 import java.util.List;
 
 /**
- * 模组附魔容器扩展（1.21.1 适配 EnchantingTableBlock.BOOKSHELF_OFFSETS 与 Holder 注册表映射）。
+ * 模组附魔容器扩展（1.20.1 适配 EnchantmentTableBlock.BOOKSHELF_OFFSETS 与 BuiltInRegistries.ENCHANTMENT）。
  */
 public class EnigmaticEnchantmentContainer extends EnchantmentMenu {
     private Container tableInventory = new SimpleContainer(2) {
@@ -112,11 +110,10 @@ public class EnigmaticEnchantmentContainer extends EnchantmentMenu {
             ItemStack itemstack = inventoryIn.getItem(0);
             if (!itemstack.isEmpty() && itemstack.isEnchantable()) {
                 this.worldPosCallable.execute((level, pos) -> {
-                    IdMap<Holder<Enchantment>> idMap = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).asHolderIdMap();
                     int power = 0;
 
-                    for (BlockPos offset : EnchantingTableBlock.BOOKSHELF_OFFSETS) {
-                        if (EnchantingTableBlock.isValidBookShelf(level, pos, offset)) {
+                    for (BlockPos offset : EnchantmentTableBlock.BOOKSHELF_OFFSETS) {
+                        if (EnchantmentTableBlock.isValidBookShelf(level, pos, offset)) {
                             power++;
                         }
                     }
@@ -134,10 +131,10 @@ public class EnigmaticEnchantmentContainer extends EnchantmentMenu {
 
                     for (int slot = 0; slot < 3; ++slot) {
                         if (this.enchantLevels[slot] > 0) {
-                            List<EnchantmentInstance> list = this.getEnchantmentList(level.registryAccess(), itemstack, slot, this.enchantLevels[slot]);
+                            List<EnchantmentInstance> list = this.getEnchantmentList(itemstack, slot, this.enchantLevels[slot]);
                             if (list != null && !list.isEmpty()) {
                                 EnchantmentInstance enchantmentdata = list.get(this.rand.nextInt(list.size()));
-                                this.enchantClue[slot] = idMap.getId(enchantmentdata.enchantment);
+                                this.enchantClue[slot] = BuiltInRegistries.ENCHANTMENT.getId(enchantmentdata.enchantment);
                                 this.worldClue[slot] = enchantmentdata.level;
                             }
                         }
@@ -169,17 +166,25 @@ public class EnigmaticEnchantmentContainer extends EnchantmentMenu {
         } else {
             this.worldPosCallable.execute((level, pos) -> {
                 ItemStack itemstack2 = itemstack;
-                List<EnchantmentInstance> list = this.getEnchantmentList(level.registryAccess(), itemstack, id, this.enchantLevels[id]);
+                List<EnchantmentInstance> list = this.getEnchantmentList(itemstack, id, this.enchantLevels[id]);
                 if (!list.isEmpty()) {
                     playerIn.onEnchantmentPerformed(itemstack, i);
                     boolean flag = itemstack.is(Items.BOOK);
                     if (flag) {
-                        itemstack2 = itemstack.transmuteCopy(Items.ENCHANTED_BOOK);
+                        itemstack2 = new ItemStack(Items.ENCHANTED_BOOK);
+                        CompoundTag compoundtag = itemstack.getTag();
+                        if (compoundtag != null) {
+                            itemstack2.setTag(compoundtag.copy());
+                        }
                         this.tableInventory.setItem(0, itemstack2);
                     }
 
                     for (EnchantmentInstance enchantmentdata : list) {
-                        itemstack2.enchant(enchantmentdata.enchantment, enchantmentdata.level);
+                        if (flag) {
+                            EnchantedBookItem.addEnchantment(itemstack2, enchantmentdata);
+                        } else {
+                            itemstack2.enchant(enchantmentdata.enchantment, enchantmentdata.level);
+                        }
                     }
 
                     if (!playerIn.getAbilities().instabuild) {
@@ -204,6 +209,8 @@ public class EnigmaticEnchantmentContainer extends EnchantmentMenu {
             return true;
         }
     }
+
+    // 直接复用父类 EnchantmentMenu 经 AccessWidener 开放的 getEnchantmentList 方法
 
     @Override
     @Environment(EnvType.CLIENT)

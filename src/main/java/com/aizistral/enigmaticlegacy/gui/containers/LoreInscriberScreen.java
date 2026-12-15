@@ -10,7 +10,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
@@ -68,6 +67,7 @@ public class LoreInscriberScreen extends AbstractContainerScreen<LoreInscriberCo
 
     @Override
     public void render(GuiGraphics graphics, int x, int y, float partialTicks) {
+        this.renderBackground(graphics);
         super.render(graphics, x, y, partialTicks);
         RenderSystem.disableBlend();
         this.renderNameField(graphics, x, y, partialTicks);
@@ -108,7 +108,7 @@ public class LoreInscriberScreen extends AbstractContainerScreen<LoreInscriberCo
         if (!input.isEmpty()) {
             String s = input;
             Slot slot = this.menu.getSlot(0);
-            if (slot != null && slot.hasItem() && !slot.getItem().has(DataComponents.CUSTOM_NAME)
+            if (slot != null && slot.hasItem() && !slot.getItem().hasCustomHoverName()
                     && input.equals(slot.getItem().getHoverName().getString())) {
                 s = "";
             }

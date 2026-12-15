@@ -2,19 +2,17 @@ package com.aizistral.enigmaticlegacy.packets.clients;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.handlers.EnigmaticEventHandler;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.aizistral.enigmaticlegacy.fabric.EnigmaticNetwork;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
 /**
  * S2C：触发宇宙重生动画（不朽之物 / 魔方）。
  */
-public class PacketCosmicRevive implements CustomPacketPayload {
-    public static final Type<PacketCosmicRevive> TYPE = new Type<>(EnigmaticLegacy.id("cosmic_revive"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, PacketCosmicRevive> STREAM_CODEC =
-            CustomPacketPayload.codec(PacketCosmicRevive::encode, PacketCosmicRevive::decode);
+public class PacketCosmicRevive implements EnigmaticNetwork.EnigmaticPacket {
+    public static final ResourceLocation ID = EnigmaticLegacy.id("cosmic_revive");
 
     private final int entityID;
     private final int reviveType;
@@ -24,12 +22,12 @@ public class PacketCosmicRevive implements CustomPacketPayload {
         this.reviveType = reviveType;
     }
 
-    public static void encode(PacketCosmicRevive msg, RegistryFriendlyByteBuf buf) {
+    public static void encode(PacketCosmicRevive msg, FriendlyByteBuf buf) {
         buf.writeInt(msg.entityID);
         buf.writeInt(msg.reviveType);
     }
 
-    public static PacketCosmicRevive decode(RegistryFriendlyByteBuf buf) {
+    public static PacketCosmicRevive decode(FriendlyByteBuf buf) {
         return new PacketCosmicRevive(buf.readInt(), buf.readInt());
     }
 
@@ -51,7 +49,12 @@ public class PacketCosmicRevive implements CustomPacketPayload {
     }
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public ResourceLocation getPacketId() {
+        return ID;
+    }
+
+    @Override
+    public void encode(FriendlyByteBuf buf) {
+        encode(this, buf);
     }
 }

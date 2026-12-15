@@ -9,7 +9,7 @@ import vazkii.patchouli.api.IVariable;
 import vazkii.patchouli.api.IVariableProvider;
 
 /**
- * Patchouli 指南书隐藏合成配方组件处理器（1.21.1 适配 RegistryAccess）。
+ * Patchouli 指南书隐藏合成配方组件处理器（1.20.1 适配）。
  */
 public class HiddenRecipeProcessor implements IComponentProcessor {
     private ItemStack[][] grid;
@@ -17,7 +17,7 @@ public class HiddenRecipeProcessor implements IComponentProcessor {
 
     @Override
     public void setup(Level level, IVariableProvider variables) {
-        ResourceLocation recipeId = ResourceLocation.parse(variables.get("recipe", level.registryAccess()).asString());
+        ResourceLocation recipeId = new ResourceLocation(variables.get("recipe").asString());
         var recipe = HiddenRecipe.getRecipe(recipeId);
 
         this.grid = recipe.getKey();
@@ -27,25 +27,25 @@ public class HiddenRecipeProcessor implements IComponentProcessor {
     @Override
     public IVariable process(Level level, String key) {
         if (key.startsWith("input1"))
-            return IVariable.from(this.grid[0][0], level.registryAccess());
+            return IVariable.from(this.grid[0][0]);
         else if (key.startsWith("input2"))
-            return IVariable.from(this.grid[0][1], level.registryAccess());
+            return IVariable.from(this.grid[0][1]);
         else if (key.startsWith("input3"))
-            return IVariable.from(this.grid[0][2], level.registryAccess());
+            return IVariable.from(this.grid[0][2]);
         else if (key.startsWith("input4"))
-            return IVariable.from(this.grid[1][0], level.registryAccess());
+            return IVariable.from(this.grid[1][0]);
         else if (key.startsWith("input5"))
-            return IVariable.from(this.grid[1][1], level.registryAccess());
+            return IVariable.from(this.grid[1][1]);
         else if (key.startsWith("input6"))
-            return IVariable.from(this.grid[1][2], level.registryAccess());
+            return IVariable.from(this.grid[1][2]);
         else if (key.startsWith("input7"))
-            return IVariable.from(this.grid[2][0], level.registryAccess());
+            return IVariable.from(this.grid[2][0]);
         else if (key.startsWith("input8"))
-            return IVariable.from(this.grid[2][1], level.registryAccess());
+            return IVariable.from(this.grid[2][1]);
         else if (key.startsWith("input9"))
-            return IVariable.from(this.grid[2][2], level.registryAccess());
+            return IVariable.from(this.grid[2][2]);
         else if (key.startsWith("output"))
-            return IVariable.from(this.output, level.registryAccess());
+            return IVariable.from(this.output);
 
         return null;
     }

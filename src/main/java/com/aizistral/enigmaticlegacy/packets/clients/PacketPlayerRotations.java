@@ -1,18 +1,16 @@
 package com.aizistral.enigmaticlegacy.packets.clients;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.aizistral.enigmaticlegacy.fabric.EnigmaticNetwork;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 
 /**
  * S2C：同步设置客户端玩家视角旋转。
  */
-public class PacketPlayerRotations implements CustomPacketPayload {
-    public static final Type<PacketPlayerRotations> TYPE = new Type<>(EnigmaticLegacy.id("player_rotations"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, PacketPlayerRotations> STREAM_CODEC =
-            CustomPacketPayload.codec(PacketPlayerRotations::encode, PacketPlayerRotations::decode);
+public class PacketPlayerRotations implements EnigmaticNetwork.EnigmaticPacket {
+    public static final ResourceLocation ID = EnigmaticLegacy.id("player_rotations");
 
     private final float rotationYaw;
     private final float rotationPitch;
@@ -24,13 +22,13 @@ public class PacketPlayerRotations implements CustomPacketPayload {
         this.rotationYawHead = rotationYawHead;
     }
 
-    public static void encode(PacketPlayerRotations msg, RegistryFriendlyByteBuf buf) {
+    public static void encode(PacketPlayerRotations msg, FriendlyByteBuf buf) {
         buf.writeFloat(msg.rotationYaw);
         buf.writeFloat(msg.rotationPitch);
         buf.writeFloat(msg.rotationYawHead);
     }
 
-    public static PacketPlayerRotations decode(RegistryFriendlyByteBuf buf) {
+    public static PacketPlayerRotations decode(FriendlyByteBuf buf) {
         return new PacketPlayerRotations(buf.readFloat(), buf.readFloat(), buf.readFloat());
     }
 
@@ -43,7 +41,12 @@ public class PacketPlayerRotations implements CustomPacketPayload {
     }
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public ResourceLocation getPacketId() {
+        return ID;
+    }
+
+    @Override
+    public void encode(FriendlyByteBuf buf) {
+        encode(this, buf);
     }
 }

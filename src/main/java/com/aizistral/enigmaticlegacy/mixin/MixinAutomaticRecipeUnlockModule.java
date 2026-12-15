@@ -3,7 +3,7 @@ package com.aizistral.enigmaticlegacy.mixin;
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -29,9 +29,9 @@ public class MixinAutomaticRecipeUnlockModule {
                     target = "Lnet/minecraft/world/entity/player/Player;awardRecipes(Ljava/util/Collection;)I"
             )
     )
-    private int onAwardRecipes(Player player, Collection<RecipeHolder<?>> collection) {
+    private int onAwardRecipes(Player player, Collection<Recipe<?>> collection) {
         return player.awardRecipes(collection.stream()
-                .filter(recipe -> !EnigmaticLegacy.MODID.equals(recipe.id().getNamespace()))
+                .filter(recipe -> !EnigmaticLegacy.MODID.equals(recipe.getId().getNamespace()))
                 .collect(Collectors.toList()));
     }
 

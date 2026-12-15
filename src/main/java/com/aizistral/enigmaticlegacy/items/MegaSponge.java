@@ -37,6 +37,7 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
+import javax.annotation.Nullable;
 import java.util.List;
 
 /**
@@ -63,7 +64,7 @@ public class MegaSponge extends ItemBaseCurio {
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flagIn) {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
         if (Screen.hasShiftDown()) {
@@ -171,7 +172,7 @@ public class MegaSponge extends ItemBaseCurio {
     }
 
     public void absorbWaterBlock(BlockPos pos, BlockState state, Level world) {
-        if (state.getBlock() instanceof BucketPickup pickup && !pickup.pickupBlock(null, world, pos, state).isEmpty()) {
+        if (state.getBlock() instanceof BucketPickup pickup && !pickup.pickupBlock(world, pos, state).isEmpty()) {
             // 通过 BucketPickup 抽干含水方块的流体
         } else if (state.getBlock() instanceof LiquidBlock) {
             world.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);

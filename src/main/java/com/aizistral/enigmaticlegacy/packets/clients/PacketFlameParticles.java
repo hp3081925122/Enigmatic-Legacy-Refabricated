@@ -2,17 +2,15 @@ package com.aizistral.enigmaticlegacy.packets.clients;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.items.AstralBreaker;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.aizistral.enigmaticlegacy.fabric.EnigmaticNetwork;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * S2C：星辰破坏镐破坏粒子特效数据包。
  */
-public class PacketFlameParticles implements CustomPacketPayload {
-    public static final Type<PacketFlameParticles> TYPE = new Type<>(EnigmaticLegacy.id("flame_particles"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, PacketFlameParticles> STREAM_CODEC =
-            CustomPacketPayload.codec(PacketFlameParticles::encode, PacketFlameParticles::decode);
+public class PacketFlameParticles implements EnigmaticNetwork.EnigmaticPacket {
+    public static final ResourceLocation ID = EnigmaticLegacy.id("flame_particles");
 
     private final double x;
     private final double y;
@@ -28,7 +26,7 @@ public class PacketFlameParticles implements CustomPacketPayload {
         this.check = checkSettings;
     }
 
-    public static void encode(PacketFlameParticles msg, RegistryFriendlyByteBuf buf) {
+    public static void encode(PacketFlameParticles msg, FriendlyByteBuf buf) {
         buf.writeDouble(msg.x);
         buf.writeDouble(msg.y);
         buf.writeDouble(msg.z);
@@ -36,7 +34,7 @@ public class PacketFlameParticles implements CustomPacketPayload {
         buf.writeBoolean(msg.check);
     }
 
-    public static PacketFlameParticles decode(RegistryFriendlyByteBuf buf) {
+    public static PacketFlameParticles decode(FriendlyByteBuf buf) {
         return new PacketFlameParticles(buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readInt(), buf.readBoolean());
     }
 
@@ -47,7 +45,12 @@ public class PacketFlameParticles implements CustomPacketPayload {
     }
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public ResourceLocation getPacketId() {
+        return ID;
+    }
+
+    @Override
+    public void encode(FriendlyByteBuf buf) {
+        encode(this, buf);
     }
 }

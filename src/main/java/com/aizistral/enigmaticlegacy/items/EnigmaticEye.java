@@ -8,6 +8,7 @@ import com.aizistral.enigmaticlegacy.helpers.ItemLoreHelper;
 import com.aizistral.enigmaticlegacy.helpers.ItemNBTHelper;
 import com.aizistral.enigmaticlegacy.items.generic.ItemBaseCurio;
 import com.aizistral.enigmaticlegacy.objects.TransientPlayerData;
+import com.aizistral.enigmaticlegacy.registries.EnigmaticAttributes;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticSounds;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
@@ -15,7 +16,6 @@ import dev.emi.trinkets.api.SlotReference;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,15 +26,15 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
+import javax.annotation.Nullable;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * 神秘之眼（全视之眼）：沉睡时需唤醒激活，苏醒后赋予额外护符槽位、+3 触及距离并解锁观测者旁白语音。
@@ -48,7 +48,7 @@ public class EnigmaticEye extends ItemBaseCurio {
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flagIn) {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
         if (Screen.hasShiftDown()) {
@@ -155,20 +155,23 @@ public class EnigmaticEye extends ItemBaseCurio {
     }
 
     @Override
-    public Multimap<Holder<Attribute>, AttributeModifier> getModifiers(ItemStack stack, SlotReference slot, LivingEntity entity, ResourceLocation slotIdentifier) {
-        Multimap<Holder<Attribute>, AttributeModifier> attributes = HashMultimap.create();
+    public Multimap<Attribute, AttributeModifier> getModifiers(ItemStack stack, SlotReference slot, LivingEntity entity, UUID uuid) {
+        Multimap<Attribute, AttributeModifier> attributes = HashMultimap.create();
 
         if (!this.isDormant(stack)) {
             if (entity instanceof Player) {
                 TrinketsCompat.putTransientSlotBonus(attributes, TrinketsCompat.GROUP_CHEST + "/" + TrinketsCompat.SLOT_CHARM,
-                        slotIdentifier.withSuffix("_charm"), 1);
+                        uuid, 1);
             }
 
-            attributes.put(Attributes.BLOCK_INTERACTION_RANGE, new AttributeModifier(
-                    slotIdentifier.withSuffix("_reach"),
-                    3.0F,
-                    AttributeModifier.Operation.ADD_VALUE
-            ));
+            if (EnigmaticAttributes.BLOCK_REACH != null) {
+                attributes.put(EnigmaticAttributes.BLOCK_REACH, new AttributeModifier(
+                        uuid,
+                        "enigmaticlegacy:enigmatic_eye_reach",
+                        3.0F,
+                        AttributeModifier.Operation.ADDITION
+                ));
+            }
         }
 
         return attributes;

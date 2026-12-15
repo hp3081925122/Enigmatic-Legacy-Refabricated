@@ -1,18 +1,22 @@
 package com.aizistral.enigmaticlegacy.enchantments;
 
-import net.minecraft.core.Holder;
+import com.aizistral.enigmaticlegacy.config.OmniconfigHandler;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentCategory;
 
 import java.util.List;
 
 /**
- * 悲痛诅咒负面状态施加逻辑。
+ * 悲痛诅咒：受击时概率对穿戴者施加随机负面状态。
  */
-public final class SorrowCurse {
-    private static final List<Holder<MobEffect>> DEBUFF_LIST = List.of(
+public class SorrowCurse extends Enchantment {
+    private static final List<MobEffect> DEBUFF_LIST = List.of(
             MobEffects.BLINDNESS,
             MobEffects.CONFUSION,
             MobEffects.WEAKNESS,
@@ -21,7 +25,8 @@ public final class SorrowCurse {
             MobEffects.HUNGER
     );
 
-    private SorrowCurse() {
+    public SorrowCurse(EquipmentSlot... slots) {
+        super(Enchantment.Rarity.RARE, EnchantmentCategory.ARMOR, slots);
     }
 
     public static void maybeApplyDebuff(Player player, float damage) {
@@ -34,9 +39,59 @@ public final class SorrowCurse {
                 amplifier = 3;
             }
 
-            Holder<MobEffect> debuff = DEBUFF_LIST.get(player.getRandom().nextInt(DEBUFF_LIST.size()));
+            MobEffect debuff = DEBUFF_LIST.get(player.getRandom().nextInt(DEBUFF_LIST.size()));
             MobEffectInstance instance = new MobEffectInstance(debuff, (int) (300 * severity), amplifier, false, true);
             player.addEffect(instance);
         }
+    }
+
+    @Override
+    public int getMinCost(int enchantmentLevel) {
+        return 25;
+    }
+
+    @Override
+    public int getMaxCost(int enchantmentLevel) {
+        return 50;
+    }
+
+    @Override
+    public int getMinLevel() {
+        return 1;
+    }
+
+    @Override
+    public int getMaxLevel() {
+        return 1;
+    }
+
+    @Override
+    public boolean canEnchant(ItemStack stack) {
+        return OmniconfigHandler.isItemEnabled(this) && super.canEnchant(stack);
+    }
+
+    @Override
+    public boolean isTreasureOnly() {
+        return true;
+    }
+
+    @Override
+    public boolean isCurse() {
+        return true;
+    }
+
+    @Override
+    public boolean isTradeable() {
+        return OmniconfigHandler.isItemEnabled(this);
+    }
+
+    @Override
+    public boolean isDiscoverable() {
+        return true;
+    }
+
+    @Override
+    protected boolean checkCompatibility(Enchantment ench) {
+        return super.checkCompatibility(ench);
     }
 }

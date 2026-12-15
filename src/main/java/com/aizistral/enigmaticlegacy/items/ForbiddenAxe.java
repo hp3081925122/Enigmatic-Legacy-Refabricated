@@ -18,12 +18,12 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 import javax.annotation.Nullable;
@@ -54,16 +54,15 @@ public class ForbiddenAxe extends SwordItem implements ICreativeTabMember {
     }
 
     public ForbiddenAxe() {
-        super(EnigmaticMaterials.FORBIDDEN_AXE, ItemBaseTool.getDefaultProperties()
+        super(EnigmaticMaterials.FORBIDDEN_AXE, 6, -2.4F, ItemBaseTool.getDefaultProperties()
                 .durability(2000)
                 .rarity(Rarity.EPIC)
-                .fireResistant()
-                .attributes(SwordItem.createAttributes(EnigmaticMaterials.FORBIDDEN_AXE, 6, -2.4F)));
+                .fireResistant());
     }
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flagIn) {
         if (Screen.hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.forbiddenAxe1");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.forbiddenAxe2", ChatFormatting.GOLD, beheadingBonus.getValue().asPercentage() + "%");
@@ -72,11 +71,7 @@ public class ForbiddenAxe extends SwordItem implements ICreativeTabMember {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.holdShift");
         }
 
-        int looting = 0;
-
-        if (context.registries() != null) {
-            looting = EnigmaticEnchantmentHelper.getEnchantmentLevel(Enchantments.LOOTING, stack);
-        }
+        int looting = EnigmaticEnchantmentHelper.getEnchantmentLevel(Enchantments.MOB_LOOTING, stack);
 
         Player clientPlayer = EnigmaticRuntimeHooks.getClientPlayer.get();
         if (clientPlayer != null) {
@@ -89,7 +84,7 @@ public class ForbiddenAxe extends SwordItem implements ICreativeTabMember {
     }
 
     @Override
-    public boolean isCorrectToolForDrops(ItemStack stack, BlockState blockIn) {
+    public boolean isCorrectToolForDrops(BlockState blockIn) {
         return false;
     }
 

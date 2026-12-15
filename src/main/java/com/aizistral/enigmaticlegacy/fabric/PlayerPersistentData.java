@@ -1,10 +1,9 @@
 package com.aizistral.enigmaticlegacy.fabric;
 
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 
 /**
- * 基于 Cardinal Components API 的玩家持久化标签存储实现。
+ * 基于 Cardinal Components API 5.2.3 的玩家持久化标签存储实现。
  */
 public class PlayerPersistentData implements IPlayerPersistentData {
     private CompoundTag data = new CompoundTag();
@@ -20,7 +19,7 @@ public class PlayerPersistentData implements IPlayerPersistentData {
     }
 
     @Override
-    public void readFromNbt(CompoundTag tag, HolderLookup.Provider registryLookup) {
+    public void readFromNbt(CompoundTag tag) {
         if (tag.contains("PersistentData")) {
             this.data = tag.getCompound("PersistentData").copy();
         } else {
@@ -29,7 +28,7 @@ public class PlayerPersistentData implements IPlayerPersistentData {
     }
 
     @Override
-    public void writeToNbt(CompoundTag tag, HolderLookup.Provider registryLookup) {
+    public void writeToNbt(CompoundTag tag) {
         tag.put("PersistentData", this.data.copy());
     }
 }

@@ -1,17 +1,15 @@
 package com.aizistral.enigmaticlegacy.packets.clients;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.aizistral.enigmaticlegacy.fabric.EnigmaticNetwork;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * S2C：强制同步弹射物（箭矢）旋转角度与速度矢量。
  */
-public class PacketForceArrowRotations implements CustomPacketPayload {
-    public static final Type<PacketForceArrowRotations> TYPE = new Type<>(EnigmaticLegacy.id("force_arrow_rotations"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, PacketForceArrowRotations> STREAM_CODEC =
-            CustomPacketPayload.codec(PacketForceArrowRotations::encode, PacketForceArrowRotations::decode);
+public class PacketForceArrowRotations implements EnigmaticNetwork.EnigmaticPacket {
+    public static final ResourceLocation ID = EnigmaticLegacy.id("force_arrow_rotations");
 
     private final int entityID;
     private final double motionX, motionY, motionZ, posX, posY, posZ;
@@ -30,7 +28,7 @@ public class PacketForceArrowRotations implements CustomPacketPayload {
         this.posZ = posZ;
     }
 
-    public static void encode(PacketForceArrowRotations msg, RegistryFriendlyByteBuf buf) {
+    public static void encode(PacketForceArrowRotations msg, FriendlyByteBuf buf) {
         buf.writeInt(msg.entityID);
         buf.writeFloat(msg.rotationYaw);
         buf.writeFloat(msg.rotationPitch);
@@ -42,7 +40,7 @@ public class PacketForceArrowRotations implements CustomPacketPayload {
         buf.writeDouble(msg.posZ);
     }
 
-    public static PacketForceArrowRotations decode(RegistryFriendlyByteBuf buf) {
+    public static PacketForceArrowRotations decode(FriendlyByteBuf buf) {
         return new PacketForceArrowRotations(buf.readInt(), buf.readFloat(), buf.readFloat(),
                 buf.readDouble(), buf.readDouble(), buf.readDouble(),
                 buf.readDouble(), buf.readDouble(), buf.readDouble());
@@ -54,7 +52,12 @@ public class PacketForceArrowRotations implements CustomPacketPayload {
     }
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public ResourceLocation getPacketId() {
+        return ID;
+    }
+
+    @Override
+    public void encode(FriendlyByteBuf buf) {
+        encode(this, buf);
     }
 }

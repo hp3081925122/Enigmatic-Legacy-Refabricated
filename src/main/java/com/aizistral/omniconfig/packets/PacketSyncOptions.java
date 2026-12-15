@@ -4,47 +4,22 @@ import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.fabric.EnigmaticNetwork;
 import com.aizistral.omniconfig.wrappers.Omniconfig;
 import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 服务端向远程客户端同步 Omniconfig 可同步配置项的 1.21.1 Fabric 网络包。
+ * 服务端向远程客户端同步 Omniconfig 可同步配置项的 1.20.1 Fabric 网络包。
  */
 public record PacketSyncOptions(
         String fileName,
         String configVersion,
         Map<String, String> synchronizedParameters
-) implements CustomPacketPayload {
+) implements EnigmaticNetwork.EnigmaticPacket {
 
-    public static final Type<PacketSyncOptions> TYPE = new Type<>(EnigmaticLegacy.id("sync_omniconfig_options"));
-
-    public static final StreamCodec<RegistryFriendlyByteBuf, PacketSyncOptions> STREAM_CODEC = StreamCodec.of(
-            (buf, msg) -> {
-                buf.writeUtf(msg.fileName, 512);
-                buf.writeUtf(String.valueOf(msg.configVersion), 512);
-                buf.writeVarInt(msg.synchronizedParameters.size());
-                for (Map.Entry<String, String> entry : msg.synchronizedParameters.entrySet()) {
-                    buf.writeUtf(entry.getKey(), 512);
-                    buf.writeUtf(entry.getValue(), 32768);
-                }
-            },
-            buf -> {
-                String fileName = buf.readUtf(512);
-                String configVersion = buf.readUtf(512);
-                int count = buf.readVarInt();
-                Map<String, String> params = new HashMap<>(count);
-                for (int i = 0; i < count; i++) {
-                    String id = buf.readUtf(512);
-                    String val = buf.readUtf(32768);
-                    params.put(id, val);
-                }
-                return new PacketSyncOptions(fileName, configVersion, params);
-            }
-    );
+    public static final ResourceLocation ID = EnigmaticLegacy.id("sync_omniconfig_options");
 
     public PacketSyncOptions(OmniconfigWrapper wrapper) {
         this(
@@ -65,12 +40,36 @@ public record PacketSyncOptions(
     }
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public ResourceLocation getPacketId() {
+        return ID;
+    }
+
+    @Override
+    public void encode(FriendlyByteBuf buf) {
+        buf.writeUtf(this.fileName, 512);
+        buf.writeUtf(String.valueOf(this.configVersion), 512);
+        buf.writeVarInt(this.synchronizedParameters.size());
+        for (Map.Entry<String, String> entry : this.synchronizedParameters.entrySet()) {
+            buf.writeUtf(entry.getKey(), 512);
+            buf.writeUtf(entry.getValue(), 32768);
+        }
+    }
+
+    public static PacketSyncOptions decode(FriendlyByteBuf buf) {
+        String fileName = buf.readUtf(512);
+        String configVersion = buf.readUtf(512);
+        int count = buf.readVarInt();
+        Map<String, String> params = new HashMap<>(count);
+        for (int i = 0; i < count; i++) {
+            String id = buf.readUtf(512);
+            String val = buf.readUtf(32768);
+            params.put(id, val);
+        }
+        return new PacketSyncOptions(fileName, configVersion, params);
     }
 
     public static void register() {
-        EnigmaticNetwork.registerS2C(TYPE, STREAM_CODEC, PacketSyncOptions::handleClient);
+        EnigmaticNetwork.registerS2C(ID, PacketSyncOptions::decode, PacketSyncOptions::handleClient);
     }
 
     private static void handleClient(PacketSyncOptions msg) {

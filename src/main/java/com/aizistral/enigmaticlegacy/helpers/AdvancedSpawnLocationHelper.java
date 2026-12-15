@@ -87,8 +87,7 @@ public class AdvancedSpawnLocationHelper {
     public static Optional<Vec3> getValidSpawn(final ServerLevel world, final ServerPlayer player) {
         BlockPos blockpos = player.getRespawnPosition();
         if (world != null && blockpos != null) {
-            return ServerPlayer.findRespawnAndUseSpawnBlock(world, blockpos, player.getRespawnAngle(), player.isRespawnForced(), false)
-                    .map(ServerPlayer.RespawnPosAngle::position);
+            return net.minecraft.world.entity.player.Player.findRespawnPositionAndUseSpawnBlock(world, blockpos, player.getRespawnAngle(), player.isRespawnForced(), false);
         }
         return Optional.empty();
     }

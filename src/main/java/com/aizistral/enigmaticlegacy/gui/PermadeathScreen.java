@@ -53,9 +53,10 @@ public class PermadeathScreen extends Screen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         this.init();
 
-        super.render(graphics, mouseX, mouseY, partialTick);
+        this.renderBackground(graphics);
         graphics.drawCenteredString(this.font, this.title, this.width / 2,
                 this.height / 2 - this.textHeight / 2 - 9 * 2, 11184810);
         this.message.renderCentered(graphics, this.width / 2, this.height / 2 - this.textHeight / 2);
+        super.render(graphics, mouseX, mouseY, partialTick);
     }
 }

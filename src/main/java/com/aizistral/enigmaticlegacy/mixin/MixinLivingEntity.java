@@ -4,13 +4,14 @@ import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.api.quack.IProperShieldUser;
 import com.aizistral.enigmaticlegacy.handlers.EnigmaticEventHandler;
 import com.aizistral.enigmaticlegacy.handlers.SuperpositionHandler;
-import net.minecraft.server.level.ServerLevel;
+import com.aizistral.enigmaticlegacy.registries.EnigmaticAttributes;
 import net.minecraft.world.damagesource.CombatTracker;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -40,6 +41,10 @@ public abstract class MixinLivingEntity extends Entity implements IProperShieldU
     @Shadow
     protected int useItemRemaining;
 
+    @Shadow
+    @Nullable
+    protected Player lastHurtByPlayer;
+
     protected MixinLivingEntity(EntityType<?> type, Level world) {
         super(type, world);
         throw new IllegalStateException("Mixin stub");
@@ -47,6 +52,16 @@ public abstract class MixinLivingEntity extends Entity implements IProperShieldU
 
     @Shadow
     public abstract boolean isUsingItem();
+
+    @Inject(method = "createLivingAttributes", at = @At("RETURN"))
+    private static void onCreateLivingAttributes(CallbackInfoReturnable<AttributeSupplier.Builder> info) {
+        if (EnigmaticAttributes.ENTITY_GRAVITY != null) {
+            info.getReturnValue().add(EnigmaticAttributes.ENTITY_GRAVITY);
+        }
+        if (EnigmaticAttributes.BLOCK_REACH != null) {
+            info.getReturnValue().add(EnigmaticAttributes.BLOCK_REACH);
+        }
+    }
 
     @Inject(method = "isDamageSourceBlocked", at = @At("HEAD"), cancellable = true)
     private void onDamageSourceBlocking(DamageSource source, CallbackInfoReturnable<Boolean> info) {
@@ -57,13 +72,12 @@ public abstract class MixinLivingEntity extends Entity implements IProperShieldU
 
     @Override
     public boolean isActuallyReallyBlocking() {
-        LivingEntity self = (LivingEntity) (Object) this;
         if (this.isUsingItem() && !this.useItem.isEmpty()) {
             Item item = this.useItem.getItem();
             if (item.getUseAnimation(this.useItem) != UseAnim.BLOCK) {
                 return false;
             } else {
-                return item.getUseDuration(this.useItem, self) - this.useItemRemaining >= 0;
+                return item.getUseDuration(this.useItem) - this.useItemRemaining >= 0;
             }
         }
         return false;
@@ -144,12 +158,12 @@ public abstract class MixinLivingEntity extends Entity implements IProperShieldU
     }
 
     @Inject(method = "dropAllDeathLoot", at = @At("HEAD"))
-    private void onDropAllDeathLootHead(ServerLevel level, DamageSource source, CallbackInfo info) {
+    private void onDropAllDeathLootHead(DamageSource source, CallbackInfo info) {
         EnigmaticEventHandler.beginDropCapture((LivingEntity) (Object) this);
     }
 
     @Inject(method = "dropAllDeathLoot", at = @At("RETURN"))
-    private void onDropAllDeathLootReturn(ServerLevel level, DamageSource source, CallbackInfo info) {
+    private void onDropAllDeathLootReturn(DamageSource source, CallbackInfo info) {
         EnigmaticEventHandler.finishDropCapture((LivingEntity) (Object) this, source);
     }
 
@@ -180,8 +194,8 @@ public abstract class MixinLivingEntity extends Entity implements IProperShieldU
     }
 
     @Inject(method = "getExperienceReward", at = @At("RETURN"), cancellable = true)
-    private void onGetExperienceReward(ServerLevel level, @Nullable Entity killer, CallbackInfoReturnable<Integer> info) {
-        int updated = EnigmaticEventHandler.onExperienceDrop((LivingEntity) (Object) this, killer, info.getReturnValue());
+    private void onGetExperienceReward(CallbackInfoReturnable<Integer> info) {
+        int updated = EnigmaticEventHandler.onExperienceDrop((LivingEntity) (Object) this, this.lastHurtByPlayer, info.getReturnValue());
         info.setReturnValue(updated);
     }
 }

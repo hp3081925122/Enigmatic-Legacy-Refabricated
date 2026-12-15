@@ -1,15 +1,16 @@
 package com.aizistral.enigmaticlegacy.fabric;
 
+import com.aizistral.enigmaticlegacy.packets.clients.*;
+import com.aizistral.enigmaticlegacy.packets.server.*;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,21 +19,28 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
- * 1.21.1 Fabric 统一网络通道工具，承接原版 32 个客户端/服务端网络包。
+ * 1.20.1 Fabric 统一网络通道工具，承接原版全部客户端/服务端网络包。
  */
-import com.aizistral.enigmaticlegacy.packets.clients.*;
-import com.aizistral.enigmaticlegacy.packets.server.*;
-
 public final class EnigmaticNetwork {
     private static boolean packetsRegistered = false;
+
+    /**
+     * 1.20.1 统一网络包接口，由全部 S2C/C2S 包实现。
+     */
+    public interface EnigmaticPacket {
+        ResourceLocation getPacketId();
+
+        void encode(FriendlyByteBuf buf);
+    }
 
     private EnigmaticNetwork() {
     }
 
     /**
-     * 统一注册全部 30 个 S2C/C2S CustomPacketPayload 编解码器与处理器。
+     * 统一注册全部 30 个 S2C/C2S 网络包编解码器与处理器。
      */
     public static void registerPackets() {
         if (packetsRegistered) {
@@ -40,113 +48,119 @@ public final class EnigmaticNetwork {
         }
         packetsRegistered = true;
 
-        registerS2C(PacketRecallParticles.TYPE, PacketRecallParticles.STREAM_CODEC, PacketRecallParticles::handle);
-        registerS2C(PacketPlayerMotion.TYPE, PacketPlayerMotion.STREAM_CODEC, PacketPlayerMotion::handle);
-        registerS2C(PacketPlayerRotations.TYPE, PacketPlayerRotations.STREAM_CODEC, PacketPlayerRotations::handle);
-        registerS2C(PacketPlayerSetlook.TYPE, PacketPlayerSetlook.STREAM_CODEC, PacketPlayerSetlook::handle);
-        registerS2C(PacketPortalParticles.TYPE, PacketPortalParticles.STREAM_CODEC, PacketPortalParticles::handle);
-        registerS2C(PacketSlotUnlocked.TYPE, PacketSlotUnlocked.STREAM_CODEC, PacketSlotUnlocked::handle);
-        registerS2C(PacketHandleItemPickup.TYPE, PacketHandleItemPickup.STREAM_CODEC, PacketHandleItemPickup::handle);
-        registerS2C(PacketUpdateNotification.TYPE, PacketUpdateNotification.STREAM_CODEC, PacketUpdateNotification::handle);
-        registerS2C(PacketWitherParticles.TYPE, PacketWitherParticles.STREAM_CODEC, PacketWitherParticles::handle);
-        registerS2C(PacketFlameParticles.TYPE, PacketFlameParticles.STREAM_CODEC, PacketFlameParticles::handle);
-        registerS2C(PacketSetEntryState.TYPE, PacketSetEntryState.STREAM_CODEC, PacketSetEntryState::handle);
-        registerS2C(PacketForceArrowRotations.TYPE, PacketForceArrowRotations.STREAM_CODEC, PacketForceArrowRotations::handle);
-        registerS2C(PacketSyncTransientData.TYPE, PacketSyncTransientData.STREAM_CODEC, PacketSyncTransientData::handle);
-        registerS2C(PacketGenericParticleEffect.TYPE, PacketGenericParticleEffect.STREAM_CODEC, PacketGenericParticleEffect::handle);
-        registerS2C(PacketUpdateExperience.TYPE, PacketUpdateExperience.STREAM_CODEC, PacketUpdateExperience::handle);
-        registerS2C(PacketPatchouliForce.TYPE, PacketPatchouliForce.STREAM_CODEC, PacketPatchouliForce::handle);
-        registerS2C(PacketSyncPlayTime.TYPE, PacketSyncPlayTime.STREAM_CODEC, PacketSyncPlayTime::handle);
-        registerS2C(PacketCosmicRevive.TYPE, PacketCosmicRevive.STREAM_CODEC, PacketCosmicRevive::handle);
-        registerS2C(PacketUpdateCompass.TYPE, PacketUpdateCompass.STREAM_CODEC, PacketUpdateCompass::handle);
-        registerS2C(PacketPlayQuote.TYPE, PacketPlayQuote.STREAM_CODEC, PacketPlayQuote::handle);
-        registerS2C(PacketPermadeath.TYPE, PacketPermadeath.STREAM_CODEC, PacketPermadeath::handle);
+        registerS2C(PacketRecallParticles.ID, PacketRecallParticles::decode, PacketRecallParticles::handle);
+        registerS2C(PacketPlayerMotion.ID, PacketPlayerMotion::decode, PacketPlayerMotion::handle);
+        registerS2C(PacketPlayerRotations.ID, PacketPlayerRotations::decode, PacketPlayerRotations::handle);
+        registerS2C(PacketPlayerSetlook.ID, PacketPlayerSetlook::decode, PacketPlayerSetlook::handle);
+        registerS2C(PacketPortalParticles.ID, PacketPortalParticles::decode, PacketPortalParticles::handle);
+        registerS2C(PacketSlotUnlocked.ID, PacketSlotUnlocked::decode, PacketSlotUnlocked::handle);
+        registerS2C(PacketHandleItemPickup.ID, PacketHandleItemPickup::decode, PacketHandleItemPickup::handle);
+        registerS2C(PacketUpdateNotification.ID, PacketUpdateNotification::decode, PacketUpdateNotification::handle);
+        registerS2C(PacketWitherParticles.ID, PacketWitherParticles::decode, PacketWitherParticles::handle);
+        registerS2C(PacketFlameParticles.ID, PacketFlameParticles::decode, PacketFlameParticles::handle);
+        registerS2C(PacketSetEntryState.ID, PacketSetEntryState::decode, PacketSetEntryState::handle);
+        registerS2C(PacketForceArrowRotations.ID, PacketForceArrowRotations::decode, PacketForceArrowRotations::handle);
+        registerS2C(PacketSyncTransientData.ID, PacketSyncTransientData::decode, PacketSyncTransientData::handle);
+        registerS2C(PacketGenericParticleEffect.ID, PacketGenericParticleEffect::decode, PacketGenericParticleEffect::handle);
+        registerS2C(PacketUpdateExperience.ID, PacketUpdateExperience::decode, PacketUpdateExperience::handle);
+        registerS2C(PacketPatchouliForce.ID, PacketPatchouliForce::decode, PacketPatchouliForce::handle);
+        registerS2C(PacketSyncPlayTime.ID, PacketSyncPlayTime::decode, PacketSyncPlayTime::handle);
+        registerS2C(PacketCosmicRevive.ID, PacketCosmicRevive::decode, PacketCosmicRevive::handle);
+        registerS2C(PacketUpdateCompass.ID, PacketUpdateCompass::decode, PacketUpdateCompass::handle);
+        registerS2C(PacketPlayQuote.ID, PacketPlayQuote::decode, PacketPlayQuote::handle);
+        registerS2C(PacketPermadeath.ID, PacketPermadeath::decode, PacketPermadeath::handle);
 
-        registerC2S(PacketEnderRingKey.TYPE, PacketEnderRingKey.STREAM_CODEC, PacketEnderRingKey::handle);
-        registerC2S(PacketSpellstoneKey.TYPE, PacketSpellstoneKey.STREAM_CODEC, PacketSpellstoneKey::handle);
-        registerC2S(PacketConfirmTeleportation.TYPE, PacketConfirmTeleportation.STREAM_CODEC, PacketConfirmTeleportation::handle);
-        registerC2S(PacketXPScrollKey.TYPE, PacketXPScrollKey.STREAM_CODEC, PacketXPScrollKey::handle);
-        registerC2S(PacketAnvilField.TYPE, PacketAnvilField.STREAM_CODEC, PacketAnvilField::handle);
-        registerC2S(PacketInkwellField.TYPE, PacketInkwellField.STREAM_CODEC, PacketInkwellField::handle);
-        registerC2S(PacketToggleMagnetEffects.TYPE, PacketToggleMagnetEffects.STREAM_CODEC, PacketToggleMagnetEffects::handle);
-        registerC2S(PacketEnchantingGUI.TYPE, PacketEnchantingGUI.STREAM_CODEC, PacketEnchantingGUI::handle);
-        registerC2S(PacketUpdateElytraBoosting.TYPE, PacketUpdateElytraBoosting.STREAM_CODEC, PacketUpdateElytraBoosting::handle);
+        registerC2S(PacketEnderRingKey.ID, PacketEnderRingKey::decode, PacketEnderRingKey::handle);
+        registerC2S(PacketSpellstoneKey.ID, PacketSpellstoneKey::decode, PacketSpellstoneKey::handle);
+        registerC2S(PacketConfirmTeleportation.ID, PacketConfirmTeleportation::decode, PacketConfirmTeleportation::handle);
+        registerC2S(PacketXPScrollKey.ID, PacketXPScrollKey::decode, PacketXPScrollKey::handle);
+        registerC2S(PacketAnvilField.ID, PacketAnvilField::decode, PacketAnvilField::handle);
+        registerC2S(PacketInkwellField.ID, PacketInkwellField::decode, PacketInkwellField::handle);
+        registerC2S(PacketToggleMagnetEffects.ID, PacketToggleMagnetEffects::decode, PacketToggleMagnetEffects::handle);
+        registerC2S(PacketEnchantingGUI.ID, PacketEnchantingGUI::decode, PacketEnchantingGUI::handle);
+        registerC2S(PacketUpdateElytraBoosting.ID, PacketUpdateElytraBoosting::decode, PacketUpdateElytraBoosting::handle);
     }
 
     /**
-     * 注册服务端发往客户端（S2C）的数据包类型与客户端处理器。
+     * 注册服务端发往客户端（S2C）的数据包通道与客户端处理器。
      */
-    public static <T extends CustomPacketPayload> void registerS2C(
-            CustomPacketPayload.Type<T> type,
-            StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
+    public static <T extends EnigmaticPacket> void registerS2C(
+            ResourceLocation id,
+            Function<FriendlyByteBuf, T> decoder,
             Consumer<T> clientHandler
     ) {
-        PayloadTypeRegistry.playS2C().register(type, codec);
         if (FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT) {
-            ClientRegistrar.registerS2CHandler(type, clientHandler);
+            ClientRegistrar.registerS2CHandler(id, decoder, clientHandler);
         }
     }
 
     /**
-     * 注册客户端发往服务端（C2S）的数据包类型与服务端处理器。
+     * 注册客户端发往服务端（C2S）的数据包通道与服务端处理器。
      */
-    public static <T extends CustomPacketPayload> void registerC2S(
-            CustomPacketPayload.Type<T> type,
-            StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
+    public static <T extends EnigmaticPacket> void registerC2S(
+            ResourceLocation id,
+            Function<FriendlyByteBuf, T> decoder,
             BiConsumer<T, ServerPlayer> serverHandler
     ) {
-        PayloadTypeRegistry.playC2S().register(type, codec);
-        ServerPlayNetworking.registerGlobalReceiver(type, (payload, context) ->
-                context.server().execute(() -> serverHandler.accept(payload, context.player())));
+        ServerPlayNetworking.registerGlobalReceiver(id, (server, player, handler, buf, responseSender) -> {
+            T msg = decoder.apply(buf);
+            server.execute(() -> serverHandler.accept(msg, player));
+        });
     }
 
-    public static void sendToPlayer(ServerPlayer player, CustomPacketPayload payload) {
-        if (player != null && ServerPlayNetworking.canSend(player, payload.type())) {
-            ServerPlayNetworking.send(player, payload);
+    private static FriendlyByteBuf encodePacket(EnigmaticPacket packet) {
+        FriendlyByteBuf buf = PacketByteBufs.create();
+        packet.encode(buf);
+        return buf;
+    }
+
+    public static void sendToPlayer(ServerPlayer player, EnigmaticPacket packet) {
+        if (player != null && packet != null && ServerPlayNetworking.canSend(player, packet.getPacketId())) {
+            ServerPlayNetworking.send(player, packet.getPacketId(), encodePacket(packet));
         }
     }
 
-    public static void sendToAll(MinecraftServer server, CustomPacketPayload payload) {
-        if (server == null) {
+    public static void sendToAll(MinecraftServer server, EnigmaticPacket packet) {
+        if (server == null || packet == null) {
             return;
         }
         for (ServerPlayer player : PlayerLookup.all(server)) {
-            sendToPlayer(player, payload);
+            sendToPlayer(player, packet);
         }
     }
 
-    public static void sendToTracking(Entity entity, CustomPacketPayload payload) {
-        if (entity == null || entity.level().isClientSide()) {
+    public static void sendToTracking(Entity entity, EnigmaticPacket packet) {
+        if (entity == null || packet == null || entity.level().isClientSide()) {
             return;
         }
         for (ServerPlayer player : PlayerLookup.tracking(entity)) {
-            sendToPlayer(player, payload);
+            sendToPlayer(player, packet);
         }
         if (entity instanceof ServerPlayer self) {
-            sendToPlayer(self, payload);
+            sendToPlayer(self, packet);
         }
     }
 
-    public static void sendToNear(ServerLevel level, Vec3 pos, double radius, CustomPacketPayload payload) {
-        if (level == null) {
+    public static void sendToNear(ServerLevel level, Vec3 pos, double radius, EnigmaticPacket packet) {
+        if (level == null || packet == null) {
             return;
         }
         for (ServerPlayer player : PlayerLookup.around(level, pos, radius)) {
-            sendToPlayer(player, payload);
+            sendToPlayer(player, packet);
         }
     }
 
-    public static void sendToNear(ServerLevel level, BlockPos pos, double radius, CustomPacketPayload payload) {
-        sendToNear(level, Vec3.atCenterOf(pos), radius, payload);
+    public static void sendToNear(ServerLevel level, BlockPos pos, double radius, EnigmaticPacket packet) {
+        sendToNear(level, Vec3.atCenterOf(pos), radius, packet);
     }
 
-    public static void sendToNear(ServerLevel level, double x, double y, double z, double radius, CustomPacketPayload payload) {
-        sendToNear(level, new Vec3(x, y, z), radius, payload);
+    public static void sendToNear(ServerLevel level, double x, double y, double z, double radius, EnigmaticPacket packet) {
+        sendToNear(level, new Vec3(x, y, z), radius, packet);
     }
 
-    public static void sendToServer(CustomPacketPayload payload) {
-        if (FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT) {
-            ClientRegistrar.sendToServer(payload);
+    public static void sendToServer(EnigmaticPacket packet) {
+        if (packet != null && FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT) {
+            ClientRegistrar.sendToServer(packet);
         }
     }
 
@@ -154,17 +168,20 @@ public final class EnigmaticNetwork {
      * 延迟隔离客户端网络类加载，保证专用服务端不触碰 ClientPlayNetworking。
      */
     private static final class ClientRegistrar {
-        private static <T extends CustomPacketPayload> void registerS2CHandler(
-                CustomPacketPayload.Type<T> type,
+        private static <T extends EnigmaticPacket> void registerS2CHandler(
+                ResourceLocation id,
+                Function<FriendlyByteBuf, T> decoder,
                 Consumer<T> handler
         ) {
-            ClientPlayNetworking.registerGlobalReceiver(type, (payload, context) ->
-                    context.client().execute(() -> handler.accept(payload)));
+            ClientPlayNetworking.registerGlobalReceiver(id, (client, networkHandler, buf, responseSender) -> {
+                T msg = decoder.apply(buf);
+                client.execute(() -> handler.accept(msg));
+            });
         }
 
-        private static void sendToServer(CustomPacketPayload payload) {
-            if (ClientPlayNetworking.canSend(payload.type())) {
-                ClientPlayNetworking.send(payload);
+        private static void sendToServer(EnigmaticPacket packet) {
+            if (ClientPlayNetworking.canSend(packet.getPacketId())) {
+                ClientPlayNetworking.send(packet.getPacketId(), encodePacket(packet));
             }
         }
     }

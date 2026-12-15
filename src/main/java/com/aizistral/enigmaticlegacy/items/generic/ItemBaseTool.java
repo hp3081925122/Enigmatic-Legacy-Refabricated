@@ -18,14 +18,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.Set;
 
 /**
- * 模组多功能采集工具基类，支持多方块标签适配与 1.21.1 工具属性组件构建。
+ * 模组多功能采集工具基类，支持多方块标签适配（1.20.1 适配）。
  */
 public abstract class ItemBaseTool extends DiggerItem implements ICreativeTabMember {
     public Set<TagKey<Block>> effectiveTags;
 
     public ItemBaseTool(float attackDamageIn, float attackSpeedIn, Tier tier, Properties builder, Set<TagKey<Block>> effectiveBlocksIn) {
-        super(tier, effectiveBlocksIn.stream().findAny().orElse(BlockTags.MINEABLE_WITH_PICKAXE),
-                builder.attributes(DiggerItem.createAttributes(tier, attackDamageIn, attackSpeedIn)));
+        super(attackDamageIn, attackSpeedIn, tier,
+                effectiveBlocksIn.stream().findAny().orElse(BlockTags.MINEABLE_WITH_PICKAXE),
+                builder);
         this.effectiveTags = effectiveBlocksIn;
     }
 
@@ -38,11 +39,19 @@ public abstract class ItemBaseTool extends DiggerItem implements ICreativeTabMem
     }
 
     @Override
-    public boolean isCorrectToolForDrops(ItemStack stack, BlockState blockIn) {
-        if (super.isCorrectToolForDrops(stack, blockIn)) {
+    public boolean isCorrectToolForDrops(BlockState blockIn) {
+        if (super.isCorrectToolForDrops(blockIn)) {
             return true;
         }
-        return !blockIn.is(this.getTier().getIncorrectBlocksForDrops()) && this.hasAnyTag(blockIn, this.effectiveTags);
+        int level = this.getTier().getLevel();
+        if (level < 3 && blockIn.is(BlockTags.NEEDS_DIAMOND_TOOL)) {
+            return false;
+        } else if (level < 2 && blockIn.is(BlockTags.NEEDS_IRON_TOOL)) {
+            return false;
+        } else if (level < 1 && blockIn.is(BlockTags.NEEDS_STONE_TOOL)) {
+            return false;
+        }
+        return this.hasAnyTag(blockIn, this.effectiveTags);
     }
 
     @Override

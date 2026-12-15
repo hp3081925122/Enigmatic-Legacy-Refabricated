@@ -1,17 +1,15 @@
 package com.aizistral.enigmaticlegacy.packets.clients;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.aizistral.enigmaticlegacy.fabric.EnigmaticNetwork;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * S2C：显示 Trinkets 饰品槽位解锁弹窗通知。
  */
-public class PacketSlotUnlocked implements CustomPacketPayload {
-    public static final Type<PacketSlotUnlocked> TYPE = new Type<>(EnigmaticLegacy.id("slot_unlocked"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, PacketSlotUnlocked> STREAM_CODEC =
-            CustomPacketPayload.codec(PacketSlotUnlocked::encode, PacketSlotUnlocked::decode);
+public class PacketSlotUnlocked implements EnigmaticNetwork.EnigmaticPacket {
+    public static final ResourceLocation ID = EnigmaticLegacy.id("slot_unlocked");
 
     private final String slotType;
 
@@ -19,11 +17,11 @@ public class PacketSlotUnlocked implements CustomPacketPayload {
         this.slotType = type;
     }
 
-    public static void encode(PacketSlotUnlocked msg, RegistryFriendlyByteBuf buf) {
+    public static void encode(PacketSlotUnlocked msg, FriendlyByteBuf buf) {
         buf.writeUtf(msg.slotType);
     }
 
-    public static PacketSlotUnlocked decode(RegistryFriendlyByteBuf buf) {
+    public static PacketSlotUnlocked decode(FriendlyByteBuf buf) {
         return new PacketSlotUnlocked(buf.readUtf());
     }
 
@@ -32,7 +30,12 @@ public class PacketSlotUnlocked implements CustomPacketPayload {
     }
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public ResourceLocation getPacketId() {
+        return ID;
+    }
+
+    @Override
+    public void encode(FriendlyByteBuf buf) {
+        encode(this, buf);
     }
 }

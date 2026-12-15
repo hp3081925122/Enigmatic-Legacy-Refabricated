@@ -2,18 +2,16 @@ package com.aizistral.enigmaticlegacy.packets.server;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.gui.containers.LoreInscriberContainer;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.aizistral.enigmaticlegacy.fabric.EnigmaticNetwork;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
  * C2S：同步建筑师墨水瓶界面的输入框内容以更新成品预览。
  */
-public class PacketInkwellField implements CustomPacketPayload {
-    public static final Type<PacketInkwellField> TYPE = new Type<>(EnigmaticLegacy.id("inkwell_field"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, PacketInkwellField> STREAM_CODEC =
-            CustomPacketPayload.codec(PacketInkwellField::encode, PacketInkwellField::decode);
+public class PacketInkwellField implements EnigmaticNetwork.EnigmaticPacket {
+    public static final ResourceLocation ID = EnigmaticLegacy.id("inkwell_field");
 
     private final String field;
 
@@ -21,11 +19,11 @@ public class PacketInkwellField implements CustomPacketPayload {
         this.field = field;
     }
 
-    public static void encode(PacketInkwellField msg, RegistryFriendlyByteBuf buf) {
+    public static void encode(PacketInkwellField msg, FriendlyByteBuf buf) {
         buf.writeUtf(msg.field);
     }
 
-    public static PacketInkwellField decode(RegistryFriendlyByteBuf buf) {
+    public static PacketInkwellField decode(FriendlyByteBuf buf) {
         return new PacketInkwellField(buf.readUtf(128));
     }
 
@@ -36,7 +34,12 @@ public class PacketInkwellField implements CustomPacketPayload {
     }
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public ResourceLocation getPacketId() {
+        return ID;
+    }
+
+    @Override
+    public void encode(FriendlyByteBuf buf) {
+        encode(this, buf);
     }
 }

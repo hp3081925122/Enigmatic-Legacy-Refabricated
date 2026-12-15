@@ -15,12 +15,12 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
+import javax.annotation.Nullable;
 import java.util.List;
 
 /**
@@ -30,12 +30,12 @@ public class AstralFruit extends ItemBaseFood implements ICursed {
 
     public AstralFruit() {
         super(getDefaultProperties().rarity(Rarity.EPIC).fireResistant(),
-                new FoodProperties.Builder().nutrition(5).saturationModifier(20).alwaysEdible().build());
+                new FoodProperties.Builder().nutrition(5).saturationMod(20).alwaysEat().build());
     }
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flagIn) {
         if (Screen.hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.astralFruit1");
         } else {

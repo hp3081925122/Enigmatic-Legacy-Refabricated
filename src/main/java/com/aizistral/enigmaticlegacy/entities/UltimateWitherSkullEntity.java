@@ -9,7 +9,6 @@ import com.aizistral.enigmaticlegacy.packets.clients.PacketWitherParticles;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
@@ -17,10 +16,8 @@ import net.minecraft.network.protocol.game.ClientboundExplodePacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -30,7 +27,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Explosion;
@@ -53,23 +49,17 @@ public class UltimateWitherSkullEntity extends AbstractHurtingProjectile {
     private static final EntityDataAccessor<Integer> BOUND_TARGET = SynchedEntityData.defineId(
             UltimateWitherSkullEntity.class, EntityDataSerializers.INT);
 
-    private double xPower;
-    private double yPower;
-    private double zPower;
-
     int targetID;
     LivingEntity target;
 
     public UltimateWitherSkullEntity(EntityType<? extends UltimateWitherSkullEntity> type, Level level) {
         super(type, level);
-        this.accelerationPower = 0.0D;
         this.targetID = -1;
         this.target = null;
     }
 
     public UltimateWitherSkullEntity(Level worldIn, LivingEntity shooter) {
-        super(EnigmaticEntities.ULTIMATE_WITHER_SKULL, shooter, Vec3.ZERO, worldIn);
-        this.accelerationPower = 0.0D;
+        super(EnigmaticEntities.ULTIMATE_WITHER_SKULL, shooter, 0, 0, 0, worldIn);
         this.xPower = 0;
         this.yPower = 0;
         this.zPower = 0;
@@ -121,15 +111,7 @@ public class UltimateWitherSkullEntity extends AbstractHurtingProjectile {
 
     @Override
     public void tick() {
-        // 复刻 1.20.1 的向量加速度推进逻辑（1.21.1 基类已将 x/y/zPower 移至 accelerationPower）
         super.tick();
-        if (this.xPower != 0.0D || this.yPower != 0.0D || this.zPower != 0.0D) {
-            float inertia = this.getInertia();
-            this.setDeltaMovement(this.getDeltaMovement().add(
-                    this.xPower * inertia,
-                    this.yPower * inertia,
-                    this.zPower * inertia));
-        }
 
         if (this.tickCount > 10 && this.tickCount < 400) {
             if (this.target == null) {
@@ -201,10 +183,10 @@ public class UltimateWitherSkullEntity extends AbstractHurtingProjectile {
                         ? entity.damageSources().indirectMagic(this, this.getOwner())
                         : entity.damageSources().magic();
 
-                if (this.getOwner() != null) {
+                if (this.getOwner() instanceof LivingEntity livingOwner) {
                     if (entity.hurt(source, this.isSkullInvulnerable() ? 24.0F : 8.0F)) {
                         if (entity.isAlive()) {
-                            EnchantmentHelper.doPostAttackEffects(serverLevel, entity, source);
+                            this.doEnchantDamageEffects(livingOwner, entity);
                         }
                     }
                 } else {
@@ -224,18 +206,14 @@ public class UltimateWitherSkullEntity extends AbstractHurtingProjectile {
             explosion.finalizeExplosion(true);
 
             for (ServerPlayer serverPlayer : serverLevel.players()) {
-                if (serverPlayer.distanceToSqr(explosion.center().x, explosion.center().y, explosion.center().z) < 4096.0D) {
+                if (serverPlayer.distanceToSqr(this.getX(), this.getY(), this.getZ()) < 4096.0D) {
                     serverPlayer.connection.send(new ClientboundExplodePacket(
-                            explosion.center().x,
-                            explosion.center().y,
-                            explosion.center().z,
+                            this.getX(),
+                            this.getY(),
+                            this.getZ(),
                             explosionRadius,
                             explosion.getToBlow(),
-                            explosion.getHitPlayers().get(serverPlayer),
-                            explosion.getBlockInteraction(),
-                            ParticleTypes.EXPLOSION,
-                            ParticleTypes.EXPLOSION_EMITTER,
-                            SoundEvents.GENERIC_EXPLODE
+                            explosion.getHitPlayers().get(serverPlayer)
                     ));
                 }
             }
@@ -267,10 +245,10 @@ public class UltimateWitherSkullEntity extends AbstractHurtingProjectile {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(UltimateWitherSkullEntity.INVULNERABLE, false);
-        builder.define(UltimateWitherSkullEntity.BOUND_TARGET, -1);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(UltimateWitherSkullEntity.INVULNERABLE, false);
+        this.entityData.define(UltimateWitherSkullEntity.BOUND_TARGET, -1);
     }
 
     public boolean isSkullInvulnerable() {
@@ -287,7 +265,7 @@ public class UltimateWitherSkullEntity extends AbstractHurtingProjectile {
     }
 
     @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity entity) {
-        return new ClientboundAddEntityPacket(this, entity);
+    public Packet<ClientGamePacketListener> getAddEntityPacket() {
+        return new ClientboundAddEntityPacket(this);
     }
 }

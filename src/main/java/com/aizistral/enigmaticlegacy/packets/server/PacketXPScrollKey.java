@@ -3,9 +3,9 @@ package com.aizistral.enigmaticlegacy.packets.server;
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.handlers.SuperpositionHandler;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.aizistral.enigmaticlegacy.fabric.EnigmaticNetwork;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -13,10 +13,8 @@ import net.minecraft.world.item.ItemStack;
 /**
  * C2S：按下永恒智慧卷轴快捷键后触发存/取经验切换。
  */
-public class PacketXPScrollKey implements CustomPacketPayload {
-    public static final Type<PacketXPScrollKey> TYPE = new Type<>(EnigmaticLegacy.id("xp_scroll_key"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, PacketXPScrollKey> STREAM_CODEC =
-            CustomPacketPayload.codec(PacketXPScrollKey::encode, PacketXPScrollKey::decode);
+public class PacketXPScrollKey implements EnigmaticNetwork.EnigmaticPacket {
+    public static final ResourceLocation ID = EnigmaticLegacy.id("xp_scroll_key");
 
     private final boolean pressed;
 
@@ -24,11 +22,11 @@ public class PacketXPScrollKey implements CustomPacketPayload {
         this.pressed = pressed;
     }
 
-    public static void encode(PacketXPScrollKey msg, RegistryFriendlyByteBuf buf) {
+    public static void encode(PacketXPScrollKey msg, FriendlyByteBuf buf) {
         buf.writeBoolean(msg.pressed);
     }
 
-    public static PacketXPScrollKey decode(RegistryFriendlyByteBuf buf) {
+    public static PacketXPScrollKey decode(FriendlyByteBuf buf) {
         return new PacketXPScrollKey(buf.readBoolean());
     }
 
@@ -42,7 +40,12 @@ public class PacketXPScrollKey implements CustomPacketPayload {
     }
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public ResourceLocation getPacketId() {
+        return ID;
+    }
+
+    @Override
+    public void encode(FriendlyByteBuf buf) {
+        encode(this, buf);
     }
 }

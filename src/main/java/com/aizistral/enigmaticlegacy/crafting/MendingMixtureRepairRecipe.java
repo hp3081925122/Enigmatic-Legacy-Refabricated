@@ -2,10 +2,11 @@ package com.aizistral.enigmaticlegacy.crafting;
 
 import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticRecipes;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
-import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
@@ -20,15 +21,15 @@ import java.util.List;
 public class MendingMixtureRepairRecipe extends CustomRecipe {
     public static final SimpleCraftingRecipeSerializer<MendingMixtureRepairRecipe> SERIALIZER = new SimpleCraftingRecipeSerializer<>(MendingMixtureRepairRecipe::new);
 
-    public MendingMixtureRepairRecipe(CraftingBookCategory ctg) {
-        super(ctg);
+    public MendingMixtureRepairRecipe(ResourceLocation id, CraftingBookCategory ctg) {
+        super(id, ctg);
     }
 
     @Override
-    public ItemStack assemble(CraftingInput inv, HolderLookup.Provider access) {
+    public ItemStack assemble(CraftingContainer inv, RegistryAccess access) {
         List<ItemStack> stackList = new ArrayList<>();
 
-        for (int i = 0; i < inv.size(); i++) {
+        for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack slotStack = inv.getItem(i);
             if (!slotStack.isEmpty()) {
                 stackList.add(slotStack);
@@ -47,10 +48,10 @@ public class MendingMixtureRepairRecipe extends CustomRecipe {
     }
 
     @Override
-    public boolean matches(CraftingInput inv, Level world) {
+    public boolean matches(CraftingContainer inv, Level world) {
         List<ItemStack> stackList = new ArrayList<>();
 
-        for (int i = 0; i < inv.size(); i++) {
+        for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack slotStack = inv.getItem(i);
             if (!slotStack.isEmpty()) {
                 stackList.add(slotStack);

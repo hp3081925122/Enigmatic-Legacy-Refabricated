@@ -2,17 +2,15 @@ package com.aizistral.enigmaticlegacy.packets.clients;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.client.Quote;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.aizistral.enigmaticlegacy.fabric.EnigmaticNetwork;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * S2C：播放建筑师旁白语音与字幕。
  */
-public class PacketPlayQuote implements CustomPacketPayload {
-    public static final Type<PacketPlayQuote> TYPE = new Type<>(EnigmaticLegacy.id("play_quote"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, PacketPlayQuote> STREAM_CODEC =
-            CustomPacketPayload.codec(PacketPlayQuote::encode, PacketPlayQuote::decode);
+public class PacketPlayQuote implements EnigmaticNetwork.EnigmaticPacket {
+    public static final ResourceLocation ID = EnigmaticLegacy.id("play_quote");
 
     private final Quote quote;
     private final int delay;
@@ -22,12 +20,12 @@ public class PacketPlayQuote implements CustomPacketPayload {
         this.delay = delay;
     }
 
-    public static void encode(PacketPlayQuote msg, RegistryFriendlyByteBuf buf) {
+    public static void encode(PacketPlayQuote msg, FriendlyByteBuf buf) {
         buf.writeInt(msg.quote.getID());
         buf.writeInt(msg.delay);
     }
 
-    public static PacketPlayQuote decode(RegistryFriendlyByteBuf buf) {
+    public static PacketPlayQuote decode(FriendlyByteBuf buf) {
         return new PacketPlayQuote(Quote.getByID(buf.readInt()), buf.readInt());
     }
 
@@ -38,7 +36,12 @@ public class PacketPlayQuote implements CustomPacketPayload {
     }
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public ResourceLocation getPacketId() {
+        return ID;
+    }
+
+    @Override
+    public void encode(FriendlyByteBuf buf) {
+        encode(this, buf);
     }
 }

@@ -46,6 +46,6 @@ public abstract class ItemBaseFood extends ItemBase {
     }
 
     protected static FoodProperties buildDefaultFood() {
-        return new FoodProperties.Builder().nutrition(0).saturationModifier(0).alwaysEdible().build();
+        return new FoodProperties.Builder().nutrition(0).saturationMod(0).alwaysEat().build();
     }
 }

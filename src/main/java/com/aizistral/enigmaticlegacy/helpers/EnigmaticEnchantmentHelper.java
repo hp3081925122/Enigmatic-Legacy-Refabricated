@@ -1,17 +1,18 @@
 package com.aizistral.enigmaticlegacy.helpers;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import net.minecraft.core.Holder;
+import com.aizistral.enigmaticlegacy.registries.EnigmaticEnchantments;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
+
+import java.util.Map;
 
 /**
- * 1.21.1 数据驱动附魔读取辅助类，统一提供专有附魔键查询。
+ * 1.20.1 附魔读取辅助类，统一提供专有附魔对象与键查询。
  */
 public class EnigmaticEnchantmentHelper {
     public static final ResourceKey<Enchantment> KEY_SHARPSHOOTER = key("sharpshooter");
@@ -28,19 +29,28 @@ public class EnigmaticEnchantmentHelper {
     }
 
     /**
-     * 从物品栈的附魔组件或存储附魔组件中读取指定附魔等级。
+     * 按附魔实例读取物品栈（含附魔书）上的附魔等级。
+     */
+    public static int getEnchantmentLevel(Enchantment enchantment, ItemStack stack) {
+        if (stack == null || stack.isEmpty() || enchantment == null) {
+            return 0;
+        }
+        Map<Enchantment, Integer> enchantments = EnchantmentHelper.getEnchantments(stack);
+        return enchantments.getOrDefault(enchantment, 0);
+    }
+
+    /**
+     * 兼容按 ResourceKey 读取附魔等级。
      */
     public static int getEnchantmentLevel(ResourceKey<Enchantment> enchantmentKey, ItemStack stack) {
         if (stack == null || stack.isEmpty() || enchantmentKey == null) {
             return 0;
         }
-        ItemEnchantments enchantments = EnchantmentHelper.getEnchantmentsForCrafting(stack);
-        for (Object2IntMap.Entry<Holder<Enchantment>> entry : enchantments.entrySet()) {
-            if (entry.getKey().is(enchantmentKey)) {
-                return entry.getIntValue();
-            }
+        Enchantment enchantment = BuiltInRegistries.ENCHANTMENT.get(enchantmentKey);
+        if (enchantment == null) {
+            return 0;
         }
-        return 0;
+        return getEnchantmentLevel(enchantment, stack);
     }
 
     public static boolean hasCustomCrossbowEnchantments(ItemStack crossbowStack) {
@@ -60,14 +70,14 @@ public class EnigmaticEnchantmentHelper {
     }
 
     public static int getSharpshooterLevel(ItemStack stack) {
-        return getEnchantmentLevel(KEY_SHARPSHOOTER, stack);
+        return getEnchantmentLevel(EnigmaticEnchantments.SHARPSHOOTER, stack);
     }
 
     public static int getCeaselessLevel(ItemStack stack) {
-        return getEnchantmentLevel(KEY_CEASELESS, stack);
+        return getEnchantmentLevel(EnigmaticEnchantments.CEASELESS, stack);
     }
 
     public static int getNemesisCurseLevel(ItemStack stack) {
-        return getEnchantmentLevel(KEY_NEMESIS, stack);
+        return getEnchantmentLevel(EnigmaticEnchantments.NEMESIS, stack);
     }
 }

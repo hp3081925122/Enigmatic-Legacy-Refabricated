@@ -45,15 +45,14 @@ public class MoltenHeartEffect extends MobEffect {
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity living, int amplifier) {
+    public void applyEffectTick(LivingEntity living, int amplifier) {
         if (living.isOnFire()) {
             living.clearFire();
         }
-        return true;
     }
 
     @Override
-    public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
+    public boolean isDurationEffectTick(int duration, int amplifier) {
         return true;
     }
 

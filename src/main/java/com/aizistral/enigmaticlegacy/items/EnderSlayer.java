@@ -22,11 +22,11 @@ import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.Endermite;
 import net.minecraft.world.entity.monster.Shulker;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -84,8 +84,9 @@ public class EnderSlayer extends SwordItem implements ICursed, ICreativeTabMembe
     public EnderSlayer() {
         super(
                 EnigmaticMaterials.ENDER_SLAYER,
+                attackDamage.getValue(),
+                (float) attackSpeed.getValue(),
                 ItemBaseTool.getDefaultProperties()
-                        .attributes(SwordItem.createAttributes(EnigmaticMaterials.ENDER_SLAYER, attackDamage.getValue(), (float) attackSpeed.getValue()))
                         .durability(2000)
                         .rarity(Rarity.EPIC)
                         .fireResistant()
@@ -102,7 +103,7 @@ public class EnderSlayer extends SwordItem implements ICursed, ICreativeTabMembe
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flagIn) {
         if (Screen.hasShiftDown()) {
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.enderSlayer3", ChatFormatting.GOLD, endDamageBonus + "%");
             ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.enderSlayer4", ChatFormatting.GOLD, endKnockbackBonus + "%");

@@ -15,7 +15,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,11 +25,11 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ElytraItem;
 import net.minecraft.world.item.Equipable;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
@@ -39,6 +38,7 @@ import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 
+import javax.annotation.Nullable;
 import java.util.List;
 
 /**
@@ -58,18 +58,13 @@ public class EnigmaticElytra extends ItemBaseCurio implements IBindable, Equipab
     }
 
     @Override
-    public Holder<SoundEvent> getEquipSound(ItemStack stack, SlotReference slot, LivingEntity entity) {
-        return SoundEvents.ARMOR_EQUIP_ELYTRA;
-    }
-
-    @Override
-    public Holder<SoundEvent> getEquipSound() {
+    public SoundEvent getEquipSound() {
         return SoundEvents.ARMOR_EQUIP_ELYTRA;
     }
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flag) {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
         if (Screen.hasShiftDown()) {
@@ -135,7 +130,7 @@ public class EnigmaticElytra extends ItemBaseCurio implements IBindable, Equipab
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack itemstack = player.getItemInHand(hand);
-        EquipmentSlot equipmentslot = player.getEquipmentSlotForItem(itemstack);
+        EquipmentSlot equipmentslot = Mob.getEquipmentSlotForItem(itemstack);
         ItemStack equipped = player.getItemBySlot(equipmentslot);
         if (equipped.isEmpty()) {
             player.setItemSlot(equipmentslot, itemstack.copy());
@@ -161,7 +156,7 @@ public class EnigmaticElytra extends ItemBaseCurio implements IBindable, Equipab
 
                 if (nextFlightTick % 10 == 0) {
                     if (nextFlightTick % 20 == 0) {
-                        stack.hurtAndBreak(1, entity, EquipmentSlot.CHEST);
+                        stack.hurtAndBreak(1, entity, e -> e.broadcastBreakEvent(EquipmentSlot.CHEST));
                     }
                     entity.gameEvent(GameEvent.ELYTRA_GLIDE);
                 }
@@ -187,7 +182,7 @@ public class EnigmaticElytra extends ItemBaseCurio implements IBindable, Equipab
                 int flightTicks = serverPlayer.getFallFlyingTicks();
                 int nextFlightTick = flightTicks + 1;
                 if (nextFlightTick % 5 == 0) {
-                    stack.hurtAndBreak(1, serverPlayer, EquipmentSlot.CHEST);
+                    stack.hurtAndBreak(1, serverPlayer, e -> e.broadcastBreakEvent(EquipmentSlot.CHEST));
                 }
             }
         }

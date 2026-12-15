@@ -1,22 +1,20 @@
 package com.aizistral.enigmaticlegacy.packets.clients;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.aizistral.enigmaticlegacy.fabric.EnigmaticNetwork;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * S2C：灵魂永久耗竭后显示永久死亡界面。
  */
-public class PacketPermadeath implements CustomPacketPayload {
-    public static final Type<PacketPermadeath> TYPE = new Type<>(EnigmaticLegacy.id("permadeath"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, PacketPermadeath> STREAM_CODEC =
-            CustomPacketPayload.codec(PacketPermadeath::encode, PacketPermadeath::decode);
+public class PacketPermadeath implements EnigmaticNetwork.EnigmaticPacket {
+    public static final ResourceLocation ID = EnigmaticLegacy.id("permadeath");
 
-    public static void encode(PacketPermadeath msg, RegistryFriendlyByteBuf buf) {
+    public static void encode(PacketPermadeath msg, FriendlyByteBuf buf) {
     }
 
-    public static PacketPermadeath decode(RegistryFriendlyByteBuf buf) {
+    public static PacketPermadeath decode(FriendlyByteBuf buf) {
         return new PacketPermadeath();
     }
 
@@ -25,7 +23,12 @@ public class PacketPermadeath implements CustomPacketPayload {
     }
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public ResourceLocation getPacketId() {
+        return ID;
+    }
+
+    @Override
+    public void encode(FriendlyByteBuf buf) {
+        encode(this, buf);
     }
 }

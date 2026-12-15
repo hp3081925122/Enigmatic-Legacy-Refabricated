@@ -1,15 +1,16 @@
 package com.aizistral.enigmaticlegacy.triggers;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.google.gson.JsonObject;
+import net.minecraft.advancements.critereon.AbstractCriterionTriggerInstance;
 import net.minecraft.advancements.critereon.ContextAwarePredicate;
-import net.minecraft.advancements.critereon.EntityPredicate;
+import net.minecraft.advancements.critereon.DeserializationContext;
 import net.minecraft.advancements.critereon.SimpleCriterionTrigger;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.GsonHelper;
 
-import java.util.Optional;
+import javax.annotation.Nullable;
 
 /**
  * 饮用邪恶圣杯成就触发器。
@@ -22,25 +23,31 @@ public class UseUnholyGrailTrigger extends SimpleCriterionTrigger<UseUnholyGrail
     }
 
     @Override
-    public Codec<Instance> codec() {
-        return Instance.CODEC;
+    public ResourceLocation getId() {
+        return ID;
+    }
+
+    @Override
+    protected Instance createInstance(JsonObject json, ContextAwarePredicate player, DeserializationContext context) {
+        Boolean isTheWorthyOne = json.has("is_the_worthy_one") ? GsonHelper.getAsBoolean(json, "is_the_worthy_one") : null;
+        return new Instance(player, isTheWorthyOne);
     }
 
     public void trigger(ServerPlayer player, boolean isTheWorthyOne) {
         this.trigger(player, instance -> instance.test(isTheWorthyOne));
     }
 
-    public record Instance(
-            Optional<ContextAwarePredicate> player,
-            Optional<Boolean> isTheWorthyOne
-    ) implements SimpleInstance {
-        public static final Codec<Instance> CODEC = RecordCodecBuilder.create(inst -> inst.group(
-                EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(Instance::player),
-                Codec.BOOL.optionalFieldOf("is_the_worthy_one").forGetter(Instance::isTheWorthyOne)
-        ).apply(inst, Instance::new));
+    public static class Instance extends AbstractCriterionTriggerInstance {
+        @Nullable
+        private final Boolean isTheWorthyOne;
+
+        public Instance(ContextAwarePredicate player, @Nullable Boolean isTheWorthyOne) {
+            super(ID, player);
+            this.isTheWorthyOne = isTheWorthyOne;
+        }
 
         public boolean test(boolean worthy) {
-            return this.isTheWorthyOne.map(req -> req == worthy).orElse(true);
+            return this.isTheWorthyOne == null || this.isTheWorthyOne == worthy;
         }
     }
 }

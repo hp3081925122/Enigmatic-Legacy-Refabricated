@@ -1,6 +1,5 @@
 package com.aizistral.enigmaticlegacy.effects;
 
-import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.api.generic.SubscribeConfig;
 import com.aizistral.omniconfig.Configuration;
 import com.aizistral.omniconfig.wrappers.Omniconfig;
@@ -58,24 +57,23 @@ public class GrowingBloodlustEffect extends MobEffect {
         super(MobEffectCategory.BENEFICIAL, 0xC30018);
         this.addAttributeModifier(
                 Attributes.ATTACK_DAMAGE,
-                EnigmaticLegacy.id("effect.growing_bloodlust"),
+                "d88f6930-fefb-4bf7-a418-f368458355ff",
                 damageBoost.getValue(),
-                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+                AttributeModifier.Operation.MULTIPLY_TOTAL
         );
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity living, int amplifier) {
+    public void applyEffectTick(LivingEntity living, int amplifier) {
         if (living instanceof ServerPlayer player && !player.isCreative() && !player.isSpectator()) {
             if ((player.getHealth() / player.getMaxHealth()) > healthLossLimit.getValue()) {
                 player.setHealth(player.getHealth() - 1.0F);
             }
         }
-        return true;
     }
 
     @Override
-    public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
+    public boolean isDurationEffectTick(int duration, int amplifier) {
         int period = Math.max(1, healthLossTicks.getValue() / (1 + amplifier));
         return duration % period == 0;
     }

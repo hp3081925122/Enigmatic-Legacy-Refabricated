@@ -46,14 +46,14 @@ public class StorageCrystal extends ItemBase implements IPermanentCrystal {
             for (ItemEntity drop : drops) {
                 ItemStack dropStack = drop.getItem();
                 if (!dropStack.isEmpty()) {
-                    Tag saved = dropStack.save(player.registryAccess());
+                    Tag saved = dropStack.save(new CompoundTag());
                     crystalNBT.put("storedStack" + counter, saved);
                     counter++;
                 }
             }
 
             if (embeddedSoulCrystal != null && !embeddedSoulCrystal.isEmpty()) {
-                Tag savedSoul = embeddedSoulCrystal.save(player.registryAccess());
+                Tag savedSoul = embeddedSoulCrystal.save(new CompoundTag());
                 crystalNBT.put("embeddedSoul", savedSoul);
             }
 
@@ -79,7 +79,7 @@ public class StorageCrystal extends ItemBase implements IPermanentCrystal {
         ItemNBTHelper.updateNBT(crystal, mutable -> {
             for (int c = counter; c >= 0; c--) {
                 CompoundTag nbt = mutable.getCompound("storedStack" + c);
-                ItemStack stack = ItemStack.parseOptional(player.registryAccess(), nbt);
+                ItemStack stack = ItemStack.of(nbt);
                 if (!stack.isEmpty() && !player.getInventory().add(stack)) {
                     ItemEntity drop = new ItemEntity(player.level(), player.getX(), player.getY(), player.getZ(), stack);
                     player.level().addFreshEntity(drop);

@@ -17,7 +17,7 @@ import java.util.List;
 public class BlockMassiveLamp extends Block {
 
     public BlockMassiveLamp() {
-        super(BlockBehaviour.Properties.ofFullCopy(Blocks.LANTERN).sound(SoundType.GLASS).noOcclusion());
+        super(BlockBehaviour.Properties.copy(Blocks.LANTERN).sound(SoundType.GLASS).noOcclusion());
     }
 
     @Override

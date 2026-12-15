@@ -32,8 +32,7 @@ public class EnigmaticEntities {
                         .sized(0.25F, 0.25F)
                         .clientTrackingRange(64)
                         .updateInterval(2)
-                        .alwaysUpdateVelocity(true)
-                        .build(null)
+                        .build(EnigmaticLegacy.MODID + ":permanent_item_entity")
         );
 
         ENIGMATIC_POTION = Registry.register(
@@ -43,8 +42,7 @@ public class EnigmaticEntities {
                         .sized(0.25F, 0.25F)
                         .clientTrackingRange(64)
                         .updateInterval(10)
-                        .alwaysUpdateVelocity(true)
-                        .build(null)
+                        .build(EnigmaticLegacy.MODID + ":enigmatic_potion_entity")
         );
 
         ULTIMATE_WITHER_SKULL = Registry.register(
@@ -53,7 +51,7 @@ public class EnigmaticEntities {
                 EntityType.Builder.<UltimateWitherSkullEntity>of(UltimateWitherSkullEntity::new, MobCategory.MISC)
                         .sized(0.25F, 0.25F)
                         .clientTrackingRange(64)
-                        .build(null)
+                        .build(EnigmaticLegacy.MODID + ":ultimate_wither_skull_entity")
         );
     }
 }

@@ -33,10 +33,10 @@ public abstract class MixinEntityRenderer {
     @Shadow
     public abstract Font getFont();
 
-    @Inject(method = "renderNameTag(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V",
+    @Inject(method = "renderNameTag(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
             at = @At("HEAD"), cancellable = true)
     private void onRenderNameTag(Entity entity, Component name, PoseStack stack,
-                                 MultiBufferSource buffer, int packedLight, float partialTick, CallbackInfo info) {
+                                 MultiBufferSource buffer, int packedLight, CallbackInfo info) {
         if (entity instanceof Player player) {
             ItemStack insignia = SuperpositionHandler.getCurioStack(player, EnigmaticItems.INSIGNIA);
 

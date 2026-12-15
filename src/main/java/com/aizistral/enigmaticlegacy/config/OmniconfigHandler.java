@@ -203,7 +203,7 @@ public class OmniconfigHandler {
                 "List of entities that should be accounted for as bosses"
                         + " by The Twist and The Infinitum. Changing this option requires game restart to take effect.");
 
-        Arrays.stream(bosses).forEach(entry -> bossList.add(ResourceLocation.parse(entry)));
+        Arrays.stream(bosses).forEach(entry -> bossList.add(new ResourceLocation(entry)));
 
         builder.popCategory();
 

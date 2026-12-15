@@ -1,7 +1,6 @@
 package com.aizistral.etherium.core;
 
 import com.aizistral.enigmaticlegacy.objects.Perhaps;
-import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -23,7 +22,7 @@ public interface IEtheriumConfig {
 
     String getOwnerMod();
 
-    Holder<ArmorMaterial> getArmorMaterial();
+    ArmorMaterial getArmorMaterial();
 
     Tier getToolMaterial();
 

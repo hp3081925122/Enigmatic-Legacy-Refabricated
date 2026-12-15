@@ -18,8 +18,6 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -37,18 +35,18 @@ import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.piglin.Piglin;
 import net.minecraft.world.entity.monster.piglin.PiglinAi;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * 七宗罪之戒：核心系统饰品，戴上后永久绑定至死，提供七大严苛诅咒以及高额经验/时运/抢夺/附魔/特殊战利品回馈。
@@ -183,7 +181,7 @@ public class CursedRing extends ItemBaseCurio {
                     .getBoolean("DontTouchMyBees", false);
 
             neutralAngerBlacklist.clear();
-            neutralAngerBlacklist.add(ResourceLocation.fromNamespaceAndPath("the_bumblezone", "bee_queen"));
+            neutralAngerBlacklist.add(new ResourceLocation("the_bumblezone", "bee_queen"));
 
             String[] blacklist = builder.config.getStringList("CursedRingNeutralAngerBlacklist", "The Seven Curses", new String[0],
                     "List of entities that should never be affected by the Second Curse of Ring of the Seven Curses. Examples: minecraft:iron_golem, minecraft:zombified_piglin. Changing this option required game restart to take effect.");
@@ -207,7 +205,7 @@ public class CursedRing extends ItemBaseCurio {
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flagIn) {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
         if (Screen.hasShiftDown()) {
@@ -258,18 +256,20 @@ public class CursedRing extends ItemBaseCurio {
     }
 
     @Override
-    public Multimap<Holder<Attribute>, AttributeModifier> getModifiers(ItemStack stack, SlotReference slot, LivingEntity entity, ResourceLocation slotIdentifier) {
-        Multimap<Holder<Attribute>, AttributeModifier> atrributeMap = ArrayListMultimap.create();
+    public Multimap<Attribute, AttributeModifier> getModifiers(ItemStack stack, SlotReference slot, LivingEntity entity, UUID uuid) {
+        Multimap<Attribute, AttributeModifier> atrributeMap = ArrayListMultimap.create();
 
         atrributeMap.put(Attributes.ARMOR, new AttributeModifier(
-                slotIdentifier.withSuffix("_armor"),
+                uuid,
+                "enigmaticlegacy:cursed_ring_armor",
                 -armorDebuff.getValue().asModifier(),
-                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+                AttributeModifier.Operation.MULTIPLY_TOTAL
         ));
         atrributeMap.put(Attributes.ARMOR_TOUGHNESS, new AttributeModifier(
-                slotIdentifier.withSuffix("_armor_toughness"),
+                uuid,
+                "enigmaticlegacy:cursed_ring_armor_toughness",
                 -armorDebuff.getValue().asModifier(),
-                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+                AttributeModifier.Operation.MULTIPLY_TOTAL
         ));
 
         return atrributeMap;
@@ -386,11 +386,8 @@ public class CursedRing extends ItemBaseCurio {
 
     @Override
     public boolean isBookEnchantable(ItemStack stack, ItemStack book) {
-        ItemEnchantments stored = book.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
-        for (Holder<Enchantment> holder : stored.keySet()) {
-            if (holder.is(Enchantments.VANISHING_CURSE)) {
-                return false;
-            }
+        if (EnchantmentHelper.getEnchantments(book).containsKey(Enchantments.VANISHING_CURSE)) {
+            return false;
         }
         return super.isBookEnchantable(stack, book);
     }

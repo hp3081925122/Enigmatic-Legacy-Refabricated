@@ -77,7 +77,7 @@ public class MixinPhantomSpawner {
                                         Phantom phantom = EntityType.PHANTOM.create(world);
                                         if (phantom != null) {
                                             phantom.moveTo(spawnPos, 0.0F, 0.0F);
-                                            spawnData = phantom.finalizeSpawn(world, difficulty, MobSpawnType.NATURAL, spawnData);
+                                            spawnData = phantom.finalizeSpawn(world, difficulty, MobSpawnType.NATURAL, spawnData, null);
                                             world.addFreshEntityWithPassengers(phantom);
                                         }
                                     }

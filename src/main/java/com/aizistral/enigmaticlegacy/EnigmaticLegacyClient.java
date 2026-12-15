@@ -6,7 +6,7 @@ import com.aizistral.enigmaticlegacy.proxy.ClientProxy;
 import net.fabricmc.api.ClientModInitializer;
 
 /**
- * Enigmatic Legacy 1.21.1 Fabric 客户端入口：装配 ClientProxy、按键绑定、客户端事件与渲染管线。
+ * Enigmatic Legacy 1.20.1 Fabric 客户端入口：装配 ClientProxy、按键绑定、客户端事件与渲染管线。
  */
 public class EnigmaticLegacyClient implements ClientModInitializer {
     public static EnigmaticKeybindHandler keybindHandler;

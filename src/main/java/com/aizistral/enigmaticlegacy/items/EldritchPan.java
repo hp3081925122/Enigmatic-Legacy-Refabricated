@@ -13,13 +13,13 @@ import com.aizistral.enigmaticlegacy.registries.EnigmaticSounds;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticTabs;
 import com.aizistral.omniconfig.wrappers.Omniconfig;
 import com.aizistral.omniconfig.wrappers.OmniconfigWrapper;
+import com.google.common.collect.ImmutableMultimap;
+import com.google.common.collect.Multimap;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -31,21 +31,19 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
-import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.Level;
@@ -56,13 +54,15 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.WeakHashMap;
 
 /**
- * 饕餮平底锅（邪神之锅）：主副手兼具高额护甲与重击，击杀不同种怪物永久叠加伤害与护甲组件，并可格挡反弹攻击。
+ * 饕餮平底锅（邪神之锅）：主副手兼具高额护甲与重击，击杀不同种怪物永久叠加伤害与护甲，并可格挡反弹攻击。
  */
 public class EldritchPan extends TieredItem implements ICursed, ICreativeTabMember {
-    private static final ResourceLocation ARMOR_MODIFIER_ID = EnigmaticLegacy.id("eldritch_pan_armor");
+    private static final UUID ARMOR_MODIFIER_UUID = UUID.fromString("4784d5e9-9b4a-4b46-9d5f-723f3be2b0f1");
+    private static final UUID OFFHAND_ARMOR_MODIFIER_UUID = UUID.fromString("5895e6fa-ac5b-5c57-ae60-83404cf3c102");
     public static final Map<Player, Integer> HOLDING_DURATIONS = new WeakHashMap<>();
 
     public static Omniconfig.DoubleParameter attackDamage = null;
@@ -118,26 +118,44 @@ public class EldritchPan extends TieredItem implements ICursed, ICreativeTabMemb
                 ItemBaseTool.getDefaultProperties()
                         .durability(4000)
                         .rarity(Rarity.EPIC)
-                        .fireResistant()
-                        .attributes(buildAttributes(0)));
+                        .fireResistant());
 
         DispenserBlock.registerBehavior(this, ArmorItem.DISPENSE_ITEM_BEHAVIOR);
     }
 
-    private static ItemAttributeModifiers buildAttributes(int kills) {
-        double damage = attackDamage.getValue() + (uniqueDamageGain.getValue() * kills);
-        double armor = armorValue.getValue() + (uniqueArmorGain.getValue() * kills);
-
-        return ItemAttributeModifiers.builder()
-                .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_ID, damage, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-                .add(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_ID, attackSpeed.getValue(), AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-                .add(Attributes.ARMOR, new AttributeModifier(ARMOR_MODIFIER_ID, armor, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.HAND)
-                .build();
+    @Override
+    public Multimap<Attribute, AttributeModifier> getDefaultAttributeModifiers(EquipmentSlot slot) {
+        ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
+        if (slot == EquipmentSlot.MAINHAND) {
+            builder.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_UUID, "Weapon modifier", attackDamage.getValue(), AttributeModifier.Operation.ADDITION));
+            builder.put(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_UUID, "Weapon modifier", attackSpeed.getValue(), AttributeModifier.Operation.ADDITION));
+            builder.put(Attributes.ARMOR, new AttributeModifier(ARMOR_MODIFIER_UUID, "Armor modifier", armorValue.getValue(), AttributeModifier.Operation.ADDITION));
+        } else if (slot == EquipmentSlot.OFFHAND) {
+            builder.put(Attributes.ARMOR, new AttributeModifier(OFFHAND_ARMOR_MODIFIER_UUID, "Armor modifier", armorValue.getValue(), AttributeModifier.Operation.ADDITION));
+        }
+        return builder.build();
     }
 
     public static void syncAttributes(ItemStack pan) {
         if (pan.getItem() instanceof EldritchPan) {
-            pan.set(DataComponents.ATTRIBUTE_MODIFIERS, buildAttributes(getKillCount(pan)));
+            int kills = getKillCount(pan);
+            double damage = attackDamage.getValue() + (uniqueDamageGain.getValue() * kills);
+            double armor = armorValue.getValue() + (uniqueArmorGain.getValue() * kills);
+
+            CompoundTag tag = pan.getOrCreateTag();
+            tag.remove("AttributeModifiers");
+            pan.addAttributeModifier(Attributes.ATTACK_DAMAGE,
+                    new AttributeModifier(BASE_ATTACK_DAMAGE_UUID, "Weapon modifier", damage, AttributeModifier.Operation.ADDITION),
+                    EquipmentSlot.MAINHAND);
+            pan.addAttributeModifier(Attributes.ATTACK_SPEED,
+                    new AttributeModifier(BASE_ATTACK_SPEED_UUID, "Weapon modifier", attackSpeed.getValue(), AttributeModifier.Operation.ADDITION),
+                    EquipmentSlot.MAINHAND);
+            pan.addAttributeModifier(Attributes.ARMOR,
+                    new AttributeModifier(ARMOR_MODIFIER_UUID, "Armor modifier", armor, AttributeModifier.Operation.ADDITION),
+                    EquipmentSlot.MAINHAND);
+            pan.addAttributeModifier(Attributes.ARMOR,
+                    new AttributeModifier(OFFHAND_ARMOR_MODIFIER_UUID, "Armor modifier", armor, AttributeModifier.Operation.ADDITION),
+                    EquipmentSlot.OFFHAND);
         }
     }
 
@@ -153,14 +171,14 @@ public class EldritchPan extends TieredItem implements ICursed, ICreativeTabMemb
                     attacker.level().random.nextFloat() * 0.1F + 0.9F);
         }
 
-        stack.hurtAndBreak(1, attacker, EquipmentSlot.MAINHAND);
+        stack.hurtAndBreak(1, attacker, e -> e.broadcastBreakEvent(EquipmentSlot.MAINHAND));
         return true;
     }
 
     @Override
     public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity entity) {
         if (state.getDestroySpeed(level, pos) != 0.0F) {
-            stack.hurtAndBreak(2, entity, EquipmentSlot.MAINHAND);
+            stack.hurtAndBreak(2, entity, e -> e.broadcastBreakEvent(EquipmentSlot.MAINHAND));
         }
 
         return true;
@@ -173,7 +191,7 @@ public class EldritchPan extends TieredItem implements ICursed, ICreativeTabMemb
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> tooltip, TooltipFlag flagIn) {
         if (Screen.hasShiftDown()) {
             String life = "+" + this.toString(100 * lifeSteal.getValue()) + "%";
             String hunger = "+" + this.toString(hungerSteal.getValue());
@@ -233,7 +251,7 @@ public class EldritchPan extends TieredItem implements ICursed, ICreativeTabMemb
     }
 
     @Override
-    public int getUseDuration(ItemStack stack, LivingEntity entity) {
+    public int getUseDuration(ItemStack stack) {
         return 72000;
     }
 
@@ -355,9 +373,9 @@ public class EldritchPan extends TieredItem implements ICursed, ICreativeTabMemb
     }
 
     /**
-     * 供第 6 阶段附魔/铁砧 Mixin 判定：沿用钻石剑附魔规则。
+     * 供附魔/铁砧 Mixin 判定：沿用钻石剑附魔规则。
      */
-    public boolean canApplyAtEnchantingTable(ItemStack stack, Holder<Enchantment> enchantment) {
-        return Items.DIAMOND_SWORD.builtInRegistryHolder().value() != null;
+    public boolean canApplyAtEnchantingTable(ItemStack stack, Enchantment enchantment) {
+        return enchantment.canEnchant(new ItemStack(Items.DIAMOND_SWORD));
     }
 }

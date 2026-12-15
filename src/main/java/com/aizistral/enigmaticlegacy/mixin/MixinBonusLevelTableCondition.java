@@ -1,7 +1,6 @@
 package com.aizistral.enigmaticlegacy.mixin;
 
 import com.aizistral.enigmaticlegacy.handlers.SuperpositionHandler;
-import net.minecraft.core.Holder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -23,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(BonusLevelTableCondition.class)
 public class MixinBonusLevelTableCondition {
     @Shadow @Final
-    private Holder<Enchantment> enchantment;
+    private Enchantment enchantment;
 
     @Unique
     private static final ThreadLocal<LootContext> ENIGMATIC_CONTEXT = new ThreadLocal<>();
@@ -36,7 +35,7 @@ public class MixinBonusLevelTableCondition {
     @ModifyVariable(method = "test(Lnet/minecraft/world/level/storage/loot/LootContext;)Z", at = @At(value = "STORE"), ordinal = 0)
     private int addCurioFortune(int level) {
         LootContext context = ENIGMATIC_CONTEXT.get();
-        if (context != null && this.enchantment.is(Enchantments.FORTUNE)
+        if (context != null && this.enchantment == Enchantments.BLOCK_FORTUNE
                 && context.getParamOrNull(LootContextParams.THIS_ENTITY) instanceof LivingEntity living) {
             return level + SuperpositionHandler.getCurioFortuneLevel(living);
         }

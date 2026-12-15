@@ -25,7 +25,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
-import net.minecraft.network.chat.contents.PlainTextContents;
+import net.minecraft.network.chat.contents.LiteralContents;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -223,7 +223,7 @@ public final class EnigmaticClientHelper {
             if (info instanceof MutableComponent mutable) {
                 if (mutable.getContents() instanceof TranslatableContents) {
                     info.getSiblings().forEach(tcn::append);
-                } else if (mutable.getContents() instanceof PlainTextContents) {
+                } else if (mutable.getContents() instanceof LiteralContents) {
                     for (int i = 1; i < info.getSiblings().size(); i++) {
                         tcn.append(info.getSiblings().get(i));
                     }
@@ -237,7 +237,7 @@ public final class EnigmaticClientHelper {
     }
 
     /**
-     * 为神秘护符、全视之眼与灵魂罗盘注册 1.21.1 客户端物品模型谓词。
+     * 为神秘护符、全视之眼与灵魂罗盘注册 1.20.1 客户端物品模型谓词。
      */
     public static void registerItemVariants() {
         ItemProperties.register(EnigmaticItems.ENIGMATIC_AMULET, EnigmaticLegacy.id("enigmatic_amulet_color"),
@@ -268,7 +268,7 @@ public final class EnigmaticClientHelper {
             }
         });
 
-        ItemProperties.register(EnigmaticItems.SOUL_COMPASS, ResourceLocation.withDefaultNamespace("angle"),
+        ItemProperties.register(EnigmaticItems.SOUL_COMPASS, new ResourceLocation("minecraft", "angle"),
                 new ClampedItemPropertyFunction() {
                     @Override
                     public float unclampedCall(ItemStack stack, @Nullable ClientLevel level,

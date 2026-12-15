@@ -1,22 +1,20 @@
 package com.aizistral.enigmaticlegacy.packets.clients;
 
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.aizistral.enigmaticlegacy.fabric.EnigmaticNetwork;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * S2C：强制应用《致知之书》建议 GUI 缩放等级。
  */
-public class PacketPatchouliForce implements CustomPacketPayload {
-    public static final Type<PacketPatchouliForce> TYPE = new Type<>(EnigmaticLegacy.id("patchouli_force"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, PacketPatchouliForce> STREAM_CODEC =
-            CustomPacketPayload.codec(PacketPatchouliForce::encode, PacketPatchouliForce::decode);
+public class PacketPatchouliForce implements EnigmaticNetwork.EnigmaticPacket {
+    public static final ResourceLocation ID = EnigmaticLegacy.id("patchouli_force");
 
-    public static void encode(PacketPatchouliForce msg, RegistryFriendlyByteBuf buf) {
+    public static void encode(PacketPatchouliForce msg, FriendlyByteBuf buf) {
     }
 
-    public static PacketPatchouliForce decode(RegistryFriendlyByteBuf buf) {
+    public static PacketPatchouliForce decode(FriendlyByteBuf buf) {
         return new PacketPatchouliForce();
     }
 
@@ -25,7 +23,12 @@ public class PacketPatchouliForce implements CustomPacketPayload {
     }
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public ResourceLocation getPacketId() {
+        return ID;
+    }
+
+    @Override
+    public void encode(FriendlyByteBuf buf) {
+        encode(this, buf);
     }
 }

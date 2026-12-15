@@ -22,7 +22,6 @@ import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.ItemTags;
@@ -33,7 +32,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -100,8 +98,8 @@ public class PermanentItemEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(PermanentItemEntity.ITEM, ItemStack.EMPTY);
+    protected void defineSynchedData() {
+        this.getEntityData().define(PermanentItemEntity.ITEM, ItemStack.EMPTY);
     }
 
     @Override
@@ -161,12 +159,12 @@ public class PermanentItemEntity extends Entity {
     }
 
     @Override
-    public Entity changeDimension(DimensionTransition transition) {
+    public Entity changeDimension(ServerLevel level) {
         return null;
     }
 
     @Override
-    public boolean canChangeDimensions(Level from, Level to) {
+    public boolean canChangeDimensions() {
         return false;
     }
 
@@ -212,7 +210,7 @@ public class PermanentItemEntity extends Entity {
         }
 
         if (!this.getItem().isEmpty()) {
-            compound.put("Item", this.getItem().save(this.level().registryAccess()));
+            compound.put("Item", this.getItem().save(new CompoundTag()));
         }
 
         if (this.position != null) {
@@ -246,7 +244,7 @@ public class PermanentItemEntity extends Entity {
         }
 
         CompoundTag itemTag = compound.getCompound("Item");
-        this.setItem(ItemStack.parseOptional(this.level().registryAccess(), itemTag));
+        this.setItem(ItemStack.of(itemTag));
         if (this.getItem().isEmpty()) {
             this.discard();
         }
@@ -277,7 +275,7 @@ public class PermanentItemEntity extends Entity {
                 if (item instanceof StorageCrystal) {
                     CompoundTag crystalNBT = ItemNBTHelper.getNBT(itemstack);
                     ItemStack embeddedSoul = crystalNBT.contains("embeddedSoul")
-                            ? ItemStack.parseOptional(player.level().registryAccess(), crystalNBT.getCompound("embeddedSoul"))
+                            ? ItemStack.of(crystalNBT.getCompound("embeddedSoul"))
                             : null;
 
                     if (!isPlayerOwner && embeddedSoul != null) {
@@ -423,7 +421,7 @@ public class PermanentItemEntity extends Entity {
     }
 
     @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity entity) {
-        return new ClientboundAddEntityPacket(this, entity);
+    public Packet<ClientGamePacketListener> getAddEntityPacket() {
+        return new ClientboundAddEntityPacket(this);
     }
 }

@@ -1,9 +1,8 @@
 package com.aizistral.enigmaticlegacy.api.capabilities;
 
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
-import org.ladysnake.cca.api.v3.component.Component;
+import dev.onyxstudios.cca.api.v3.component.Component;
 
 /**
  * 玩家佩戴七咒之戒与未佩戴七咒之戒累计游戏时间统计接口。
@@ -46,12 +45,12 @@ public interface IPlaytimeCounter extends Component {
         }
 
         @Override
-        public void readFromNbt(CompoundTag tag, HolderLookup.Provider registryLookup) {
+        public void readFromNbt(CompoundTag tag) {
             // 默认空实现
         }
 
         @Override
-        public void writeToNbt(CompoundTag tag, HolderLookup.Provider registryLookup) {
+        public void writeToNbt(CompoundTag tag) {
             // 默认空实现
         }
     };

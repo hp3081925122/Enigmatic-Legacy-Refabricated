@@ -24,7 +24,7 @@ public class BlockBigLamp extends LanternBlock {
     protected final VoxelShape hangingLantern = Shapes.or(Block.box(1.0D, 1.0D, 1.0D, 15.0D, 15.0D, 15.0D));
 
     public BlockBigLamp() {
-        super(BlockBehaviour.Properties.ofFullCopy(Blocks.LANTERN));
+        super(BlockBehaviour.Properties.copy(Blocks.LANTERN));
     }
 
     @Override

@@ -46,10 +46,10 @@ public class EnigmaticClientEventHandler {
     private static long clientWorldTicks = 0L;
 
     public static void init(EnigmaticKeybindHandler keybindHandler) {
-        ItemTooltipCallback.EVENT.register((stack, tooltipContext, tooltipType, lines) ->
+        ItemTooltipCallback.EVENT.register((stack, tooltipFlag, lines) ->
                 EnigmaticEventHandler.obscureCursedTooltip(Minecraft.getInstance().player, stack, lines));
 
-        HudRenderCallback.EVENT.register((graphics, deltaTracker) ->
+        HudRenderCallback.EVENT.register((graphics, tickDelta) ->
                 QuoteHandler.INSTANCE.onOverlayRender(graphics));
 
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {

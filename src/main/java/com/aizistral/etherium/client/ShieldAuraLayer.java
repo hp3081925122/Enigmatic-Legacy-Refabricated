@@ -17,16 +17,14 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.UseAnim;
-import net.minecraft.world.item.component.ChargedProjectiles;
 
 /**
  * 以太护盾能量光环渲染层：在玩家佩戴全套以太盔甲且生命值低于阈值时绘制能量旋涡护罩。
@@ -35,7 +33,6 @@ import net.minecraft.world.item.component.ChargedProjectiles;
 public class ShieldAuraLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
     private static final ResourceLocation WITHER_ARMOR =
             EnigmaticLegacy.id("textures/models/misc/ultimate_wither_armor.png");
-    private static final int SHIELD_COLOR = FastColor.ARGB32.colorFromFloat(1.0F, 0.5F, 0.5F, 0.5F);
     private final PlayerModel<AbstractClientPlayer> witherModel;
 
     public ShieldAuraLayer(LivingEntityRenderer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> renderer,
@@ -51,7 +48,7 @@ public class ShieldAuraLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
         if (EtheriumArmor.hasShield(entity)) {
             if (!Minecraft.getInstance().isPaused() && Minecraft.getInstance().player != null
                     && entity.getDisplayName().equals(Minecraft.getInstance().player.getDisplayName())) {
-                partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+                partialTicks = Minecraft.getInstance().getFrameTime();
             }
 
             float f = entity.tickCount + partialTicks;
@@ -89,7 +86,8 @@ public class ShieldAuraLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
             VertexConsumer vertexConsumer = buffer.getBuffer(
                     RenderType.energySwirl(ShieldAuraLayer.getTextureLocation(), ShieldAuraLayer.xOffset(f), f * 0.01F));
             entityModel.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
-            entityModel.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY, SHIELD_COLOR);
+            entityModel.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY,
+                    0.5F, 0.5F, 0.5F, 1.0F);
             poseStack.popPose();
         }
     }
@@ -113,9 +111,9 @@ public class ShieldAuraLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
                 }
             } else {
                 boolean mainIsCrossbow = mainStack.getItem() == Items.CROSSBOW;
-                boolean mainCharged = !mainStack.getOrDefault(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.EMPTY).isEmpty();
+                boolean mainCharged = mainIsCrossbow && CrossbowItem.isCharged(mainStack);
                 boolean offIsCrossbow = offStack.getItem() == Items.CROSSBOW;
-                boolean offCharged = !offStack.getOrDefault(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.EMPTY).isEmpty();
+                boolean offCharged = offIsCrossbow && CrossbowItem.isCharged(offStack);
                 if (mainIsCrossbow && mainCharged) {
                     armPose = HumanoidModel.ArmPose.CROSSBOW_HOLD;
                 }

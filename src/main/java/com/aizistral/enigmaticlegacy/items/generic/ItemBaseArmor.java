@@ -3,7 +3,6 @@ package com.aizistral.enigmaticlegacy.items.generic;
 import com.aizistral.enigmaticlegacy.EnigmaticLegacy;
 import com.aizistral.enigmaticlegacy.api.items.ICreativeTabMember;
 import com.aizistral.enigmaticlegacy.registries.EnigmaticTabs;
-import net.minecraft.core.Holder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
@@ -21,11 +20,11 @@ import javax.annotation.Nonnull;
  */
 public abstract class ItemBaseArmor extends ArmorItem implements ICreativeTabMember {
 
-    public ItemBaseArmor(Holder<ArmorMaterial> materialIn, ArmorItem.Type slot, Properties builder) {
+    public ItemBaseArmor(ArmorMaterial materialIn, ArmorItem.Type slot, Properties builder) {
         super(materialIn, slot, builder);
     }
 
-    public ItemBaseArmor(Holder<ArmorMaterial> materialIn, ArmorItem.Type slot) {
+    public ItemBaseArmor(ArmorMaterial materialIn, ArmorItem.Type slot) {
         this(materialIn, slot, ItemBaseArmor.getDefaultProperties());
     }
 

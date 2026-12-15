@@ -3,7 +3,6 @@ package com.aizistral.enigmaticlegacy.handlers;
 import com.aizistral.enigmaticlegacy.brewing.AbstractBrewingRecipe;
 import com.aizistral.enigmaticlegacy.brewing.ComplexBrewingRecipe;
 import com.aizistral.enigmaticlegacy.brewing.SpecialBrewingRecipe;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -17,31 +16,31 @@ import java.util.HashMap;
 import java.util.List;
 
 /**
- * Patchouli 指南书高级酿造配方组件处理器（1.21.1 适配 RegistryAccess）。
+ * Patchouli 指南书高级酿造配方组件处理器（1.20.1 适配）。
  */
 public class AdvancedBrewingRecipeProcessor implements IComponentProcessor {
     private AbstractBrewingRecipe recipe;
 
-    public static List<IVariable> wrapStackList(HolderLookup.Provider registries, ItemStack... stackList) {
+    public static List<IVariable> wrapStackList(ItemStack... stackList) {
         List<IVariable> variableList = new ArrayList<>();
         for (ItemStack catalyst : stackList) {
-            variableList.add(IVariable.from(catalyst, registries));
+            variableList.add(IVariable.from(catalyst));
         }
         return variableList;
     }
 
-    public static List<IVariable> wrapIngredientSet(HolderLookup.Provider registries, Iterable<Ingredient> ingredientSet) {
+    public static List<IVariable> wrapIngredientSet(Iterable<Ingredient> ingredientSet) {
         List<IVariable> variableList = new ArrayList<>();
         for (Ingredient ingredient : ingredientSet) {
-            variableList.addAll(AdvancedBrewingRecipeProcessor.wrapStackList(registries, ingredient.getItems()));
+            variableList.addAll(AdvancedBrewingRecipeProcessor.wrapStackList(ingredient.getItems()));
         }
         return variableList;
     }
 
     @Override
     public void setup(Level level, IVariableProvider variables) {
-        ResourceLocation recipeId = ResourceLocation.parse(variables.get("recipe", level.registryAccess()).asString());
-        int index = variables.get("index", level.registryAccess()).asNumber().intValue();
+        ResourceLocation recipeId = new ResourceLocation(variables.get("recipe").asString());
+        int index = variables.get("index").asNumber().intValue();
 
         this.recipe = AbstractBrewingRecipe.recipeMap.containsKey(recipeId)
                 ? AbstractBrewingRecipe.recipeMap.get(recipeId).get(index)
@@ -50,24 +49,22 @@ public class AdvancedBrewingRecipeProcessor implements IComponentProcessor {
 
     @Override
     public IVariable process(Level level, String key) {
-        HolderLookup.Provider registries = level.registryAccess();
-
         if (this.recipe instanceof SpecialBrewingRecipe special) {
             if (key.startsWith("catalyst"))
-                return IVariable.wrapList(AdvancedBrewingRecipeProcessor.wrapStackList(registries, special.getIngredient().getItems()), registries);
+                return IVariable.wrapList(AdvancedBrewingRecipeProcessor.wrapStackList(special.getIngredient().getItems()));
             else if (key.startsWith("input"))
-                return IVariable.wrapList(AdvancedBrewingRecipeProcessor.wrapStackList(registries, special.getInput().getItems()), registries);
+                return IVariable.wrapList(AdvancedBrewingRecipeProcessor.wrapStackList(special.getInput().getItems()));
             else if (key.startsWith("output"))
-                return IVariable.from(special.getOutput(), registries);
+                return IVariable.from(special.getOutput());
         } else if (this.recipe instanceof ComplexBrewingRecipe complex) {
             HashMap<Ingredient, Ingredient> processingMappings = complex.getProcessingMappings();
 
             if (key.startsWith("catalyst"))
-                return IVariable.wrapList(AdvancedBrewingRecipeProcessor.wrapIngredientSet(registries, processingMappings.values()), registries);
+                return IVariable.wrapList(AdvancedBrewingRecipeProcessor.wrapIngredientSet(processingMappings.values()));
             else if (key.startsWith("input"))
-                return IVariable.wrapList(AdvancedBrewingRecipeProcessor.wrapIngredientSet(registries, processingMappings.keySet()), registries);
+                return IVariable.wrapList(AdvancedBrewingRecipeProcessor.wrapIngredientSet(processingMappings.keySet()));
             else if (key.startsWith("output"))
-                return IVariable.from(complex.getOutput(), registries);
+                return IVariable.from(complex.getOutput());
         }
         return null;
     }

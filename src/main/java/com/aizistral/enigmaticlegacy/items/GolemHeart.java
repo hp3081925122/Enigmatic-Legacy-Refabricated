@@ -17,7 +17,6 @@ import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -32,10 +31,13 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
@@ -119,8 +121,14 @@ public class GolemHeart extends ItemSpellstoneCurio implements ISpellstone {
 
     public Object model;
 
-    public Multimap<Holder<Attribute>, AttributeModifier> attributesDefault = HashMultimap.create();
-    public Multimap<Holder<Attribute>, AttributeModifier> attributesNoArmor = HashMultimap.create();
+    private static final UUID DAB_UUID = UUID.fromString("d254ccdf-da8b-4634-fa01-46d5275f604d");
+    private static final UUID KR_DEFAULT_UUID = UUID.fromString("e365dde0-eb9c-4745-0b12-57e63860715e");
+    private static final UUID SAB_UUID = UUID.fromString("f476eef1-fcad-4856-1c23-68f74971826f");
+    private static final UUID STB_UUID = UUID.fromString("0587ff02-0dbe-4967-2d34-79085a829370");
+    private static final UUID KR_NO_ARMOR_UUID = UUID.fromString("16980013-1ecf-4a78-3e45-8a196b93a481");
+
+    public Multimap<Attribute, AttributeModifier> attributesDefault = HashMultimap.create();
+    public Multimap<Attribute, AttributeModifier> attributesNoArmor = HashMultimap.create();
 
     public GolemHeart() {
         super(ItemSpellstoneCurio.getDefaultProperties().rarity(Rarity.UNCOMMON));
@@ -150,36 +158,41 @@ public class GolemHeart extends ItemSpellstoneCurio implements ISpellstone {
 
     private void initAttributes() {
         this.attributesDefault.put(Attributes.ARMOR, new AttributeModifier(
-                EnigmaticLegacy.id("golem_heart_dab"),
+                DAB_UUID,
+                "enigmaticlegacy:golem_heart_dab",
                 defaultArmorBonus.getValue(),
-                AttributeModifier.Operation.ADD_VALUE
+                AttributeModifier.Operation.ADDITION
         ));
         this.attributesDefault.put(Attributes.KNOCKBACK_RESISTANCE, new AttributeModifier(
-                EnigmaticLegacy.id("golem_heart_kr_default"),
+                KR_DEFAULT_UUID,
+                "enigmaticlegacy:golem_heart_kr_default",
                 knockbackResistance.getValue().asModifier(false),
-                AttributeModifier.Operation.ADD_VALUE
+                AttributeModifier.Operation.ADDITION
         ));
 
         this.attributesNoArmor.put(Attributes.ARMOR, new AttributeModifier(
-                EnigmaticLegacy.id("golem_heart_sab"),
+                SAB_UUID,
+                "enigmaticlegacy:golem_heart_sab",
                 superArmorBonus.getValue(),
-                AttributeModifier.Operation.ADD_VALUE
+                AttributeModifier.Operation.ADDITION
         ));
         this.attributesNoArmor.put(Attributes.ARMOR_TOUGHNESS, new AttributeModifier(
-                EnigmaticLegacy.id("golem_heart_stb"),
+                STB_UUID,
+                "enigmaticlegacy:golem_heart_stb",
                 superArmorToughnessBonus.getValue(),
-                AttributeModifier.Operation.ADD_VALUE
+                AttributeModifier.Operation.ADDITION
         ));
         this.attributesNoArmor.put(Attributes.KNOCKBACK_RESISTANCE, new AttributeModifier(
-                EnigmaticLegacy.id("golem_heart_kr_no_armor"),
+                KR_NO_ARMOR_UUID,
+                "enigmaticlegacy:golem_heart_kr_no_armor",
                 knockbackResistance.getValue().asModifier(false),
-                AttributeModifier.Operation.ADD_VALUE
+                AttributeModifier.Operation.ADDITION
         ));
     }
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flagIn) {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
         if (Screen.hasShiftDown()) {

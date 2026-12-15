@@ -1,6 +1,7 @@
 package com.aizistral.enigmaticlegacy.mixin;
 
 import com.aizistral.enigmaticlegacy.handlers.EnigmaticEventHandler;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -25,7 +26,8 @@ public abstract class MixinMob {
 
     @Inject(method = "finalizeSpawn", at = @At("HEAD"), cancellable = true)
     private void onFinalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType,
-                                 @Nullable SpawnGroupData spawnData, CallbackInfoReturnable<SpawnGroupData> info) {
+                                 @Nullable SpawnGroupData spawnData, @Nullable CompoundTag dataTag,
+                                 CallbackInfoReturnable<SpawnGroupData> info) {
         Mob mob = (Mob) (Object) this;
         if (EnigmaticEventHandler.onEntitySpawnBlocked(mob, spawnType)) {
             mob.discard();

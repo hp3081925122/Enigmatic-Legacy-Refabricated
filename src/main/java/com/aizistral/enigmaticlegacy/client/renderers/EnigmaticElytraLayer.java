@@ -47,9 +47,10 @@ public class EnigmaticElytraLayer<T extends LivingEntity, M extends EntityModel<
             this.getParentModel().copyPropertiesTo(this.elytraModel);
             this.elytraModel.setupAnim(livingEntity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
             VertexConsumer vertexConsumer = ItemRenderer.getArmorFoilBuffer(
-                    buffer, RenderType.armorCutoutNoCull(TEXTURE), stack != null && stack.hasFoil());
+                    buffer, RenderType.armorCutoutNoCull(TEXTURE), false, stack != null && stack.hasFoil());
 
-            this.elytraModel.renderToBuffer(matrixStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY);
+            this.elytraModel.renderToBuffer(matrixStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY,
+                    1.0F, 1.0F, 1.0F, 1.0F);
             matrixStack.popPose();
         }
     }

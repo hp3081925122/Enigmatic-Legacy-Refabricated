@@ -2,7 +2,7 @@ package com.aizistral.etherium.core;
 
 import com.aizistral.enigmaticlegacy.objects.Vector3;
 import com.aizistral.etherium.items.EtheriumArmor;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -76,7 +76,7 @@ public class EtheriumEventHandler {
     /**
      * 若启用独立以太模式，则向末地城宝箱战利品表注入以太矿脉战利品池。
      */
-    public void onLootTablesLoaded(ResourceKey<LootTable> id, LootTable.Builder tableBuilder) {
+    public void onLootTablesLoaded(ResourceLocation id, LootTable.Builder tableBuilder) {
         if (!this.config.isStandalone()) {
             return;
         }

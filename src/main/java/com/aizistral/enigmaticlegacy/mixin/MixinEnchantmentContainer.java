@@ -6,14 +6,11 @@ import com.aizistral.enigmaticlegacy.registries.EnigmaticItems;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.advancements.CriteriaTriggers;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
-import net.minecraft.tags.EnchantmentTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -23,6 +20,7 @@ import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.EnchantmentMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -36,7 +34,6 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
  * 附魔台容器混入：
@@ -63,7 +60,7 @@ public abstract class MixinEnchantmentContainer extends AbstractContainerMenu {
     }
 
     @Shadow
-    public abstract List<EnchantmentInstance> getEnchantmentList(RegistryAccess registryAccess, ItemStack stack, int slot, int cost);
+    public abstract List<EnchantmentInstance> getEnchantmentList(ItemStack stack, int slot, int cost);
 
     @Redirect(
             method = "method_17411",
@@ -72,7 +69,7 @@ public abstract class MixinEnchantmentContainer extends AbstractContainerMenu {
                     target = "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;getEnchantmentCost(Lnet/minecraft/util/RandomSource;IILnet/minecraft/world/item/ItemStack;)I"
             )
     )
-    private int onGetEnchantmentCost(net.minecraft.util.RandomSource random, int slot, int bookshelves, ItemStack stack) {
+    private int onGetEnchantmentCost(RandomSource random, int slot, int bookshelves, ItemStack stack) {
         int baseCost = EnchantmentHelper.getEnchantmentCost(random, slot, bookshelves, stack);
         if (baseCost <= 0) {
             return baseCost;
@@ -105,32 +102,35 @@ public abstract class MixinEnchantmentContainer extends AbstractContainerMenu {
 
         this.access.execute((world, blockPos) -> {
             ItemStack enchantedItem = inputItem;
-            List<EnchantmentInstance> rolledEnchantments = this.getEnchantmentList(
-                    world.registryAccess(), inputItem, clickedID, this.costs[clickedID]);
+            List<EnchantmentInstance> rolledEnchantments = this.getEnchantmentList(inputItem, clickedID, this.costs[clickedID]);
             if (!rolledEnchantments.isEmpty()) {
-                var possible = world.registryAccess()
-                        .registryOrThrow(Registries.ENCHANTMENT)
-                        .getTag(EnchantmentTags.IN_ENCHANTING_TABLE);
                 ItemStack doubleRoll = EnchantmentHelper.enchantItem(
                         player.getRandom(),
                         enchantedItem.copy(),
                         Math.min(this.costs[clickedID] + 7, 40),
-                        world.registryAccess(),
-                        possible
+                        false
                 );
 
                 player.onEnchantmentPerformed(inputItem, levelsRequired);
-                if (inputItem.is(Items.BOOK)) {
-                    enchantedItem = inputItem.transmuteCopy(Items.ENCHANTED_BOOK);
+                boolean isBook = inputItem.is(Items.BOOK);
+                if (isBook) {
+                    enchantedItem = new ItemStack(Items.ENCHANTED_BOOK);
+                    if (inputItem.hasTag()) {
+                        enchantedItem.setTag(inputItem.getTag().copy());
+                    }
                     this.enchantSlots.setItem(0, enchantedItem);
                 }
 
                 for (EnchantmentInstance enchantmentData : rolledEnchantments) {
-                    enchantedItem.enchant(enchantmentData.enchantment, enchantmentData.level);
+                    if (isBook) {
+                        EnchantedBookItem.addEnchantment(enchantedItem, enchantmentData);
+                    } else {
+                        enchantedItem.enchant(enchantmentData.enchantment, enchantmentData.level);
+                    }
                 }
 
                 enchantedItem = SuperpositionHandler.mergeEnchantments(enchantedItem, doubleRoll, false, false);
-                enchantedItem = SuperpositionHandler.maybeApplyEternalBinding(enchantedItem, world.registryAccess());
+                enchantedItem = SuperpositionHandler.maybeApplyEternalBinding(enchantedItem);
 
                 this.enchantSlots.setItem(0, enchantedItem);
 

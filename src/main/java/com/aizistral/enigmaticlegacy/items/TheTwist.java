@@ -23,6 +23,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 
+import javax.annotation.Nullable;
 import java.util.List;
 
 /**
@@ -66,7 +67,7 @@ public class TheTwist extends TheAcknowledgment implements ICursed {
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flag) {
         if (Screen.hasShiftDown()) {
             Player clientPlayer = EnigmaticRuntimeHooks.getClientPlayer.get();
             if (clientPlayer != null && SuperpositionHandler.isTheCursedOne(clientPlayer)) {

@@ -19,10 +19,8 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -37,15 +35,16 @@ import net.minecraft.world.entity.ai.attributes.AttributeMap;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
+import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -55,8 +54,9 @@ import java.util.concurrent.Future;
  * 非欧几里得立方（魔方）：全环境灾害免疫、单次伤害上限压制、攻速/疾跑/水下机动（第 6 阶段 Mixin 接入）、随机增益/减益转移与跨维度随机传送。
  */
 public class TheCube extends ItemSpellstoneCurio implements ISpellstone {
-    private final List<Holder<MobEffect>> randomBuffs;
-    private final List<Holder<MobEffect>> randomDebuffs;
+    private static final UUID SPRINT_BONUS_UUID = UUID.fromString("49cb3346-41f2-4dab-6178-bd4c9ec6d7b4");
+    private final List<MobEffect> randomBuffs;
+    private final List<MobEffect> randomDebuffs;
     private final List<ResourceKey<Level>> worlds;
     private final Map<ServerPlayer, Future<CachedTeleportationLocation>> locationCache = new WeakHashMap<>();
     private final ExecutorService executor = Executors.newCachedThreadPool();
@@ -97,7 +97,7 @@ public class TheCube extends ItemSpellstoneCurio implements ISpellstone {
 
     @Override
     @Environment(EnvType.CLIENT)
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, @Nullable Level worldIn, List<Component> list, TooltipFlag flagIn) {
         ItemLoreHelper.addLocalizedString(list, "tooltip.enigmaticlegacy.void");
 
         if (Screen.hasShiftDown()) {
@@ -142,8 +142,8 @@ public class TheCube extends ItemSpellstoneCurio implements ISpellstone {
     }
 
     public void applyRandomEffect(LivingEntity entity, boolean positive) {
-        List<Holder<MobEffect>> effects = positive ? this.randomBuffs : this.randomDebuffs;
-        Holder<MobEffect> effect = effects.get(random.nextInt(effects.size()));
+        List<MobEffect> effects = positive ? this.randomBuffs : this.randomDebuffs;
+        MobEffect effect = effects.get(random.nextInt(effects.size()));
 
         if (positive) {
             int time = 100 + random.nextInt(500);
@@ -164,29 +164,32 @@ public class TheCube extends ItemSpellstoneCurio implements ISpellstone {
         return cursed ? 150 : 100;
     }
 
-    public Multimap<Holder<Attribute>, AttributeModifier> getCurrentModifiers(LivingEntity entity) {
-        Multimap<Holder<Attribute>, AttributeModifier> attributes = HashMultimap.create();
+    public Multimap<Attribute, AttributeModifier> getCurrentModifiers(LivingEntity entity) {
+        Multimap<Attribute, AttributeModifier> attributes = HashMultimap.create();
         attributes.put(Attributes.MOVEMENT_SPEED, new AttributeModifier(
-                EnigmaticLegacy.id("the_cube_sprint_bonus"),
+                SPRINT_BONUS_UUID,
+                "enigmaticlegacy:the_cube_sprint_bonus",
                 entity.isSprinting() ? 0.35F : 0F,
-                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+                AttributeModifier.Operation.MULTIPLY_TOTAL
         ));
         return attributes;
     }
 
     @Override
-    public Multimap<Holder<Attribute>, AttributeModifier> getModifiers(ItemStack stack, SlotReference slot, LivingEntity entity, ResourceLocation slotIdentifier) {
-        Multimap<Holder<Attribute>, AttributeModifier> attributes = HashMultimap.create();
+    public Multimap<Attribute, AttributeModifier> getModifiers(ItemStack stack, SlotReference slot, LivingEntity entity, UUID uuid) {
+        Multimap<Attribute, AttributeModifier> attributes = HashMultimap.create();
 
         attributes.put(Attributes.ATTACK_SPEED, new AttributeModifier(
-                slotIdentifier.withSuffix("_attack_speed"),
+                uuid,
+                "enigmaticlegacy:the_cube_attack_speed",
                 0.4F,
-                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+                AttributeModifier.Operation.MULTIPLY_TOTAL
         ));
         attributes.put(Attributes.LUCK, new AttributeModifier(
-                slotIdentifier.withSuffix("_luck"),
+                uuid,
+                "enigmaticlegacy:the_cube_luck",
                 1,
-                AttributeModifier.Operation.ADD_VALUE
+                AttributeModifier.Operation.ADDITION
         ));
 
         return attributes;

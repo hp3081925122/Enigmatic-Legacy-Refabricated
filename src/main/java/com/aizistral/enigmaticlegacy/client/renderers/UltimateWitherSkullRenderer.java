@@ -15,7 +15,6 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 
 /**
@@ -24,10 +23,9 @@ import net.minecraft.util.Mth;
 @Environment(EnvType.CLIENT)
 public class UltimateWitherSkullRenderer extends EntityRenderer<UltimateWitherSkullEntity> {
     private static final ResourceLocation INVULNERABLE_WITHER_TEXTURES =
-            ResourceLocation.withDefaultNamespace("textures/entity/wither/wither_invulnerable.png");
+            new ResourceLocation("minecraft", "textures/entity/wither/wither_invulnerable.png");
     private static final ResourceLocation WITHER_TEXTURES =
-            ResourceLocation.withDefaultNamespace("textures/entity/wither/wither.png");
-    private static final int SHIELD_TINT = FastColor.ARGB32.colorFromFloat(1.0F, 0.5F, 0.5F, 0.5F);
+            new ResourceLocation("minecraft", "textures/entity/wither/wither.png");
     private final SkullModel skeletonHeadModel;
 
     public UltimateWitherSkullRenderer(EntityRendererProvider.Context context) {
@@ -52,7 +50,8 @@ public class UltimateWitherSkullRenderer extends EntityRenderer<UltimateWitherSk
         float pitch = Mth.lerp(partialTicks, entityIn.xRotO, entityIn.getXRot());
         VertexConsumer vertexBuilder = bufferIn.getBuffer(this.skeletonHeadModel.renderType(this.getTextureLocation(entityIn)));
         this.skeletonHeadModel.setupAnim(0.0F, yaw, pitch);
-        this.skeletonHeadModel.renderToBuffer(poseStack, vertexBuilder, packedLightIn, OverlayTexture.NO_OVERLAY);
+        this.skeletonHeadModel.renderToBuffer(poseStack, vertexBuilder, packedLightIn, OverlayTexture.NO_OVERLAY,
+                1.0F, 1.0F, 1.0F, 1.0F);
         poseStack.popPose();
 
         if (entityIn.isSkullInvulnerable()) {
@@ -70,7 +69,8 @@ public class UltimateWitherSkullRenderer extends EntityRenderer<UltimateWitherSk
 
         VertexConsumer vertexConsumer = bufferIn.getBuffer(
                 RenderType.energySwirl(ShieldAuraLayer.getTextureLocation(), ShieldAuraLayer.xOffset(fullTicks), fullTicks * 0.01F));
-        this.skeletonHeadModel.renderToBuffer(matrix, vertexConsumer, light, OverlayTexture.NO_OVERLAY, SHIELD_TINT);
+        this.skeletonHeadModel.renderToBuffer(matrix, vertexConsumer, light, OverlayTexture.NO_OVERLAY,
+                0.5F, 0.5F, 0.5F, 1.0F);
 
         matrix.popPose();
     }
